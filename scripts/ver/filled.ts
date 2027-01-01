@@ -1,3 +1,4 @@
+import type { Page } from 'puppeteer-core';
 import { clockText } from '../../packages/client/src/alerts.ts';
 import type { Hand } from '../../packages/client/src/cards.ts';
 import type { Standing } from '../../packages/client/src/upgrades.ts';
@@ -103,6 +104,14 @@ export const fillScreen = (store: string, hand: (typeof LONGEST_HANDS)[number]):
     return li;
   });
   document.querySelector('#team')!.replaceChildren(...team);
+};
+
+/** The game sees the new size of its window in the next frame, and then the interface gets its own. */
+export const resize = async (page: Page, width: number, height: number): Promise<void> => {
+  await page.setViewport({ width, height });
+  await page.evaluate(async () => {
+    for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);
+  });
 };
 
 export const findCollisions = (ids: string[]): string[] => {

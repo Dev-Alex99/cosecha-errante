@@ -18,7 +18,10 @@ export class Fake {
   readonly attributes = new Map<string, string>();
   readonly vars: string[] = [];
   readonly values = new Map<string, string>();
-  readonly style: Record<string, unknown> = { setProperty: this.setVar.bind(this) };
+  readonly style: Record<string, unknown> = {
+    setProperty: this.setVar.bind(this),
+    removeProperty: (name: string) => void this.values.delete(name),
+  };
   readonly animated: Keyframe[][] = [];
   readonly ends: (() => void)[] = [];
   /** How much there is on it each time that it is painted. */
@@ -67,6 +70,10 @@ export class Fake {
   }
   remove(): void {
     if (this.parent) this.parent.children = this.parent.children.filter((one) => one !== this);
+  }
+  replaceWith(...more: Fake[]): void {
+    this.before(...more);
+    this.remove();
   }
   setAttribute(name: string, value: string): void {
     this.attributes.set(name, value);

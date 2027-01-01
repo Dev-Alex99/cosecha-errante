@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ARENA_RY, HILL, MOUTH, WAY } from '@ce/shared';
-import { MIN_VIEW, follow, gameScale, gaze, lastSeen } from '../src/render/framing.ts';
+import { MIN_VIEW, follow, gameScale, gaze, interfaceScale, lastSeen } from '../src/render/framing.ts';
 
 describe('cuánto mundo se ve', () => {
   it('nunca es menos de 560x300, en ninguna ventana ni con ningún zoom', () => {
@@ -61,6 +61,42 @@ describe('cuánto mundo se ve', () => {
         expect(width / scale).toBeGreaterThanOrEqual(MIN_VIEW.width - 1);
         expect(height / scale).toBeGreaterThanOrEqual(MIN_VIEW.height - 1);
       }
+  });
+});
+
+describe('cuánto crece la interfaz', () => {
+  it.each([
+    [640, 360, 1, 1],
+    [1280, 720, 1, 1],
+    [1366, 768, 1, 1],
+    [1600, 900, 1, 1],
+    [1920, 1080, 1, 1.5],
+    // With the bars of the browser, and in a screen much wider than tall.
+    [1920, 911, 1, 1.5],
+    [2560, 1080, 1, 1.5],
+    [2560, 1440, 1, 2],
+    [3840, 2160, 1, 3],
+  ])('en %ix%i a %f, %f veces', (width, height, resolution, larger) => {
+    expect(interfaceScale(width, height, resolution)).toBe(larger);
+  });
+
+  it('sus puntos son enteros y nunca mayores que los del mundo, y cabe siempre como a 1280x561', () => {
+    for (const resolution of [1, 1.1, 1.25, 1.5, 2])
+      for (let width = 320; width <= 3840; width += 37)
+        for (let height = 240; height <= 2160; height += 31) {
+          const larger = interfaceScale(width, height, resolution);
+          expect(larger).toBeGreaterThanOrEqual(1);
+          if (larger === 1) continue;
+          const pixel = 2 * larger * resolution;
+          expect(pixel).toBeCloseTo(Math.round(pixel));
+          expect(2 * larger).toBeLessThanOrEqual(gameScale(width, height, resolution) + 1e-9);
+          expect(width / larger).toBeGreaterThanOrEqual(1279);
+          expect(height / larger).toBeGreaterThanOrEqual(560);
+        }
+  });
+
+  it('con los dedos no crece: lo que se toca ya tiene su tamaño', () => {
+    expect(interfaceScale(1920, 1080, 2, true)).toBe(1);
   });
 });
 

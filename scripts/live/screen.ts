@@ -16,7 +16,7 @@ import {
   Stage,
 } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
-import { LONGEST_HANDS, OF_A_BOSS, fillScreen, findCollisions } from '../ver/filled.ts';
+import { LONGEST_HANDS, OF_A_BOSS, fillScreen, findCollisions, resize } from '../ver/filled.ts';
 import { Live } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
@@ -135,7 +135,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [640, 360],
       [390, 844],
     ]) {
-      await page.setViewport({ width, height });
+      await resize(page, width, height);
       await page.waitForSelector('#lesson.on');
       await settled(page);
       wrong.push(
@@ -199,7 +199,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [640, 360],
       [390, 844],
     ]) {
-      await page.setViewport({ width, height });
+      await resize(page, width, height);
       for (const hand of LONGEST_HANDS) {
         // The slots are made on loading; the rest is what the game would write in them.
         await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), hand);
@@ -241,7 +241,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [640, 360],
       [390, 844],
     ]) {
-      await page.setViewport({ width, height });
+      await resize(page, width, height);
       const over = await page.evaluate(findCollisions, ['beast', 'trip', 'banner']);
       wrong.push(...over.map((what) => `${width}x${height} ${what}`));
     }
@@ -281,7 +281,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [640, 360],
       [390, 844],
     ]) {
-      await page.setViewport({ width, height });
+      await resize(page, width, height);
       const over = async (): Promise<boolean> =>
         page.evaluate(() => {
           const { view } = window.__ce!;
@@ -307,8 +307,11 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     for (const tall of [false, true]) {
       // As with 16 places, in two rows.
       if (tall) await page.addStyleTag({ content: '#beads { height: calc(28 * var(--px)) }' });
-      for (const [width, height] of [
-        [1920, 1080],
+      for (const [width, height, most = 125] of [
+        // Between what is at both sides they have the least room, and what they say takes more lines. In the larger one it is
+        // all the same, half as large again.
+        [1920, 1080, 260],
+        [1280, 720, 173],
         [1366, 650],
         [1279, 720],
         [1024, 768],
@@ -316,13 +319,13 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
         [853, 480],
         [844, 390],
       ]) {
-        await page.setViewport({ width, height });
+        await resize(page, width, height);
         const [gap, size] = await page.evaluate(() => {
           const [cards, crops] = ['#cards', '#slots'].map((id) => document.querySelector(id)!.getBoundingClientRect());
           const beside = cards.right <= crops.left;
           return [(beside ? crops.bottom : crops.top) - cards.bottom, cards.height];
         });
-        if (gap > 10 || size > 125) wrong.push({ width, height, tall, gap, size });
+        if (gap > 10 || size > most) wrong.push({ width, height, tall, gap, size });
       }
     }
     expect(wrong).toEqual([]);
@@ -335,7 +338,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     const { page } = live;
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push((e as Error).message));
-    await page.setViewport({ width: 390, height: 844 });
+    await resize(page, 390, 844);
     const { world } = await live.play(0);
     const readBanner = (): Promise<string> => page.$eval('#banner.show', (el) => el.textContent).catch(() => '');
     /** Whether what happens still gets to the screen, which nothing does once the loop of the page is broken. */
@@ -352,7 +355,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     await isAlive(71);
     expect(errors).toEqual([]);
     // Another word, where there is room for it and nothing can be drawn.
-    await page.setViewport({ width: 1280, height: 720 });
+    await resize(page, 1280, 720);
     await page.evaluate(() => {
       CanvasRenderingContext2D.prototype.putImageData = () => {
         throw new Error('no drawing');
@@ -398,7 +401,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       [820, 1100],
       [1280, 720],
     ]) {
-      await page.setViewport({ width, height });
+      await resize(page, width, height);
       await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), LONGEST_HANDS[0]);
       await page.evaluate(() => {
         const banner = document.querySelector('#banner')!;
@@ -420,7 +423,7 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     'at %ix%i the interface leaves the nests free, and what gets behind is seen',
     async ([width, height], { expect, live }) => {
       const { page } = live;
-      await page.setViewport({ width, height });
+      await resize(page, width, height);
       const { world } = await live.play(0);
       const { mover } = world.players.get(0)!;
       const ring = Array.from({ length: 24 }, (_, i) => {
@@ -446,12 +449,13 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       const over = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
       expect(PARTS.filter((_, i) => over[i].covers)).toEqual([]);
       await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), LONGEST_HANDS[0]);
-      // With all there is to say some reach the nests: they are seen through all but the alarm, which never fades.
+      // With all there is to say some reach the nests: they are seen through all but the alarm, which never fades, and the
+      // cards, which are read to choose.
       const inTheWay = async (): Promise<string[]> => {
         const full = await Promise.all(PARTS.map((id) => page.evaluate(readPart, id)));
         return PARTS.filter((_, i) => full[i].covers && !(full[i].background && full[i].fills && full[i].text === 1));
       };
-      await expect.poll(inTheWay).toEqual(['alarm']);
+      await expect.poll(inTheWay).toEqual(['alarm', 'cards']);
 
       // From the other side of the shell the camera leaves each part over something. The ground is full of what does not
       // fit, so that the store says all it can.
@@ -470,7 +474,9 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
           return page.evaluate(readPart, id);
         };
         // Its background goes away and what there is to read stays.
-        await expect.poll(look, { message: id }).toEqual({ covers: true, background: true, fills: true, text: 1 });
+        await expect
+          .poll(look, { message: id })
+          .toEqual({ covers: true, background: id !== 'cards', fills: true, text: 1 });
       }
 
       // The same goes for what explains something in the middle of a fight. Something else can end it before this looks.

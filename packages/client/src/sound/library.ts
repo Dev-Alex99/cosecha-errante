@@ -52,8 +52,11 @@ export class Library {
   private readonly making: Later<typeof SYNTH | typeof STAND_IN>;
   /** Those the game makes by itself, by the file they go in. */
   private readonly made: Readonly<Record<typeof SYNTH | typeof STAND_IN, readonly SoundName[]>>;
-  /** Those whose code has come apart. They are made when their moment comes, and until then they take no memory. */
-  private readonly apart = new Map<Occasion, Later<Occasion>>();
+  /**
+   * Those whose code has come apart, by their moment and by the file they go in: two parts of the code may bring some for
+   * the same one. They are made when their moment comes, and until then they take no memory.
+   */
+  private readonly apart = new Map<Occasion, Map<string, Later<string>>>();
   /** Those whose moment is over. What was still being made for them is not kept either. */
   private readonly left = new Set<Occasion>();
   /** The last moments that were asked for. */
@@ -86,12 +89,14 @@ export class Library {
 
   /** The game also makes these, for a moment that may have already come. Said again, nothing changes. */
   add(occasion: Occasion, recipes: Recipes): void {
-    if (this.apart.has(occasion)) return;
     // A recorded one takes its place.
     const names = (Object.keys(recipes) as SoundName[]).filter((name) => !this.sounds[name]);
-    Object.assign(this.sounds, plan(names, occasion, recipes).sounds);
-    const bring = async (): Promise<void> => this.press(occasion, await synthesize(names, recipes));
-    this.apart.set(occasion, new Later([occasion], bring, PATIENCE));
+    if (names.length === 0) return;
+    const files = this.apart.get(occasion) ?? new Map<string, Later<string>>();
+    const file = files.size > 0 ? `${occasion}+${files.size}` : occasion;
+    Object.assign(this.sounds, plan(names, file, recipes).sounds);
+    const bring = async (): Promise<void> => this.press(file, await synthesize(names, recipes));
+    this.apart.set(occasion, files.set(file, new Later([file], bring, PATIENCE)));
     if (this.occasions.includes(occasion)) void this.make();
   }
 
@@ -102,7 +107,7 @@ export class Library {
   /** That moment is over: they take no memory until it comes again. */
   leave(occasion: Occasion): void {
     this.left.add(occasion);
-    if (this.buffers.delete(occasion)) this.apart.get(occasion)?.forget(occasion);
+    for (const [file, later] of this.apart.get(occasion) ?? []) if (this.buffers.delete(file)) later.forget(file);
   }
 
   /** What to play now: while a recorded sound is on its way, the one the game makes. */
@@ -133,7 +138,11 @@ export class Library {
   }
   private async ask(occasion: Occasion): Promise<void> {
     this.left.delete(occasion);
-    await this.apart.get(occasion)?.want([occasion]);
+    for (const [file, later] of this.apart.get(occasion) ?? []) {
+      // Already over: the rest of it would be made for nobody.
+      if (this.left.has(occasion)) break;
+      await later.want([file]);
+    }
     if (this.left.has(occasion)) this.leave(occasion);
   }
   private filesOf(occasions: readonly Occasion[]): string[] {

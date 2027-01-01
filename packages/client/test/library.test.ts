@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Library, type RecordedSet } from '../src/sound/library.ts';
 import type { Loop, Sound } from '../src/sound/sounds.ts';
+import { OF_THE_GUIDE } from '../src/sound/lesson.ts';
+import { OF_ONION } from '../src/sound/onion.ts';
 import { COMMON } from '../src/sound/recipe.ts';
 import { STAND_IN, SYNTH } from '../src/sound/synth.ts';
 
@@ -266,6 +268,89 @@ it('lo que se deja mientras aún se está haciendo tampoco se queda, salvo que s
   expect(isKept()).toBe(true);
   // The same sounds as the first time, and not none of them.
   expect(made).toEqual([['hillCalls'], ['hillCalls']]);
+});
+
+/** What is made from now on, in order. */
+const watchMade = (): string[][] => {
+  const made: string[][] = [];
+  synthesis = (names) => {
+    made.push([...names]);
+    return Promise.resolve(WAVE);
+  };
+  return made;
+};
+/** Whether there is a wave for every sound of that part. */
+const isHeard = (library: Library, part: object): boolean =>
+  (Object.keys(part) as (keyof Library['sounds'])[]).every((name) => {
+    const sound = library.soundOf(name);
+    return sound !== undefined && library.buffers.has(sound.pack);
+  });
+
+describe.each([
+  ['la cebolla antes que la guía', OF_ONION, OF_THE_GUIDE],
+  ['la guía antes que la cebolla', OF_THE_GUIDE, OF_ONION],
+])('dos partes traen sonidos para el mismo momento: %s', (_, first, second) => {
+  const EACH_ONCE = [Object.keys(first), Object.keys(second)];
+  const heard = (library: Library): boolean[] => [first, second].map((part) => isHeard(library, part));
+  /** It has already made those that it has from the start. */
+  const start = async (): Promise<[Library, string[][]]> => {
+    const library = new Library(null);
+    await library.prepare(['menu']);
+    return [library, watchMade()];
+  };
+
+  it('suenan las dos si llegan antes de su momento', async () => {
+    const [library, made] = await start();
+    for (const part of [first, second]) library.add('game', part);
+    expect([made, heard(library)]).toEqual([[], [false, false]]);
+    await library.prepare(['menu', 'game']);
+    expect([made, heard(library)]).toEqual([EACH_ONCE, [true, true]]);
+  });
+
+  it('suenan las dos si su momento ya ha llegado, y ninguna se hace dos veces', async () => {
+    const [library, made] = await start();
+    await library.prepare(['menu', 'game']);
+    library.add('game', first);
+    // The second one comes while the first one is still being made, and then both are told again.
+    for (const part of [second, first, second]) library.add('game', part);
+    await vi.waitFor(() => expect(heard(library)).toEqual([true, true]));
+    await library.prepare(['menu', 'game']);
+    library.add('game', second);
+    await library.load();
+    expect(made).toEqual(EACH_ONCE);
+  });
+
+  it('se sueltan las dos, y la que llega después espera a que vuelva su momento', async () => {
+    const [library, made] = await start();
+    library.add('village', first);
+    await library.prepare(['menu', 'village']);
+    await library.prepare(['menu'], ['village']);
+    library.add('village', second);
+    await vi.advanceTimersByTimeAsync(20);
+    expect([made, heard(library)]).toEqual([EACH_ONCE.slice(0, 1), [false, false]]);
+    await library.prepare(['menu', 'village']);
+    expect([made, heard(library)]).toEqual([
+      [EACH_ONCE[0], ...EACH_ONCE],
+      [true, true],
+    ]);
+    await library.prepare(['menu'], ['village']);
+    expect([...library.buffers.keys()]).toEqual([SYNTH]);
+  });
+
+  it('si su momento pasa mientras se hace la primera, la segunda no se hace', async () => {
+    const [library, made] = await start();
+    for (const part of [first, second]) library.add('village', part);
+    library.bringNow('village');
+    library.leave('village');
+    await vi.advanceTimersByTimeAsync(20);
+    expect([made, heard(library)]).toEqual([EACH_ONCE.slice(0, 1), [false, false]]);
+    library.bringNow('village');
+    await vi.advanceTimersByTimeAsync(20);
+    expect([made, heard(library)]).toEqual([
+      [EACH_ONCE[0], ...EACH_ONCE],
+      [true, true],
+    ]);
+  });
 });
 
 it('no guarda los que hace el juego por uno grabado que no tiene sustituto', async () => {

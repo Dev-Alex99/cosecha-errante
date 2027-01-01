@@ -202,3 +202,49 @@
 #lobby.told:not(.ready) > #guests {
   opacity: 0.4;
 }
+/* With a gamepad only the one that is going to be pressed is in yellow, and has the button beside its name: see pad.css.
+   Who has been chosen still has the ring. */
+.pad #lobby.grown:not(.told) #guests {
+  & label:has(:checked):not(.pointed) b {
+    color: var(--cream);
+  }
+  & label.pointed b {
+    position: relative;
+    color: var(--ripe);
+  }
+  & label:has(:focus-visible) canvas {
+    outline: none;
+  }
+}
+/* There is no room between them: it goes over the corner of their picture. */
+@media (max-height: 600px) {
+  .pad #lobby.grown:not(.told) #guests label.pointed b {
+    position: static;
+    &::after {
+      left: 24px;
+      top: auto;
+      bottom: 0;
+      translate: none;
+    }
+  }
+}
+/* By the tree there are only words, against the edge of the window. */
+.pad #lobby.told > #guests label {
+  &:has(:checked):not(.pointed) b {
+    color: inherit;
+  }
+  &.pointed b {
+    color: var(--ripe);
+    outline: none;
+  }
+  &.pointed::before {
+    content: '';
+    display: inline-block;
+    width: calc(var(--south-wide) * var(--px));
+    height: calc(var(--south-high) * var(--px));
+    margin: -0.5em 0.3em -0.5em 0;
+    vertical-align: middle;
+    background: var(--south) 0 0 / 100% 100% no-repeat;
+    image-rendering: pixelated;
+  }
+}

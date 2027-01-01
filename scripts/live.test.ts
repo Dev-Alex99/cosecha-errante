@@ -12,6 +12,7 @@ const PARTS = [
   'moments',
   'packs',
   'code',
+  'lost-code',
   'entering',
   'menus',
   'first-screen',

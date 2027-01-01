@@ -137,7 +137,7 @@ describe('cuándo pide cada cosa, y dónde', () => {
 
   it('con lo que ya lleva en la mano, si vale', () => {
     const now = moment(enemy(EnemyKind.Nest, 100, 0));
-    expect(say('nest', now)).toBe('Coge chile para el nido');
+    expect(say('nest', now)).toBe('Elige chile para el nido');
     expect(say('nest', { ...now, crop: Crop.Pumpkin })).toBe('Abre el nido con calabaza');
     const mouth = { x: MOUTH.x, y: MOUTH.y };
     now.s.stock[Crop.Pumpkin] = 1;

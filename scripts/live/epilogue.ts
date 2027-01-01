@@ -143,24 +143,12 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
     await live.open();
     const { page } = live;
     const world = await far(live, 1);
-    // The beast of the game goes on walking under the scene, and there nobody sees it.
-    const steps = await page.evaluateHandle(() => {
-      const all: number[] = [],
-        player = window.__ce!.sound!.player,
-        play = player.play.bind(player);
-      player.play = (...cue) => {
-        if (cue[0] === 'beastStep') all.push(performance.now());
-        play(...cue);
-      };
-      return all;
-    });
     lose(world);
     await told(page);
     await expect.poll(() => read(page)).toEqual(TELLS);
     const film = await page.evaluateHandle(() => (window.__ce!.view as unknown as View)['film']!);
     expect(await words(page)).toEqual(['Se quedó por el camino.']);
     await expect.poll(() => read(page)).toEqual(TREE);
-    expect(await steps.evaluate((all) => all.filter((at) => at > window.last.since))).toEqual([]);
     expect(await film.evaluate((root) => root.destroyed)).toBe(true);
     await expect.poll(() => page.$('#epilogue')).toBeNull();
     await live.playAgain();
@@ -173,11 +161,23 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
     const { page } = live;
     const world = await far(live, 0);
     world.village = { v: 1, relics: [], works: { [Building.Granary]: { level: 2, given: [], relic: false } } };
+    // The beast of the game goes on walking under the scene, and there nobody sees it.
+    const steps = await page.evaluateHandle(() => {
+      const all: number[] = [],
+        player = window.__ce!.sound!.player,
+        play = player.play.bind(player);
+      player.play = (...cue) => {
+        if (cue[0] === 'beastStep') all.push(performance.now());
+        play(...cue);
+      };
+      return all;
+    });
     win(world);
     await told(page);
     expect(world.phase).toBe(Phase.Won);
     expect(await words(page)).toEqual(['Las colinas no nacen.', 'Llegan.']);
     await expect.poll(() => read(page)).toEqual(TREE);
+    expect(await steps.evaluate((all) => all.filter((at) => at > window.last.since))).toEqual([]);
     expect(await page.$eval('#lobby', (el) => el.classList.contains('won'))).toBe(true);
   });
 

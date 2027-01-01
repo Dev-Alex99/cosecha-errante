@@ -73,13 +73,17 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Draws three times as fast as what the browser brings. The index of packages once took six minutes to come, and a
-      # second later it was there. Without it, this machine only takes longer.
+      # A machine without Mesa takes six times as long, and whoever is in line waits for it: better to fail, and say so. What
+      # comes from the network has a limit and is asked for again, and a download goes on from where it was.
       - if: startsWith(inputs.orden, 'ver')
-        continue-on-error: true
         run: |
+          mesa=(apt-get install -qq --no-install-recommends mesa-vulkan-drivers)
           for time in 1 2 3; do sudo timeout 30 apt-get update -qq && break; done
-          sudo timeout 90 apt-get install -qq --no-install-recommends mesa-vulkan-drivers
+          for time in 1 2 3; do sudo timeout 60 "${mesa[@]}" --download-only && break; done
+          sudo timeout 60 "${mesa[@]}" --no-download || {
+            echo "::error::Mesa no se ha podido instalar en la parte ${{ matrix.part }}. Sin ella tardaría seis veces más"
+            exit 1
+          }
       - run: node scripts/comparar.ts --parte ${{ matrix.part }}/6
       - uses: actions/upload-artifact@v7
         with:
@@ -87,6 +91,7 @@ jobs:
           path: .verify/partes
           include-hidden-files: true
           if-no-files-found: error
+          overwrite: true
           retention-days: 5
 
   # What all of them have seen. Without one of the parts there is no verdict, and it says which one.
@@ -121,6 +126,9 @@ jobs:
       # With this shell, what fails before `tee` also counts.
       - shell: bash
         run: node scripts/comparar.ts --juntar partes 2>&1 | tee informe.txt
+      # Only those that did not end play again, and then this.
+      - if: ${{ !cancelled() && needs.part.result != 'success' }}
+        run: echo "Repite solo lo que falta con gh run rerun $GITHUB_RUN_ID --failed" | tee -a informe.txt
       - if: ${{ !cancelled() }}
         run: |
           {
@@ -138,3 +146,4 @@ jobs:
             .verify/ver/contra
             .verify/repetir/diferencia.json
           include-hidden-files: true
+          overwrite: true

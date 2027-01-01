@@ -68,6 +68,7 @@ const MEAL = 3;
 const SLEEPS = 0.8 * TICK_RATE;
 /** With less than those seconds left of the day or of the night, the clock gives way to nothing. */
 const SOON = 10;
+const markSoon = (isSoon: boolean): void => void $('#when').classList.toggle('soon', isSoon);
 
 /**
  * What the interface is made of. To draw it all takes a slow computer more than two frames, and the menu is moving
@@ -262,7 +263,7 @@ export class Hud {
       this.limbs.trip.arrive(v);
     });
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
-    this.set('soon', left <= SOON, (v) => $('#when').classList.toggle('soon', v));
+    this.set('soon', left <= SOON, markSoon);
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => {

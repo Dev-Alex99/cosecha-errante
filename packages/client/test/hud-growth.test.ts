@@ -412,8 +412,10 @@ it('si las letras grandes no han llegado, el aviso lo dice todo, y crecen con el
   hud.banner('Un nuevo día', 3, '¡Amanece!');
   vi.advanceTimersByTime(2400 + 400);
   expect(grown()).toEqual([true, true]);
-  hud.begin();
-  hud.says.wait(false);
+  // A danger does not wait for them to go back.
+  expect(title.children).toHaveLength(1);
+  hud.banner('¡Maíz despierta!', 2, '', false, true);
+  expect([grown(), title.children.length]).toEqual([[false, false], 0]);
 });
 
 it('si las letras no se pueden dibujar, el aviso se da igual y el fallo se dice', () => {

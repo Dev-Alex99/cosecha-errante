@@ -129,6 +129,8 @@ function mapped() {
     late: (at: ReturnType<typeof where>): void => other.see(at, at),
     /** What comes in every frame. */
     see: (at: ReturnType<typeof where>): void => one.see(at, at),
+    hide: (): void => one.hide(),
+    drop: (): void => one.drop(),
     cross(at: ReturnType<typeof where>): boolean {
       one.see(at, at);
       return one.cross();
@@ -252,6 +254,17 @@ it('crece, la bestia anda y florece lo que deja atrás; al irse, vuelve por dond
   growAll(0.2);
   growAll(0.2);
   expect(seen(land)).toBeLessThan(whole);
+});
+
+it('un peligro lo quita de golpe, y no toca el que ya se está yendo', () => {
+  const { box, map } = mapped();
+  map.cross(where());
+  map.drop();
+  expect([box.children.length, box.classList.contains('show')]).toEqual([0, false]);
+  map.cross(where());
+  map.hide();
+  map.drop();
+  expect(box.children.length).toBeGreaterThan(0);
 });
 
 it('si se vota otro orden mientras se mira, crece el nuevo con la bestia donde estaba, y dura lo que uno entero', () => {

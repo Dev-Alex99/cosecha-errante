@@ -4,6 +4,7 @@ import {
   RUINS,
   USUAL_SEEDS,
   Difficulty,
+  Guest,
   PROTOCOL_VERSION,
   Upgrade,
   encodeInput,
@@ -133,8 +134,8 @@ describe('salas', () => {
     steps();
     const difficulty = Difficulty.Normal;
     const players = [
-      { id: 0, upgrades: [], offer: [Upgrade.Trial], vote: null, road: null, ready: false },
-      { id: 1, upgrades: [Upgrade.Trial], offer: [], vote: null, road: null, ready: false },
+      { id: 0, upgrades: [], offer: [Upgrade.Trial], vote: null, road: null, ready: false, guest: Guest.Usual },
+      { id: 1, upgrades: [Upgrade.Trial], offer: [], vote: null, road: null, ready: false, guest: Guest.Usual },
     ];
     const where = {
       stretch: 0,

@@ -1,5 +1,6 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, onTestFinished, vi } from 'vitest';
 import { asleepFor, isAsleep, shutEyes, sleepFor, waitFor } from '../src/asleep.ts';
+import type { JourneyMap } from '../src/growth/map.ts';
 import { Saying } from '../src/saying.ts';
 import { element } from './interface.ts';
 
@@ -7,7 +8,7 @@ vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
 const asleep = element();
 beforeEach(() => {
-  vi.stubGlobal('document', { querySelector: () => asleep });
+  vi.stubGlobal('document', { querySelector: () => asleep, createElement: () => element() });
   asleep.checkVisibility = () => true;
   shutEyes(false);
   sleepFor(0);
@@ -59,7 +60,6 @@ it('lo que va debajo del título sale después que él, y solo si se dice al des
 it('lo que se dice a oscuras está a la vista tanto como siempre, desde que se puede leer', () => {
   vi.useFakeTimers();
   vi.stubGlobal('window', globalThis);
-  vi.stubGlobal('document', { querySelector: () => asleep, createElement: () => element() });
   const banner = element(),
     says = new Saying(banner as unknown as HTMLElement, () => {});
   const isSaid = (text: string): boolean => banner.textContent === text && banner.classList.contains('show');
@@ -87,4 +87,52 @@ it('lo que se dice a oscuras está a la vista tanto como siempre, desde que se p
   vi.advanceTimersByTime(1);
   expect(banner.classList.contains('show')).toBe(false);
   vi.useRealTimers();
+});
+
+it('a la tierra nueva no llega nada de lo que se veía en el pueblo, y su mapa sale después de sus letras', () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('window', globalThis);
+  onTestFinished(() => void vi.useRealTimers());
+  const banner = element(),
+    says = new Saying(banner as unknown as HTMLElement, () => {});
+  let isOut = false;
+  const drop = vi.fn<() => void>(() => void (isOut = false));
+  const map = { cross: () => (isOut = true), hide: () => (isOut = false), drop };
+  says.map = Object.defineProperty(map, 'isOut', { get: () => isOut }) as unknown as JourneyMap;
+  /** Every frame, by day, with time to look at it. */
+  const step = (): boolean => {
+    says.step(true, true, false);
+    return isOut;
+  };
+  says.say(['Un pueblo en ruinas', 2, 'Pueblo', true]);
+  vi.advanceTimersByTime(2400);
+  expect(step()).toBe(true);
+
+  // It gets dark with the map there. What is said then waits, and nobody sees the map go.
+  says.wait(true);
+  says.say(['La bestia sigue en pie', 3.5, 'Día 4']);
+  expect([step(), banner.textContent]).toEqual([true, 'Un pueblo en ruinas']);
+  says.wake();
+  expect([step(), drop.mock.calls.length]).toEqual([false, 1]);
+  says.wait(false);
+  expect(banner.textContent).toBe('La bestia sigue en pie');
+
+  says.say(['Etapa 2 de 3', 5, 'Hielo', true]);
+  vi.advanceTimersByTime(2400 + 400);
+  expect([step(), banner.textContent]).toEqual([false, 'Etapa 2 de 3']);
+  vi.advanceTimersByTime(5000 + 400);
+  expect(step()).toBe(true);
+});
+
+it('el mapa del pueblo que no llegó a salir tampoco sale en la tierra nueva', () => {
+  const says = new Saying(element() as unknown as HTMLElement, () => {}),
+    cross = vi.fn<() => boolean>(() => true);
+  says.map = { cross } as unknown as JourneyMap;
+  says.wait(true);
+  says.say(['Un pueblo en ruinas', 2, '', true]);
+  says.unsay('Un pueblo en ruinas');
+  says.wake();
+  says.wait(false);
+  says.step(true, true, false);
+  expect(cross).not.toHaveBeenCalled();
 });

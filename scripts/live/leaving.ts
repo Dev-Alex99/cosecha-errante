@@ -77,9 +77,8 @@ describe.concurrent('the way out of the village', { timeout: 60_000 }, () => {
     await live.open();
     const world = await leaves(live);
     await live.page.waitForFunction(() => (window.__ce!.view as unknown as { eye: object | null }).eye);
-    // What is said when a game begins, which is long gone when they leave a village.
+    // Something is still being said when it gets dark: here, which land this is.
     await live.page.waitForSelector('#title.show');
-    await live.page.waitForSelector('#title:not(.show)');
     goes(world);
     const seen = await watch(live.page),
       opening = seen.filter(({ opens }) => opens);
@@ -91,8 +90,9 @@ describe.concurrent('the way out of the village', { timeout: 60_000 }, () => {
     expect(first.scale).toBeCloseTo(last.scale, 2);
     expect(Math.hypot(first.x - last.x, first.y - last.y)).toBeLessThan(6);
     // Which day it is comes out with it, and not when nobody can read it any more.
+    expect(seen[0].title).toContain('Bosque');
     expect(last.title).toContain('Día');
-    expect(seen[0].title).toBe('');
+    expect(opening.filter(({ title }) => title.includes('Bosque'))).toEqual([]);
   });
 
   it('for whoever asks for calm it only gets dark, and light again', async ({ expect, live }) => {

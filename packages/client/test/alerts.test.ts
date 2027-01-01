@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   BARN,
   CHILI_CONE,
@@ -18,6 +18,7 @@ import {
 import {
   SAP_NEWS,
   alarmText,
+  bossOf,
   clockText,
   heapsOf,
   isTight,
@@ -203,4 +204,22 @@ it('lo que dejó un jefe no mete prisa: con el almacén lleno se dice que espera
   );
   // What runs out goes first.
   expect(storeText(full, BARN, true, [], true)).toBe(storeText(full, BARN, true));
+});
+
+it('goes through the enemies of a snapshot once, however many times somebody asks', () => {
+  const of = (...kinds: EnemyKind[]) => {
+    const enemies = new Map(kinds.map((kind, id) => [id, { id, kind, state: 'loose' } as EnemyView]));
+    return { s: { phase: Phase.Playing, enemies }, looks: vi.spyOn(enemies, 'values') };
+  };
+  const quiet = of(EnemyKind.Tick, EnemyKind.Chili),
+    last = of(EnemyKind.Tick, EnemyKind.NestQueen);
+  for (let i = 0; i < 3; i++) {
+    expect(bossOf(quiet.s)).toBeNull();
+    expect(alarmText(quiet.s)).toContain('Chile');
+    // Each snapshot has its own.
+    expect(bossOf(last.s)?.id).toBe(1);
+    expect(alarmText(last.s)).toBe('');
+  }
+  expect(quiet.looks).toHaveBeenCalledTimes(2);
+  expect(last.looks).toHaveBeenCalledTimes(2);
 });

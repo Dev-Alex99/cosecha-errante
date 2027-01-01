@@ -129,6 +129,10 @@ export const BUDGETS = {
   'part:onion': { label: 'código de la cebolla', unit: 'kB', max: 3, ci: 3 },
   /** From #246. What its upgrades make different on the screen, once the workshop stands. The other four go here too. */
   'part:crafts': { label: 'código de lo que hace el taller', unit: 'kB', max: 4, ci: 4 },
+  /** From #262. What is seen on whoever has something of the workshop or of the inn: with either of them. It was in `crafts`. */
+  'part:gear': { label: 'código de lo que se lleva encima', unit: 'kB', max: 2, ci: 2 },
+  /** From #262. Once the inn stands: how it is raised, who keeps it, choosing who to go as, and as far as a song is heard. */
+  'part:guests': { label: 'código de la posada y de quienes se hospedan', unit: 'kB', max: 4, ci: 4 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
   /**

@@ -333,12 +333,13 @@ export const noticeOf = (page: Page): Promise<string> =>
     return el?.checkVisibility({ opacityProperty: true, visibilityProperty: true }) ? el.textContent : '';
   });
 
-/** As if the team had just raised it, wherever they are. */
-export function raiseWorkshop(world: World): void {
+const UP = { level: 1, given: [], relic: false } as const;
+/** The workshop and the inn, as if the team had just raised them, wherever they are. */
+export function raiseBoth(world: World): void {
   const { village } = world;
   world.village = {
     ...village,
-    works: { ...village.works, [Building.Workshop]: { level: 1, given: [], relic: false } },
+    works: { ...village.works, [Building.Workshop]: UP, [Building.Inn]: UP },
   };
 }
 

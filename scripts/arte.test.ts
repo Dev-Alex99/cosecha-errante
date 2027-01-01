@@ -258,6 +258,7 @@ describe('the atlas', () => {
       ['farewell', []],
       ['village', ['villageer.go']],
       ['crafts', []],
+      ['guests', []],
       ['entrance', []],
       ['vistas', []],
       ['forest', ['forester.go']],

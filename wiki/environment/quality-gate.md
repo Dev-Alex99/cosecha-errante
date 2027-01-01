@@ -95,6 +95,21 @@
 
 - 2027-01-01 (issue #326): **el `expect` global no vale en las pruebas que corren a la vez.** Es el de la última que empezó y, cuando esa acaba, el de ninguna: el siguiente `expect.poll` de otra falla con «must be called inside a test». `main` quedó en rojo por eso en `sound.test.ts`, y otra ejecución del mismo commit pasó. Había 137 usos en ocho archivos. Ahora los rechaza `ce/own-expect`, la primera regla propia de oxlint (`scripts/lint/concurrent.mjs`): sigue también las funciones que esas pruebas llaman, pero solo dentro de su archivo; por eso lo que comparten las que abren el juego no puede importar `expect`. Cuesta 0,1 s de lint.
 
+- 2027-01-01 (issue #346): **`ritmo` rozaba su límite, y lo que subió eran los bots.** En la CI pasó en un día de unos 8,5 por tick a 11-12. Con equipos de cuatro, en microsegundos por tick:
+
+  | | 31 dic, 20:00 | `main` | Ahora |
+  |---|---|---|---|
+  | Los bots pensando | 3,9 | 7,4 | 4,8 |
+  | Lo que se mide de la partida | 1,4 | 2,1 | 1,7 |
+  | Las reglas del juego | 1,4 | 1,5 | 1,2 |
+
+  - Cada bot calculaba en cada decisión lo que daría cada cultivo en manos de cada jugador, también los que no había, y buscaba la puerta del pueblo sin estar en él. Las reglas preguntaban por el almacén una vez por cada cosa del suelo y copiaban a los jugadores en cada tick para saber si la bestia vela, también lejos del pueblo. Las mismas partidas salen con la mitad de basura en las reglas: de 4,1 a 2,1 kB por tick.
+  - **Simular no pesa a nadie que juegue.** Con cuatro, las reglas y el snapshot escrito y leído son unos 5 µs de los 33.000 que dura un tick. Quien lo nota son las pruebas y `equilibrio`, que juegan miles de partidas.
+  - **La máquina ocupada sí mueve la cifra:** un mismo commit dio de 7,3 a 11,8, y lo más bajo fue con todos los núcleos ocupados. Lo que no cambia es el orden de dos versiones medidas seguidas.
+  - La cifra de siempre apenas habría notado que las reglas costaran el doble. Por eso hay otra sin los bots. Con la memoria de `computeShell` rota a propósito pasa de 5 a 22.
+  - No sirvió: calcular una sola vez los estados de cada enemigo, que el snapshot recorre por su nombre. Ahorraba poco, y las pruebas que añaden un enemigo a `ENEMIES` dejaban de verlo.
+  - Sin resolver: con la máquina llena, V8 recompila a veces sin parar una función (`stepEnemies`, 70 veces, en `main`; otra que no se llegó a ver, 1.424, con este cambio). Salió dos veces en unas 330 ejecuciones, y en ninguna encareció el tick a simple vista.
+
 ## Puntos ciegos conocidos
 
 A 26 dic 2026, según los PR #31 a #52:

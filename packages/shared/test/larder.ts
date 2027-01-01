@@ -61,8 +61,9 @@ export const sum = (values: readonly number[]): number => values.reduce((a, b) =
 const SAVES: readonly Policy['gives'][] = ['onion', 'dusk', 'sobs'];
 /** What it feeds. Whoever makes the most of what the beast is given is the one who feeds it, if they can. */
 export function fedBy(w: World, crop: CropKind): number {
-  const able = [...w.players.values()].filter((p) => !p.absent && !p.downed);
-  return able.length > 0 ? Math.max(...able.map((p) => foodOf(crop, w.statsOf(p.id)))) : CROPS[crop].food;
+  let most = 0;
+  for (const p of w.players.values()) if (!p.absent && !p.downed) most = Math.max(most, foodOf(crop, w.statsOf(p.id)));
+  return most > 0 ? most : CROPS[crop].food;
 }
 export const storedFood = (w: World): number => sum(CROPS.map((_, i) => fedBy(w, i as CropKind) * w.stock[i]));
 const chiliToKeep = (w: World): number => (w.night ? 0 : w.enemies.filter(canBeBroken).length) + FLAMES;
@@ -97,7 +98,7 @@ export function meal(w: World, policy: Policy, fighting: boolean): CropKind | nu
   const keepsChili = chooses || gives === 'mild';
   // Whatever there is most of, and pumpkins before the rest: they feed the most with a single action.
   const value = CROPS.map((_, i) =>
-    (i === Crop.Chili && keepsChili) || (i === Crop.Onion && saves)
+    stock[i] === 0 || (i === Crop.Chili && keepsChili) || (i === Crop.Onion && saves)
       ? 0
       : fedBy(w, i as CropKind) * Math.min(4, stock[i]) * (i === Crop.Pumpkin ? 1.5 : 1),
   );

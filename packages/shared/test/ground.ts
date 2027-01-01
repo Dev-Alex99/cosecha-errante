@@ -56,9 +56,14 @@ export function go(from: Point, target: Point, stop: number, input: PlayerInput)
  * and so gets the beds that are closest to its mouth.
  */
 export function teamOf(w: World): number[] {
-  const reach = (id: number): number => w.statsOf(id).mouthReach;
-  const ids = [...w.players.values()].filter((p) => !p.absent).map((p) => p.id);
-  return ids.toSorted((a, b) => reach(b) - reach(a));
+  const ids: number[] = [];
+  let throws = false;
+  for (const { id, absent } of w.players.values()) {
+    if (absent) continue;
+    ids.push(id);
+    throws ||= w.statsOf(id).mouthReach > MOUTH.r;
+  }
+  return throws ? ids.sort((a, b) => w.statsOf(b).mouthReach - w.statsOf(a).mouthReach) : ids;
 }
 
 /**
@@ -69,9 +74,9 @@ export function teamOf(w: World): number[] {
 export function feederOf(w: World, crop: CropKind): Player | null {
   const cook = isCure(w, crop) ? nearest(w, MOUTH, (p) => w.statsOf(p.id).spice > 1) : null;
   const thrower = w.night ? nearest(w, MOUTH, (p) => w.statsOf(p.id).mouthReach > MOUTH.r) : null;
-  return (
-    cook ?? thrower ?? nearest(w, MOUTH, (p) => w.food <= URGENT || foodOf(crop, w.statsOf(p.id)) >= fedBy(w, crop))
-  );
+  if (cook ?? thrower) return cook ?? thrower;
+  const best = w.food <= URGENT ? 0 : fedBy(w, crop);
+  return nearest(w, MOUTH, (p) => foodOf(crop, w.statsOf(p.id)) >= best);
 }
 
 /** Of those standing. */

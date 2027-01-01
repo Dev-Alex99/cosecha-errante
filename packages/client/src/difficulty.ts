@@ -1,4 +1,5 @@
 import { Difficulty } from '@ce/shared';
+import type { Link } from './net.ts';
 import { $ } from './page.ts';
 
 /** What the player reads of each one. */
@@ -6,6 +7,12 @@ export const DIFFICULTIES: Readonly<Record<Difficulty, { name: string; text: str
   [Difficulty.Normal]: { name: 'Normal', text: 'Para empezar: perdona algún descuido.' },
   [Difficulty.Hard]: { name: 'Alta', text: 'Muchos más parásitos cada noche.' },
 };
+
+/** With `?dificultad=alta`: whoever makes a room, or plays alone, finds it already chosen. */
+export function askDifficulty(link: Link): void {
+  if (new URLSearchParams(location.search).get('dificultad') === 'alta')
+    link.send({ t: 'difficulty', difficulty: Difficulty.Hard });
+}
 
 /** The difficulties in the window of the room, for whoever can change it and for whoever can only look. */
 export class DifficultyChoice {

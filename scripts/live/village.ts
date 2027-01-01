@@ -7,6 +7,7 @@ import { villagesIn } from '../../packages/server/src/villages.ts';
 import {
   Biome,
   Building,
+  EnemyKind,
   Guest,
   Leg,
   Phase,
@@ -18,6 +19,7 @@ import {
 } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
+import { overText, settled } from '../ver/over.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // Going away from the village and coming back another day, with the real server and the browser that remembers it.
@@ -252,6 +254,15 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
       .poll(told)
       .toMatchObject({ chosen: 'El arriero', line: expect.stringContaining('desde lejos'), fits: true });
     expect(host.world.players.get(0)!.guest).toBe(Guest.Muleteer);
+    for (const [width, height] of [
+      [640, 360],
+      [1280, 720],
+      [640, 360],
+    ]) {
+      await page.setViewport({ width, height });
+      await settled(page, expect);
+      expect((await page.evaluate(overText)).covered, `${width}x${height}`).toEqual([]);
+    }
     // Also as a window, for whoever has not what grows yet.
     const asWindow = await page.evaluate(() => {
       const lobby = document.querySelector('#lobby')!,
@@ -265,5 +276,13 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await page.click('#go');
     await page.waitForSelector('#lobby:not([open])');
     expect(host.world.players.get(0)!.guest).toBe(Guest.Muleteer);
+    // And again for the next one, by the tree of this one.
+    host.world.hurtBeast(9999, EnemyKind.Tick);
+    await page.waitForSelector('#lobby.told.ready', { timeout: 20_000 });
+    expect(await page.$$eval('#tale .who > div', (all) => all.length)).toBe(1);
+    // The buttons are in a box as large as the tree, and over it.
+    expect(await page.$eval('#lobby .row', (el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    await page.click('#guests label:nth-of-type(2)');
+    await expect.poll(() => host.world.players.get(0)!.guest).toBe(Guest.Singer);
   });
 });

@@ -196,8 +196,11 @@ export class MenuRoots {
     draws(() => this.put(this.trunk(room), { x: 0, y: 0 }).turn(true, seconds(1.1), wait(0.1)));
     room.buds.forEach((bud, i) =>
       draws(() => {
-        const { growth, at } = vineOf(room.edge, bud, i);
-        this.put(growth, at).turn(true, seconds(0.45), wait(0.75 + i * NEXT));
+        // What goes to one with another before it, in its row, would go over what that one says.
+        if (!room.buds.some(({ x, y }) => x < bud.x && Math.abs(y - bud.y) < FLOWER)) {
+          const { growth, at } = vineOf(room.edge, bud, i);
+          this.put(growth, at).turn(true, seconds(0.45), wait(0.75 + i * NEXT));
+        }
         this.put(flower(BUD, 4), corner(bud, BUD)).turn(true, seconds(0.2), wait(1.1 + i * NEXT));
         this.flowers.push(this.put(flower(FLOWER, 7), corner(bud, FLOWER)));
       }),

@@ -87,7 +87,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | Lo de la primera noche: `menu` y `game` | 500 kB | 481 kB |
 | Una partida corriente: todo menos `boss` y `village` | 1.700 kB | 1.656 kB |
 | Lo que solo oyen algunas partidas: `boss` | 0 kB, hasta que el propietario ponga uno | 0 kB |
-| En memoria, en el peor momento: el anochecer, con los cuatro bucles, los dos ambientes que puede haber y las 24 voces más largas a la vez | 60 MB | 58,1 MB |
+| En memoria, en el peor momento: el anochecer, con los cuatro bucles, los dos ambientes que puede haber y las 24 voces más largas a la vez | 60 MB | 55,6 MB |
 
 - **Qué va antes:** si faltan varios, el orden de la primera tabla. De la música, primero la que toca: quien entra de noche pide `night` antes que `day`.
 - **Un momento nuevo** se añade en `OCCASIONS` (`sound/sounds.ts`) y dice cuándo llega en `sound/occasions.ts`. Un archivo sin momento hace fallar `verify`.

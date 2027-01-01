@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { DAWN_LASTS, WON_NEWS } from '../../packages/client/src/entities/pass.ts';
-import { BEAST, EnemyKind, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
+import type { View } from '../../packages/client/src/render/view.ts';
+import { BEAST, Biome, EnemyKind, Leg, NIGHT_TICKS, Phase, STRETCHES } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -67,5 +68,45 @@ describe('the last dawn', () => {
     const [[quiet, from], [, to]] = (await said()).slice(-2);
     expect(quiet).toBe('');
     expect(to - from).toBeGreaterThan(1200);
+  });
+
+  it.concurrent('won and skipped while the light comes out of the heart, it goes on until it covers it all', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    const { world } = await live.play(0);
+    Object.assign(world, { route: Biome.Ice, biome: Biome.Ice, distance: BEAST.journey * 0.6 });
+    await page.waitForFunction(() => {
+      const { epilogue, assets } = window.__ce!.view as unknown as View;
+      return epilogue && assets.clip('sleeper.ice').layers.body && assets.clip('colossus.shell').layers.body;
+    });
+    const seen = page.evaluate(
+      () =>
+        new Promise<{ light: number[]; look: boolean }>((resolve) => {
+          const light: number[] = [];
+          let since = Infinity;
+          (function look(): void {
+            const one = document.querySelector<HTMLElement>('#epilogue i.light'),
+              wide = parseFloat(one?.style.getPropertyValue('--wide') ?? '') / Math.hypot(innerWidth, innerHeight);
+            if (one && wide !== light.at(-1)) light.push(wide);
+            // By then, whoever was fighting has had time to see it.
+            if (one) since = Math.min(since, performance.now());
+            if (one && performance.now() > since + 750)
+              document.querySelector<HTMLElement>('#epilogue button')!.click();
+            if (light.length > 0 && !one)
+              resolve({ light, look: (window.__ce!.view as unknown as View).look !== null });
+            else requestAnimationFrame(look);
+          })();
+        }),
+    );
+    Object.assign(world, { stretch: STRETCHES - 1, leg: Leg.Return, distance: BEAST.journey });
+    Object.assign(world, { night: true, clock: NIGHT_TICKS - 2 });
+    const { light, look } = await seen;
+    expect(light[0]).toBeLessThan(0.2);
+    expect(light.at(-2)).toBeGreaterThan(0.25);
+    expect(light).toEqual(light.toSorted((a, b) => a - b));
+    expect(look).toBe(false);
+    await page.waitForSelector('#lobby.told.won');
   });
 });

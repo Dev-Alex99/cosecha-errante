@@ -105,16 +105,18 @@ it('el reloj de otra partida empieza de nuevo, y lo que se abrió en la anterior
 
 it('por dónde vienen se dice en los bordes, aunque se abra un bancal, y en el centro si eso no ha llegado', () => {
   const said: unknown[] = [];
-  const told = (here: boolean): unknown[] => {
+  const told = (here: boolean, tick = here ? 101 : 900): unknown[] => {
     said.length = 0;
     const warn = (fronts: unknown): boolean => here && said.push(fronts) > 0;
     const hud = { banner: (text: string) => said.push(text), warn, unsay() {} } as unknown as Hud;
     const news = new BedNews();
     news.tell({ bedsOpen: () => {} }, hud, { beds: 4 }, 100);
-    news.tell({ bedsOpen: () => {} }, hud, { fronts: [], news: ['¡Vienen!'] }, here ? 101 : 900);
+    news.tell({ bedsOpen: () => {} }, hud, { fronts: [], news: ['¡Vienen!'] }, tick);
     return [...said];
   };
   expect(told(true)).toEqual([[]]);
+  // Nor twice, once there is no bed opening.
+  expect(told(true, 900)).toEqual([[]]);
   expect(told(false)).toEqual(['¡Vienen!']);
 });
 

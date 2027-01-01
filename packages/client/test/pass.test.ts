@@ -179,6 +179,15 @@ describe('las oleadas de la última noche', () => {
     expect(fronts(EnemyKind.NestQueen, EnemyKind.NestQueen)).toEqual([
       { x: ARENA_RX, y: 0, side: 'right', boss: EnemyKind.NestQueen },
     ]);
+    // The first time that one comes it is said in the middle, and only there.
+    const night = { ...at(1, Leg.LastNight), night: true };
+    const arrives = see(night, (w) => {
+      w.spawnEnemy(EnemyKind.NestQueen, 0, 0);
+      w.events.push({ ...front(ARENA_RX, 0), a: EnemyKind.NestQueen });
+    });
+    const changes = changesBetween(see(night), arrives);
+    expect(newsOf(changes)).toContain('No amanece hasta que caiga');
+    expect(changes.flatMap((one) => one.fronts ?? [])).toEqual([]);
   });
 
   it('el amanecer se dice cuando el jefe que tapa los avisos ya ha caído, y la luz no lo espera', () => {

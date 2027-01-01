@@ -59,7 +59,8 @@ export class Fake {
     this.children.unshift(...more);
   }
   replaceChildren(...all: Fake[]): void {
-    this.children = all;
+    this.children = [];
+    this.append(...all);
   }
   remove(): void {
     if (this.parent) this.parent.children = this.parent.children.filter((one) => one !== this);

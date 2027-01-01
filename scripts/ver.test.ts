@@ -37,6 +37,10 @@ describe('the command line', () => {
     expect(() => lessons('volar')).toThrow('--guia');
   });
 
+  it.each(Object.keys(SCENARIOS))('looks at %s without being told its steps', (name) => {
+    expect(() => parseOptions([name])).not.toThrow();
+  });
+
   it('always ends with a picture', () => {
     expect(parseSteps('esperar:100')).toEqual([{ do: 'wait', ms: 100 }, { do: 'capture' }]);
     expect(parseSteps('rafaga:8:50')).toEqual([{ do: 'burst', frames: 8, every: 50, focus: 'jugador' }]);

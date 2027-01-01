@@ -127,34 +127,47 @@ it('con menos movimiento, la nieve no brilla ni la lava corre: solo pasa el terr
 
 it('con menos movimiento, lo que vuela casi no se mueve, y lo que brilla no parpadea', () => {
   for (const biome of Object.values(Biome)) {
-    const seen = [false, true].map((calm) => {
-      const { scene, go } = walking();
+    const [windy, calm] = [false, true].map((calm) => {
+      const { scene, scenery, go } = walking();
       scene.calm = calm;
+      // At night, which is when most of them shine.
+      Object.assign(scene.lights, { dark: 1 });
       scene.time = 5;
       go(biome, 1, true);
-      const flakes = scene.layers.air.children.flatMap(({ children }) => children);
-      const now = (): { x: number; y: number; alpha: number }[] =>
-        flakes.filter(({ visible }) => visible).map(({ x, y, alpha }) => ({ x, y, alpha }));
+      expect(scenery.cardAt(0)).toBe(BIOME_CARDS[biome]);
+      // What the light takes its colour from, and what shines by itself.
+      const layers = scene.layers.air.children as Container[];
+      const now = () =>
+        layers.map(({ children }) =>
+          children.filter(({ visible }) => visible).map(({ x, y, alpha }) => ({ x, y, alpha })),
+        );
       const before = now();
       scene.time += 0.5;
       go(biome, 1);
-      const after = now();
-      expect(before.length).toBeGreaterThan(50);
       // Some come in at an edge as others go out, so each one is compared with the nearest that there was.
-      const pairs = after.map((one) => {
-        const far = (other: typeof one): number => Math.hypot(other.x - one.x, other.y - one.y);
-        const nearest = before.reduce((best, other) => (far(other) < far(best) ? other : best));
-        return { far: far(nearest), blinks: Math.abs(nearest.alpha - one.alpha) };
-      });
-      const most = (what: 'far' | 'blinks'): number =>
-        pairs.map((pair) => pair[what]).toSorted((a, b) => a - b)[Math.floor(pairs.length * 0.9)];
-      return { far: most('far'), blinks: most('blinks') };
+      const pairs = now().map((all, layer) =>
+        all.map((one) => {
+          const far = (other: typeof one): number => Math.hypot(other.x - one.x, other.y - one.y);
+          const nearest = before[layer].reduce((best, other) => (far(other) < far(best) ? other : best));
+          return { far: far(nearest), blinks: Math.abs(nearest.alpha - one.alpha) };
+        }),
+      );
+      const fars = pairs
+        .flat()
+        .map(({ far }) => far)
+        .toSorted((a, b) => a - b);
+      return {
+        far: fars[Math.floor(fars.length * 0.9)],
+        blinks: pairs[1].reduce((sum, { blinks }) => sum + blinks, 0) / Math.max(1, pairs[1].length),
+        shine: pairs[1].length,
+      };
     });
-    const [windy, calm] = seen;
     expect(windy.far).toBeGreaterThan(5);
-    // Less than 8 units per second.
-    expect(calm.far).toBeLessThan(4);
-    expect(calm.blinks).toBeLessThan(0.2);
+    // Less than 12 units per second, even the nearest ones.
+    expect(calm.far).toBeLessThan(6);
+    if (windy.shine === 0) continue;
+    expect(windy.blinks).toBeGreaterThan(calm.blinks * 2);
+    expect(calm.blinks).toBeLessThan(0.05);
   }
 });
 

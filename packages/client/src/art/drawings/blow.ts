@@ -30,6 +30,6 @@ export default {
   outline: INK,
   clips: {
     parasite: film(crumbs(RAMPS.tick.slice(1)), { ticks: [1, 1.5, 1.5] }),
-    plant: film(crumbs([RAMPS.leaf[2], RAMPS.leaf[3], RAMPS.corn[3]]), { ticks: [1, 1.5, 1.5] }),
+    plant: film(crumbs([RAMPS.leaf[2], RAMPS.leaf[3], RAMPS.corn[3]]), { ticks: [1, 1.5, 1.5], pack: 'day' }),
   },
 } satisfies EntityDrawing;

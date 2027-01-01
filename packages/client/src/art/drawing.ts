@@ -9,7 +9,8 @@ export const PACKS = [
   // What can be seen in the menu and in the first seconds: whoever plays, the farm, their shots and the nest of the day.
   'start',
   // Whoever comes out of a nest: it can be broken as soon as one gets there. And what is not seen until something is
-  // ripe: the pumpkins that are thrown and the dust of a beast that has eaten a chilli.
+  // ripe: the pumpkins that are thrown and the dust of a beast that has eaten a chilli. And what happens because
+  // of the former: the nest that bursts, whoever takes a blow, falls and gets up again, and the plants that are eaten.
   'day',
   // The plants that are about to wake up. The first one can be after 37 s, and until then nobody misses them.
   'waking',
@@ -77,6 +78,11 @@ export const LAYERS = ['ground', 'legs', 'body', 'team', 'mark', 'glow'] as cons
 export type LayerName = (typeof LAYERS)[number];
 
 export interface ClipDrawing {
+  /**
+   * Instead of that of its entity: for what cannot happen until something that comes later is there. Only for what happens
+   * once, which is not missed meanwhile: of whatever repeats, its outline would be seen.
+   */
+  readonly pack?: LaterPack;
   /** What each frame lasts, in ticks of the simulation (33.3 ms). A single number if all last the same. */
   readonly ticks: number | readonly number[];
   readonly loop?: true;

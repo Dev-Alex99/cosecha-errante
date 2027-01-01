@@ -285,7 +285,7 @@ export default {
         if (t < 0.4) star(star(glow, X, Y - 12, 10, SIGNS.flash, 3), X, Y - 12, 6, SIGNS.spark, 1);
         return { glow };
       }),
-      { ticks: [1.3, 1.3, 1.4] },
+      { ticks: [1.3, 1.3, 1.4], pack: 'day' },
     ),
     fall: film(
       [
@@ -302,7 +302,7 @@ export default {
         lying(0.6),
         lying(1, { waving: 0.4 }),
       ],
-      { ticks: [2, 2, 1.5, 2] },
+      { ticks: [2, 2, 1.5, 2], pack: 'day' },
     ),
     /** Their hand asks for help. */
     down: film(
@@ -316,7 +316,7 @@ export default {
         farmer('side', { lean: 4, squash: 4, feet: BRACED, hands: '-5,-5 6,-5' }),
         farmer('side', { squash: -1, hands: '-6,-12 4,-21', hat: [0, -1], wind: 0.9 }),
       ],
-      { ticks: [2, 2.5, 2.5, 3] },
+      { ticks: [2, 2.5, 2.5, 3], pack: 'day' },
     ),
 
     join: film(

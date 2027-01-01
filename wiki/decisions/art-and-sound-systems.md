@@ -51,6 +51,9 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-29: los archivos se guardan para siempre (`immutable`), así que volver a pedir uno dañado daba el mismo. Desde el segundo intento, dibujos y sonidos se piden sin la caché.
 - 2026-12-29: un dibujo que se dio por perdido se vuelve a pedir al empezar otra partida y cuando vuelve la conexión, con el mismo límite cada vez ([desde el #97, también en cada cambio de momento](#el-sonido-llega-por-partes-issue-97)). Si ya no existe en el servidor, el juego lo dice una vez, cuando ningún menú lo tapa, y no se detiene.
 - 2026-12-29: la figura sencilla pasó de un óvalo a la silueta del dibujo. Con óvalos, el chile y el maíz se confundían con deuteranopia. Se agacha mientras avisa: sin eso, casi ningún golpe se veía venir.
+- 2026-12-31 (#290): un clip puede ir en otra parte que su entidad (`pack` en el clip). Con eso pasa a `day` lo que solo ocurre por culpa de un enemigo o de un nido: golpes, caer y levantarse, plantas devoradas y el nido que revienta. Solo lo que ocurre una vez: de lo que dura se vería la silueta, y el empaquetador lo rechaza.
+- 2026-12-31: se quedan en `start`, aunque tarden en salir, las plantas inquietas (2,1 kB), ayudar a levantarse (1,3), el corazón débil (0,6) y la pena al perder (0,5): quien entra en una partida empezada vería su silueta. La cosecha (unos 3) se queda porque la escena de entrada cosecha en el primer segundo. Abrir un bancal (1,3) se ve en la sala.
+- 2026-12-31: callejón sin salida, ordenar de otra manera los dibujos dentro del atlas. Con cinco órdenes y cinco anchos, `start` bajaba como mucho 0,6 kB de 58,4 y su índice crecía casi lo mismo.
 
 ## Luz (`c6463cb`, PR #44)
 

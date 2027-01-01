@@ -130,9 +130,13 @@ export default {
   clips: {
     plant: film([0.12, 0.35, 0.6, 0.88].map(crumbs), { ticks: [2, 2, 3, 3] }),
     water: film([0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(drops), { ticks: 2, outline: false }),
-    hurt: film(HURT, { ticks: [1.5, 2, 3, 3], outline: false }),
-    down: film([dust(0.2, 5), dust(0.45, 5), dust(0.7, 4.6), dust(0.93, 4)], { ticks: [2, 3, 3, 4] }),
-    revive: film([0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(rise), { ticks: [2, 2, 2, 2, 3, 3, 3], outline: false }),
+    hurt: film(HURT, { ticks: [1.5, 2, 3, 3], outline: false, pack: 'day' }),
+    down: film([dust(0.2, 5), dust(0.45, 5), dust(0.7, 4.6), dust(0.93, 4)], { ticks: [2, 3, 3, 4], pack: 'day' }),
+    revive: film([0.05, 0.2, 0.35, 0.5, 0.65, 0.8, 0.95].map(rise), {
+      ticks: [2, 2, 2, 2, 3, 3, 3],
+      outline: false,
+      pack: 'day',
+    }),
     pickup: film([0, 0.3, 0.6, 0.9].map(gleam), { ticks: [2, 2, 3, 3], outline: false }),
   },
 } satisfies EntityDrawing;

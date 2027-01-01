@@ -252,7 +252,7 @@ export default {
       loop: true,
     }),
 
-    ...endsOf({ ripe, fruit: cob, ramp: GRAIN, glint: [4, -5] }),
+    ...endsOf({ ripe, fruit: cob, ramp: GRAIN, glint: [4, -5], late: 'day' }),
     fired: film([0, 1, 2].map(fired), { ticks: [1, 2, 2], outline: false }),
   },
 } satisfies EntityDrawing;

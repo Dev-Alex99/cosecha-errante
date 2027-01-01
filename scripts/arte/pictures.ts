@@ -207,11 +207,13 @@ function readClip(name: string, clip: ClipDrawing, drawing: EntityDrawing, folde
     typeof clip.ticks === 'number' ? Array.from({ length: frames }, () => clip.ticks as number) : clip.ticks;
   if (ticks.length !== frames) throw new Error(`ticks dice ${ticks.length} duraciones y hay ${frames} fotogramas`);
   if (ticks.some((n) => !(n > 0))) throw new Error('cada fotograma debe durar más de 0 ticks');
-  const { impact = null, loop = false, stays = false } = clip;
+  const { impact = null, loop = false, stays = false, pack = drawing.pack } = clip;
   if (impact !== null && !(Number.isInteger(impact) && impact >= 0 && impact < frames))
     throw new Error(`impact es ${impact} y los fotogramas van de 0 a ${frames - 1}`);
   if (impact !== null && loop) throw new Error('un clip con golpe no puede repetirse');
-  return { name, pack: drawing.pack, ticks: [...ticks], loop, stays, impact, feet: drawing.feet, layers };
+  if (pack !== drawing.pack && (loop || stays || impact !== null))
+    throw new Error(`solo puede ir en otra parte (${pack}) lo que pasa una vez y no se echa de menos`);
+  return { name, pack, ticks: [...ticks], loop, stays, impact, feet: drawing.feet, layers };
 }
 
 /** Every clip of an entity. Throws saying which clip, layer and frame is wrong. */

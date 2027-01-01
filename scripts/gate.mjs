@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
 import { BROWSER_TESTS } from './files.mjs';
 
-/** The one that waits for the real clock. */
-const LIVE = 'scripts/live.test.ts';
+/** Those that wait for the real clock. */
+const LIVE = 'scripts/live.test.ts',
+  LIVE_MENU = 'scripts/live-menu.test.ts';
 /** Those that do little else than paint, for minutes where there is no graphics card. `medir` ran out of time beside them. */
 const PAINT = ['scripts/luz.test.ts', 'scripts/late-drawings.test.ts'];
 /**
@@ -13,7 +14,8 @@ const PAINT = ['scripts/luz.test.ts', 'scripts/late-drawings.test.ts'];
 export const TEST_PHASES = {
   'test:browser': (file) => BROWSER_TESTS.includes(file),
   'test:live': (file) => file === LIVE,
-  'test:pages': (file) => BROWSER_TESTS.includes(file) && file !== LIVE && !PAINT.includes(file),
+  'test:live-menu': (file) => file === LIVE_MENU,
+  'test:pages': (file) => BROWSER_TESTS.includes(file) && ![LIVE, LIVE_MENU, ...PAINT].includes(file),
   'test:paint': (file) => PAINT.includes(file),
   'test:packages': (file) => file.startsWith('packages/'),
   'test:tools': (file) => file.startsWith('scripts/') && !BROWSER_TESTS.includes(file),
@@ -34,7 +36,8 @@ export const LANES = [
 /**
  * The same in CI, among several machines: `pnpm verify <machine>`. They have few cores and no graphics card, some are six
  * times slower than others, and what waits for the clock or measures time failed when it shared one with what paints or
- * plays. ci.yml has the same list.
+ * plays. ci.yml has the same list. `live` used to have all the tests that wait for the clock, and was the last one to
+ * end: `measures` runs a part of them once it has nothing left to measure.
  *
  * @type {Record<string, string[][]>}
  */
@@ -42,7 +45,7 @@ export const MACHINES = {
   live: [['test:live']],
   pages: [['test:pages']],
   paint: [['test:paint']],
-  measures: [[...PAGE, 'ritmo']],
+  measures: [[...PAGE, 'ritmo', 'test:live-menu']],
   rest: [[...FAST, 'test:packages', 'test:tools'], ['equilibrio:corto']],
 };
 

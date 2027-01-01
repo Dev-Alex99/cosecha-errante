@@ -61,7 +61,7 @@ describe.concurrent('the life of a boss', { timeout: 60_000 }, () => {
     ],
   ] as const)(
     'its life, the alarm, what comes over each edge and what there is to read fit in %s',
-    async ([, hasTouch, windows], { expect, live }) => {
+    async ([, hasTouch, windows], { expect, live, onTestFinished }) => {
       const { page } = live;
       const see = ([width, height]: readonly [number, number]): Promise<void> =>
         page.setViewport({ width, height, hasTouch, isMobile: hasTouch });
@@ -79,6 +79,9 @@ describe.concurrent('the life of a boss', { timeout: 60_000 }, () => {
       // The one with the longest name.
       world.spawnEnemy(EnemyKind.LastQueen, 0, -60, true);
       await page.waitForSelector('#bane.on', { timeout: 20_000 });
+      // Whoever lies on the ground is told something else, and not the tip.
+      const stands = setInterval(() => void (world.players.get(0)!.hp = PLAYER.hp), 20);
+      onTestFinished(() => clearInterval(stands));
       const wrong: string[] = [];
       for (const [width, height] of windows) {
         await see([width, height]);

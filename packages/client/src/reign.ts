@@ -97,7 +97,10 @@ export class Reign {
     // What is said next goes there.
     if (this.fell > 0 && (word !== '' || now - this.fell > LOOKED_AT)) this.leave();
     this.bane?.step(dt);
-    this.box.classList.toggle('named', now < this.named);
+    const isNamed = now < this.named;
+    if (isNamed === this.box.classList.contains('named')) return;
+    this.box.classList.toggle('named', isNamed);
+    this.moved();
   }
 
   /** Another game starts. */
@@ -174,6 +177,7 @@ export class Reign {
     this.bane = null;
     this.fell = this.named = 0;
     this.box.classList.remove('on');
+    this.box.classList.remove('named');
     this.moved();
   }
 
@@ -202,6 +206,7 @@ export class Reign {
     box.replaceChildren(this.bane.el, name);
     this.bottom = box.getBoundingClientRect().bottom;
     if (anew) this.named = performance.now() + NAMED;
+    box.classList.toggle('named', performance.now() < this.named);
     this.moved();
   }
 }

@@ -35,9 +35,12 @@ const MARGIN = 8;
 /** In ms: as long as what it warns of takes to come, and between two looks at what there is around. */
 const LASTS = (LAST_NIGHT.warns * 1000) / TICK_RATE,
   LOOKS = 150;
-/** All that says something and stays where it is: nothing may be over it. `#mine` can be wider than what there is in it. */
+/**
+ * All that says something and stays where it is: nothing may be over it. `#mine` can be wider than what there is in it, and
+ * in a low window the name of the boss is out of the box of its life.
+ */
 const OTHERS =
-  '#beast, #trip, #bane.on, #alarm:not(:empty), #notice:not(:empty), #mine > *, #slots, #hint:not(:empty), #cards, #title.show > canvas, #lesson.on, #touch .round';
+  '#beast, #trip, #bane.on, #bane.on.named > p, #alarm:not(:empty), #notice:not(:empty), #mine > *, #slots, #hint:not(:empty), #cards, #title.show > canvas, #lesson.on, #touch .round';
 
 const isOver = (left: number, top: number, { width, height }: Size, others: readonly Box[]): boolean =>
   others.some((o) => left < o.right && left + width > o.left && top < o.bottom && top + height > o.top);
@@ -47,15 +50,14 @@ const within = (n: number, low: number, high: number): number => Math.max(low, M
 /**
  * Its upper left corner: beside its edge, as near as there is room to where it points to. From the edges of the sides it
  * does not move away while there is room in them, which the buttons for the fingers may not leave; from the other two it
- * does, before it points to somewhere else. Null if there is no room for it anywhere.
+ * does, before it points to somewhere else. What comes out swells, and has room for it unless there is no other place.
+ * Null if there is no room for it anywhere.
  */
-export function settle(
-  to: { x: number; y: number },
-  { width, height }: Size,
-  side: Side,
-  others: readonly Box[],
-  view: Size,
-): { left: number; top: number } | null {
+export const settle = (...where: Where): Corner | null => place(MARGIN - 1, ...where) ?? place(0, ...where);
+
+type Corner = { left: number; top: number };
+type Where = [to: { x: number; y: number }, size: Size, side: Side, others: readonly Box[], view: Size];
+function place(gap: number, ...[to, { width, height }, side, others, view]: Where): Corner | null {
   const ends = { x: view.width - width - MARGIN, y: view.height - height - MARGIN },
     x = within(to.x - width / 2, MARGIN, ends.x),
     y = within(to.y - height / 2, MARGIN, ends.y),
@@ -66,13 +68,14 @@ export function settle(
     };
   const lefts = [first.left, ...others.flatMap((o) => [o.left - width - MARGIN, o.right + MARGIN])],
     tops = [first.top, ...others.flatMap((o) => [o.top - height - MARGIN, o.bottom + MARGIN])];
+  const around = { width: width + 2 * gap, height: height + 2 * gap };
   let best: typeof first | null = null,
     least = Infinity;
   for (const left of lefts)
     for (const top of tops) {
       const far = (isFlat ? view.height : 2) * Math.abs(left - first.left) + Math.abs(top - first.top);
       if (far >= least || left < MARGIN || left > ends.x || top < MARGIN || top > ends.y) continue;
-      if (isOver(left, top, { width, height }, others)) continue;
+      if (isOver(left - gap, top - gap, around, others)) continue;
       least = far;
       best = { left, top };
     }

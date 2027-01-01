@@ -1,9 +1,11 @@
 import {
   BIOMES,
   BUILDINGS,
+  DAY_TICKS,
   Leg,
   Phase,
   RUINS,
+  TICK_RATE,
   isStop,
   type BiomeId,
   type RunState,
@@ -36,6 +38,8 @@ export type Journey = Pick<RunState, 'lands' | 'stretch' | 'village'>;
 interface Where extends Journey {
   leg: Leg;
   part: number;
+  /** Seconds until the night falls on the way. */
+  light: number;
 }
 
 /** In seconds: how long it takes to come out, when the beast sets off, how long it walks, how long all of it is seen and how long the map takes to go. */
@@ -87,7 +91,7 @@ export class JourneyMap {
   private at = 0;
   /** Where it is copied, and with which lands. */
   private copied: { place: HTMLElement; lands: readonly BiomeId[] } | null = null;
-  private readonly where: Where = { lands: [], stretch: 0, village: RUINS, leg: Leg.Road, part: 0 };
+  private readonly where: Where = { lands: [], stretch: 0, village: RUINS, leg: Leg.Road, part: 0, light: 0 };
   private readonly beast = document.createElement('u');
   private readonly box: HTMLElement;
 
@@ -100,13 +104,14 @@ export class JourneyMap {
   readonly peoples = peopled;
 
   /** Where the beast is now. In every frame. */
-  see({ phase, leg, progress }: Pick<Snapshot, 'phase' | 'leg' | 'progress'>, journey: Journey): void {
+  see({ phase, leg, progress, clock }: Pick<Snapshot, 'phase' | 'leg' | 'progress' | 'clock'>, journey: Journey): void {
     const { where } = this;
     where.lands = journey.lands;
     where.village = journey.village;
     where.stretch = phase === Phase.Won ? journey.lands.length : journey.stretch;
     where.leg = leg;
     where.part = leg === Leg.Road ? progress : 1;
+    where.light = leg === Leg.Road ? ((1 - clock) * DAY_TICKS) / TICK_RATE : Infinity;
     if (this.isOut && where.lands !== this.lands) this.again();
     if (this.copied && where.lands !== this.copied.lands) this.copy(this.copied.place);
   }
@@ -148,14 +153,14 @@ export class JourneyMap {
 
   /**
    * It grows, and then the beast walks to where it is from the place before, and what it leaves behind comes into flower.
-   * Says whether it has come out. There may be no room for it: it leaves alone what is read in the corners, and the first
-   * thing that the beast ever teaches.
+   * Says whether it has come out. There may be no room for it: it leaves alone what is read in the corners, the first thing
+   * that the beast ever teaches and the letters of the night.
    */
   cross(): boolean {
     const { where } = this,
-      { lands, stretch } = where;
+      { lands, stretch, light } = where;
     const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
-    if (lands.length === 0 || (stretch === 0 && isNew())) return false;
+    if (lands.length === 0 || light < LASTS + 2 * GOES || (stretch === 0 && isNew())) return false;
     if (MAP.width * pixel > innerWidth - 2 * CORNER) return false;
     const stops = isStop(where);
     const from = stops ? landAt(stretch) + WALKS.to : stretch > 0 ? villageAt(stretch - 1) : WALKS.enters,

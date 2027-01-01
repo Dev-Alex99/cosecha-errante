@@ -35,6 +35,48 @@ const heaps = (w: World): number[][] => w.pickups.map(({ crop, lives }) => [crop
 const goTo = (w: World, { x, y }: { x: number; y: number }): void =>
   void Object.assign(w.players.get(0)!.mover, { x, y });
 
+describe('lo que dejó un jefe', () => {
+  const left = (id: number, x: number, lives = [PICKUP.life]) => ({ id, crop: Crop.Corn, x, y: 0, lives, stays: true });
+
+  it('no caduca, y lo que cae a su lado, sí', () => {
+    const w = playing();
+    w.pickups = [left(900, 100)];
+    drop(w, Crop.Corn, 2);
+    expect(heaps(w)).toEqual([
+      [Crop.Corn, 1],
+      [Crop.Corn, 2],
+    ]);
+    run(w, PICKUP.life + 5);
+    expect(w.pickups).toEqual([left(900, 100)]);
+  });
+
+  it('viaja como lo que se queda sin ocupar un byte más', () => {
+    const w = playing();
+    w.pickups = [left(900, 100)];
+    const bytes = encodeSnapshot(w);
+    expect(decodeSnapshot(bytes).pickups.get(900)).toMatchObject({ units: 1, going: 0, stays: true });
+    // Two that fell on the same spot, with the life they had: it does not count.
+    w.pickups = [left(900, 100, [1, 1])];
+    expect(decodeSnapshot(encodeSnapshot(w)).pickups.get(900)).toMatchObject({ units: 2, going: 0, stays: true });
+    w.pickups[0].stays = false;
+    const usual = encodeSnapshot(w);
+    expect(usual).toHaveLength(bytes.length);
+    expect(decodeSnapshot(usual).pickups.get(900)).toMatchObject({ units: 2, going: 2, stays: false });
+  });
+
+  it('con el almacén lleno espera, y se recoge en cuanto hay sitio', () => {
+    const w = playing();
+    w.pickups = [left(900, 100)];
+    w.stock = storeOf(w.shell().barn, 0, 0);
+    goTo(w, w.pickups[0]);
+    run(w, PICKUP.life + 5);
+    expect(w.pickups).toHaveLength(1);
+    w.stock[Crop.Corn]--;
+    w.step();
+    expect([w.stock[Crop.Corn], w.pickups]).toEqual([w.shell().barn, []]);
+  });
+});
+
 describe('lo que cae al suelo', () => {
   it('se junta con lo de su cultivo que tenga cerca, y con nada más', () => {
     const w = playing();
@@ -54,7 +96,7 @@ describe('lo que cae al suelo', () => {
 
   it('se va al montón más cercano de los que tiene al alcance', () => {
     const w = playing();
-    const heap = (id: number, x: number) => ({ id, crop: Crop.Corn, x, y: 0, lives: [PICKUP.life] });
+    const heap = (id: number, x: number) => ({ id, crop: Crop.Corn, x, y: 0, lives: [PICKUP.life], stays: false });
     w.pickups = [heap(900, 100 - PICKUP.heap / 2), heap(901, 100 + PICKUP.heap / 4)];
     // It falls 13 to the left.
     drop(w, Crop.Corn, 1, 113);
@@ -120,7 +162,14 @@ describe('lo que cae al suelo', () => {
 
   it('con el suelo lleno no se pierde nada: va al montón más cercano de lo suyo, por lejos que esté', () => {
     const w = playing();
-    const heap = (_: unknown, i: number) => ({ id: i + 1, crop: Crop.Corn, x: i, y: 0, lives: [PICKUP.life] });
+    const heap = (_: unknown, i: number) => ({
+      id: i + 1,
+      crop: Crop.Corn,
+      x: i,
+      y: 0,
+      lives: [PICKUP.life],
+      stays: false,
+    });
     w.pickups = Array.from({ length: PICKUP.most }, heap);
     drop(w, Crop.Corn, 4, 200);
     expect(w.pickups).toHaveLength(PICKUP.most);

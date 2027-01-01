@@ -88,6 +88,7 @@ export function setOff(w: World): void {
   w.since = w.day + 1;
   w.leg = Leg.Road;
   w.hurry = { most: 0, all: 0, jumped: 0 };
+  w.pickups = w.pickups.filter(({ stays }) => !stays);
   w.biome = landsOf(w)[w.stretch];
   for (const p of w.players.values()) {
     p.ready = false;

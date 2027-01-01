@@ -1,6 +1,17 @@
 import { expect, it } from 'vitest';
-import { BEAST, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot, sec, type Snapshot } from '@ce/shared';
-import { Facing, Fewer } from '../src/facing.ts';
+import {
+  BEAST,
+  Crop,
+  EnemyKind,
+  Leg,
+  Phase,
+  World,
+  decodeSnapshot,
+  encodeSnapshot,
+  sec,
+  type Snapshot,
+} from '@ce/shared';
+import { Facing, Fewer, spoilsTip } from '../src/facing.ts';
 import './all-cards.ts';
 
 const QUEEN = 'Son menos: la Reina irá perdiendo fuerza';
@@ -104,4 +115,21 @@ it('lo que solo sirve mientras lo hace, como cortar a la Reina cuando se rehace,
     return now;
   };
   expect([told('mend'), told('eat'), told('walk')]).toEqual([[true], [false], []]);
+});
+
+it('dice que lo que deja un jefe espera en el suelo, y hasta cuándo, mientras quede algo', () => {
+  const w = new World(1);
+  w.addPlayer(0);
+  w.start();
+  const tip = (change: Partial<Snapshot> = {}) => spoilsTip({ ...decodeSnapshot(encodeSnapshot(w)), ...change });
+  const heap = { id: 900, crop: Crop.Corn, x: 60, y: 0, lives: [900] };
+  w.leg = Leg.Descent;
+  w.pickups = [{ ...heap, stays: false }];
+  expect(tip()).toBeNull();
+  w.pickups = [{ ...heap, stays: true }];
+  expect(tip()).toMatch(/hasta que la bestia salga del pueblo$/);
+  // After the last boss there is no village.
+  w.leg = Leg.Return;
+  expect(tip()).toMatch(/hasta el final$/);
+  expect(tip({ phase: Phase.Lost })).toBeNull();
 });

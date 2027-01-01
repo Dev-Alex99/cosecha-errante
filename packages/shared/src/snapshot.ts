@@ -70,6 +70,8 @@ export interface PickupView {
   /** How many there are, up to 31, and how many of them are about to go. */
   units: number;
   going: number;
+  /** What a boss left: none of it goes until the beast leaves the village. */
+  stays: boolean;
 }
 export interface PlotView {
   stage: number;
@@ -232,14 +234,15 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       owner = take(OWNER);
     return { id, kind, owner: owner === NOBODY ? NO_OWNER : owner, x: pos(FAR_PLACE), y: pos(FAR_PLACE), life: u8() };
   });
-  s.pickups = listWithIds((id) => ({
-    id,
-    crop: take(CROP) as CropKind,
-    x: pos(PLACE),
-    y: pos(PLACE),
-    units: take(UNITS),
-    going: take(UNITS),
-  }));
+  s.pickups = listWithIds((id) => {
+    const crop = take(CROP) as CropKind,
+      x = pos(PLACE),
+      y = pos(PLACE),
+      units = take(UNITS),
+      going = take(UNITS),
+      stays = units === 0;
+    return { id, crop, x, y, units: stays ? going : units, going: stays ? 0 : going, stays };
+  });
   for (let n = u8(); n > 0; n--) {
     const type = take(KIND);
     s.events.push({

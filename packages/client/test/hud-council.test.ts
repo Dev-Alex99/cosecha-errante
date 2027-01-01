@@ -182,6 +182,22 @@ it('los huecos que gana el almacén salen en otra fila, y otra partida empieza c
   expect(rows()).toHaveLength(1);
 });
 
+it('con el almacén lleno dice que lo que dejó un jefe espera, y nada más en cuanto cabe', () => {
+  const { w, see } = table();
+  const waits = (): boolean => at('#store').textContent.endsWith('espera en el suelo');
+  w.pickups = [{ id: 900, crop: Crop.Corn, x: 50, y: 0, lives: [900], stays: true }];
+  w.stock = storeOf(BARN, 0, 0);
+  see();
+  expect(waits()).toBe(true);
+  w.stock[Crop.Corn]--;
+  see();
+  expect(waits()).toBe(false);
+  w.pickups = [];
+  w.stock[Crop.Corn]++;
+  see();
+  expect(waits()).toBe(false);
+});
+
 it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más urgente, y otra vez en otra partida', () => {
   const { hud, w, see } = table();
   const me = w.players.get(0)!,

@@ -14,6 +14,7 @@ import {
   QUEEN,
   Stage,
   WAY,
+  isStop,
   sec,
   wanted,
   type CropKind,
@@ -295,7 +296,8 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
     return input;
   }
 
-  const loose = w.room() > 0 ? w.pickups.find((k) => isWithin(k.x - x, k.y - y, 80)) : undefined;
+  const loose =
+    w.room() > 0 ? w.pickups.find((k) => (k.stays && isStop(w)) || isWithin(k.x - x, k.y - y, 80)) : undefined;
   if (loose) {
     go(loose.x, loose.y, 2);
     return input;

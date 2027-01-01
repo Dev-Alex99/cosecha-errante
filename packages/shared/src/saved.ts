@@ -1,4 +1,6 @@
 import {
+  ARENA_RX,
+  ARENA_RY,
   BARN_MOST,
   BEAST,
   DAY_TICKS,
@@ -7,6 +9,7 @@ import {
   PLAYER,
   PLOTS,
   PLOTS_OPEN,
+  SPOILS,
   STOP,
   STRETCHES,
   Stage,
@@ -30,8 +33,10 @@ import {
 import type { Past } from './chronicle.ts';
 import { Leg, Phase, type Plot } from './entities.ts';
 import { isStop } from './journey.ts';
+import { clampToArena } from './movement.ts';
 import { USUAL_SEEDS, canAskFor, inOrder, isSeeds, type Seeds } from './seeds.ts';
 import { computeShell } from './shell.ts';
+import { layDown, spoilsOf, type Spoil } from './systems/pickups.ts';
 import { canOffer } from './systems/sap.ts';
 import { VALLEY } from './systems/stretches.ts';
 import { emptyPlot } from './systems/plots.ts';
@@ -49,7 +54,7 @@ export interface Traveller {
 
 /**
  * A journey that waits at the village. Only there can it stop: nobody comes for the beast, and what there is fits in here.
- * What is on the ground is lost, and what somebody had voted.
+ * Of what is on the ground, only what a boss left is still there. What somebody had voted is lost.
  */
 export interface Journey {
   readonly seed: number;
@@ -72,6 +77,8 @@ export interface Journey {
   readonly seeds: Seeds;
   readonly stock: readonly number[];
   readonly plots: readonly Readonly<Plot>[];
+  /** What a boss left and nobody has picked up. */
+  readonly pickups: readonly Spoil[];
   readonly players: readonly Traveller[];
   /** For the end of the journey, which tells all of it. */
   readonly past: Past;
@@ -108,6 +115,11 @@ export function journeyOf(w: World): Journey | null {
     choice: [...w.choice],
     stock: [...w.stock],
     plots: w.plots.map((plot) => ({ ...plot })),
+    pickups: [
+      ...w.pickups.flatMap(({ crop, x, y, lives, stays }) => (stays ? lives.map(() => ({ crop, x, y })) : [])),
+      // It may still be in the air on the way down.
+      ...w.spoils.flatMap((one) => spoilsOf(one, seeds)),
+    ],
     players: w.travellers().map(({ id, hp, upgrades, offer }) => ({ id, hp, upgrades, offer: [...offer] })),
     past: w.chronicle().before,
   };
@@ -117,8 +129,9 @@ export function journeyOf(w: World): Journey | null {
 export const savedOf = (w: World): Saved => ({ v: 1, village: w.village, journey: journeyOf(w) });
 
 /** Everything of the journey but its players, in a world that has its seed and has not started. It is the world's from then on. */
-export function resume(w: World, { past, ...journey }: Journey): void {
+export function resume(w: World, { past, pickups, ...journey }: Journey): void {
   w.chronicle().goOn(past);
+  for (const spoil of pickups) layDown(w, spoil);
   Object.assign(w, {
     ...journey,
     leg: Leg.Village,
@@ -179,6 +192,13 @@ function traveller(raw: unknown): Traveller {
     upgrades: ids(raw.upgrades, isUpgrade),
     offer: ids(raw.offer, isUpgrade),
   };
+}
+
+function spoil(raw: unknown): Spoil {
+  must(isRecord(raw) && typeof raw.crop === 'number' && isCrop(raw.crop));
+  const at = { x: number(raw.x, -ARENA_RX, ARENA_RX), y: number(raw.y, -ARENA_RY, ARENA_RY) };
+  clampToArena(at, 8);
+  return { crop: raw.crop, ...at };
 }
 
 /** Only with what the game could have offered them: nobody writes in a file what their village does not make. */
@@ -259,6 +279,10 @@ function readJourney(raw: unknown, village: Village): Journey {
     plots: Array.from({ length: Math.min(PLOTS.length, Math.max(PLOTS_OPEN[0], plots.length)) }, (_, i) =>
       plots[i]?.stage === Stage.Empty || seeds.includes(plots[i]?.crop) ? plots[i] : emptyPlot(),
     ),
+    // Until then they ran out like the rest. No boss leaves more.
+    pickups: list(raw.pickups ?? [], 100, spoil)
+      .filter(({ crop }) => seeds.includes(crop))
+      .slice(0, SPOILS.slots),
     players: players.map((one) => mendTraveller(one, seeds, crafts)),
     past: readPast(raw.past),
   };

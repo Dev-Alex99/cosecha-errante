@@ -18,6 +18,25 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-pueblo-lo-que-queda-d
 - **Entregar cuesta vida, no el viaje.** En la alta, en solitario (170 partidas), quien lo entrega todo empieza la etapa siguiente con unos 194 de vida; quien entrega lo que le sobra, con 208, y quien no entrega nada, con 223. Las victorias no se separan más de lo que explica el azar.
 - **En solitario se reconstruye despacio:** en un viaje, `medio` termina entre 0 y 1 niveles, y en equipo, dos, que son los que permiten las reliquias.
 
+## Lo que deja un jefe espera (issue #276)
+
+- **El premio llegaba tarde a casi todos.** El jefe cae en la última noche, con el almacén lleno, y lo que hay en el suelo dura 25 s. En la normal, en solitario, `medio` recogía el 51% y `aLoMismo`, el 41%.
+- **Ahora no caduca hasta que la bestia deja el pueblo.** Cabe en una frase y da a elegir: gastar, dar de comer o entregar. Se descartó que lo que no cabe se lo coma la bestia, porque decide el juego en lugar del equipo, y que dure un minuto, porque con el almacén lleno sigue sin poder recogerse.
+- **Con los mismos viajes, con la regla y sin ella** (de 80 a 200 de cada; los bots van a buscarlo en los dos casos, si sigue allí):
+
+| Bot | Jugadores | Recogido | Entregas más por viaje | Niveles de granero más |
+|---|---|---|---|---|
+| `medio`, normal | 1 | 51 → 91% | 0,31 ±0,26 | 0,02 ±0,03 |
+| `medio`, normal | 4 | 74 → 94% | 0 | 0 |
+| `aLoMismo`, normal | 1 | 41 → 89% | 0,53 ±0,53 | 0,04 ±0,04 |
+| `adaptativa`, alta | 1 | 62 → 83% | 0,49 ±0,35 | 0,07 ±0,05 |
+| `adaptativa`, alta | 2 | 82 → 93% | 0,17 ±0,69 | 0 ±0,03 |
+| `adaptativa`, alta | 4 | 82 → 91% | −0,13 ±0,50 | 0 ±0,03 |
+| `todoAlPueblo`, alta | 1 | 62 → 91% | 0,46 ±0,67 | 0,08 ±0,07 |
+
+- **El granero no sube antes:** lo frena la reliquia, y no la cosecha. En equipo ya se entregaba todo lo que se podía. Ni la vida al empezar la tercera etapa ni las victorias cambian más de lo que explica el azar.
+- **Al marcharse no hay nada que ver:** la pantalla está a oscuras, porque todos duermen. Se dibujó una despedida y se quitó.
+
 ## Guardarlo (issue #165)
 
 - **El viaje solo puede esperar en el pueblo.** Allí no hay enemigos, disparos ni avisos en marcha, así que cabe en unos 3 kB y no depende de los estados de cada enemigo, que cambian con cada versión. Guardarlo en cualquier momento pedía conservar para siempre el formato entero de la simulación.

@@ -28,6 +28,7 @@ import {
   Stage,
   World,
   sec,
+  spoilAt,
   type PlayerInput,
   USUAL_SEEDS,
   storeOf,
@@ -129,7 +130,7 @@ describe('what a team uses', () => {
 
     const { w, usage, play } = game();
     w.stock.fill(0);
-    w.pickups.push({ id: 900, crop: Crop.Chili, x: -200, y: 0, lives: [9] });
+    w.pickups.push({ id: 900, crop: Crop.Chili, x: -200, y: 0, lives: [9], stays: false });
     play({});
     expect(usage.harvested).toEqual({ ripe: 0, restless: 0, ground: 1 });
   });
@@ -145,6 +146,37 @@ describe('what a team uses', () => {
     expect(usage.lost).toBe(0);
     play({});
     expect(usage).toMatchObject({ lost: 2, harvested: { ground: 0 } });
+  });
+
+  it('counts what a boss leaves, and how much of it somebody picks up', () => {
+    const { w, usage, play } = game();
+    play({});
+    expect(usage.spoils).toBeNull();
+    w.enemies = [];
+    w.stock.fill(0);
+    const { mover } = w.players.get(0)!;
+    const fall = (x: number) => w.spoils.push({ x, y: 0, yields: 1, left: 1 });
+    Object.assign(mover, { x: -200, y: 0 });
+    fall(100);
+    play({});
+    expect(usage.spoils).toEqual({ left: 3, taken: 0 });
+    Object.assign(
+      mover,
+      w.pickups.find(({ stays }) => stays)!,
+    );
+    play({});
+    expect(usage.spoils).toEqual({ left: 3, taken: 1 });
+    // Under the feet of somebody, it does not even touch the ground.
+    Object.assign(mover, spoilAt({ x: 0, y: 0 }, 1));
+    fall(0);
+    play({});
+    expect(usage.spoils).toEqual({ left: 6, taken: 2 });
+    // What is left behind, nobody took.
+    Object.assign(mover, { x: -200, y: 0 });
+    Object.assign(w, { leg: Leg.Village, clock: DAY_TICKS - 1, choice: [] });
+    play({});
+    expect(w.leg).toBe(Leg.Road);
+    expect(usage.spoils).toEqual({ left: 6, taken: 2 });
   });
 
   it('tells what the beast loses to hunger, bites and players who get up alone', () => {

@@ -1,4 +1,4 @@
-import { Texture, TextureSource } from 'pixi.js';
+import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { Crop, type PickupView, type Snapshot } from '@ce/shared';
 import { HEART_DEPTH } from '../src/entities/beast.ts';
@@ -20,7 +20,7 @@ it.each([Crop.Corn, Crop.Chili])(
     const farm = new Farm(scene, land, soilsOf(scene));
     /** In how many of the frames of a second it is seen. */
     const seen = (going: number): number => {
-      const pickup: PickupView = { id: 1, crop, x: 0, y: 0, units: 1, going };
+      const pickup: PickupView = { id: 1, crop, x: 0, y: 0, units: 1, going, stays: false };
       const snapshot = { pickups: new Map([[1, pickup]]) } as Partial<Snapshot> as Snapshot;
       return Array.from({ length: 60 }, (_, frame) => {
         scene.time = frame / 60;
@@ -97,4 +97,32 @@ it('lo que cae al suelo se ve al llegar la pantalla, y lo que alguien recoge, ha
   expect(seen(loot(1, 2), loot(2, 3), 0.25)).toEqual([10, 20]);
   expect(seen(loot(1, 2), loot(2, 3), 1)).toEqual([20, 30]);
   expect(seen(loot(2), loot(2), 1)).toEqual([20]);
+});
+
+it('lo que dejó un jefe no bota ni parpadea, y su corona se abre una vez, al caer', () => {
+  const scene = { assets, layers: new Layers(), time: 0 } as unknown as Scene;
+  const farm = new Farm(scene, land, soilsOf(scene));
+  const empty = { tick: 0, pickups: new Map() } as Partial<Snapshot> as Snapshot;
+  const withOne = (stays: boolean): Snapshot => {
+    const pickup: PickupView = { id: 1, crop: Crop.Corn, x: 0, y: 60, units: 1, going: 0, stays };
+    return { tick: 2, pickups: new Map([[1, pickup]]) } as Partial<Snapshot> as Snapshot;
+  };
+  /** The different images in the frames of two seconds, from that one. */
+  const images = (a: Snapshot, b: Snapshot, from: number): number => {
+    const seen = new Set<string>();
+    for (let frame = 0; frame < 120; frame++) {
+      scene.time = from + frame / 60;
+      farm.drawPickups({ a, b, t: 1 } as FrameData);
+      const bodies = scene.layers.bodies.children.filter((body) => body.visible) as Sprite[];
+      seen.add(bodies.map(({ texture }) => texture.uid).join());
+    }
+    return seen.size;
+  };
+  expect(images(withOne(false), withOne(false), 0)).toBeGreaterThan(1);
+  farm.drawPickups({ a: empty, b: empty, t: 1 } as FrameData);
+  expect(images(empty, withOne(true), 5)).toBeGreaterThan(3);
+  expect(images(withOne(true), withOne(true), 7)).toBe(1);
+  // Whoever comes in later finds it open.
+  farm.drawPickups({ a: empty, b: empty, t: 1 } as FrameData);
+  expect(images(withOne(true), withOne(true), 20)).toBe(1);
 });

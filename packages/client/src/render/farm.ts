@@ -30,6 +30,8 @@ const FIRST = PLOTS_OPEN[0] / BED_PLOTS;
 const HEM = play(BED.hem);
 const STILL = play(CRADLE.still);
 const HOLDS = play(CRADLE.holds);
+/** What holds each thing that a boss left. */
+const WREATH = play('wreath.opens');
 
 /** Where each fruit of a heap goes, from the first one: every other one stays where it was when one more falls. */
 const HEAP = [
@@ -59,6 +61,9 @@ export class Farm {
   /** The dark earth under what grows with compost. */
   private readonly rich: Figure[] = [];
   private readonly pickups: Figure[] = [];
+  private readonly wreaths: Figure[] = [];
+  /** When each one started to open. Those that were already there have been open for long. */
+  private readonly opened = new Map<number, number>();
   /** The wicker around what somebody with patience watered, whether it was there and since when it is or is not. */
   private readonly cradles: Figure[] = [];
   private readonly cradled: boolean[] = [];
@@ -72,6 +77,7 @@ export class Farm {
   private readonly fresh: boolean[] = [];
   private leg: Leg | undefined;
   private shown = 0;
+  private held = 0;
   /** The paths to the beds that open with the team, what comes up around them and how the earth of each plot breaks. */
   private readonly trails: Sprite[];
   private readonly hems: Figure[];
@@ -295,30 +301,48 @@ export class Farm {
   drawPickups(f: FrameData): void {
     const { a, b, t } = f;
     this.shown = 0;
+    this.held = 0;
     for (const p of b.pickups.values()) {
       const o = a.pickups.get(p.id);
+      if (p.stays && !this.opened.has(p.id)) this.opened.set(p.id, o ? -Infinity : this.scene.time);
       if (present(f, o)) this.drawPickup(p, lerp(o?.x ?? p.x, p.x, t), lerp(o?.y ?? p.y, p.y, t));
     }
     // Whatever somebody took between the two is still there until it is seen.
     if (!arrived(f)) for (const p of a.pickups.values()) if (!b.pickups.has(p.id)) this.drawPickup(p, p.x, p.y);
     for (let i = this.shown; i < this.pickups.length; i++) this.pickups[i].hide();
+    for (let i = this.held; i < this.wreaths.length; i++) this.wreaths[i].hide();
+    if (this.held === 0) this.opened.clear();
   }
 
-  private drawPickup({ id, crop, units, going }: PickupView, x: number, y: number): void {
+  /** Under what a boss left, and behind it. */
+  private drawWreath(id: number, x: number, y: number, depth: number): void {
+    const { assets, layers, time } = this.scene;
+    const s = (this.wreaths[this.held] ??= new Figure(layers, assets.sprite('px')));
+    this.held++;
+    this.stance.age = (time - (this.opened.get(id) ?? -Infinity)) * TICK_RATE;
+    pose(assets, s, WREATH, x, y, this.stance);
+    this.stance.age = 0;
+    s.depth = depth;
+  }
+
+  private drawPickup({ id, crop, units, going, stays }: PickupView, x: number, y: number): void {
     const { assets, layers } = this.scene;
-    this.stance.time = this.scene.time;
-    this.stance.id = id;
+    // What does not run out lies still: what bounces is what has to be picked up in time.
+    this.stance.time = stays ? 0 : this.scene.time;
+    this.stance.id = stays ? 0 : id;
     const { lie, last } = CROP_CARDS[crop].pickup,
       hidden = Math.abs(x) < BEHIND_HEART.aside && y <= HEART_DEPTH && y > -BEHIND_HEART.up;
     const count = heapOf(units),
-      stay = count - Math.ceil((count * going) / units);
+      stay = count - Math.ceil((count * going) / units),
+      depth = hidden ? HEART_DEPTH + 1 : y;
+    if (stays) this.drawWreath(id, x, y + 3, depth - 0.5);
     for (let i = 0; i < count; i++) {
       const s = (this.pickups[this.shown] ??= new Figure(layers, assets.sprite('px')));
       this.shown++;
       const { aside, down, up } = HEAP[i];
       // Those on top go first.
       pose(assets, s, i < stay ? lie : last, x + aside, y + 3 + down - up, this.stance);
-      s.depth = (hidden ? HEART_DEPTH + 1 : y) + down;
+      s.depth = depth + down;
     }
   }
 }

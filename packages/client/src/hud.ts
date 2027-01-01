@@ -10,12 +10,13 @@ import {
   TICK_RATE,
   UPGRADES,
   isQuiet,
+  roomIn,
   untilNightfall,
   type RosterEntry,
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import { SAP_NEWS, alarmText, beaten, bossOf, clockText, offerText, sapText, storeText } from './alerts.ts';
+import { SAP_NEWS, alarmText, beaten, bossOf, clockText, heapsOf, offerText, sapText, storeText } from './alerts.ts';
 import type { Facing } from './facing.ts';
 import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
@@ -280,7 +281,8 @@ export class Hud {
     });
     this.facing?.explain(this, s);
     this.feeding?.explain(this, s, me, crop, this.roster);
-    this.text('#store', storeText(s.stock, barn, tight, iced));
+    const waits = roomIn(s.stock, barn) === 0 && heapsOf(s.pickups, true) > 0;
+    this.text('#store', storeText(s.stock, barn, tight, iced, waits));
     this.set('full', tight, (v, before) => {
       $('#store').classList.toggle('full', v);
       if (v && before === false) mark('full', $('#store'));

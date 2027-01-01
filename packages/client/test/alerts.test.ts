@@ -19,6 +19,7 @@ import {
   SAP_NEWS,
   alarmText,
   clockText,
+  heapsOf,
   isTight,
   lostText,
   nestText,
@@ -54,17 +55,25 @@ it('dice cuánto hay en el almacén y, cuando algo no cabe, qué pasa con ello',
   );
 });
 
+/** A heap for each one, which stays or runs out. */
+const lying = (...heaps: boolean[]): Snapshot['pickups'] =>
+  new Map(heaps.map((stays, id) => [id, { id, crop: Crop.Corn, x: 0, y: 0, units: 1, going: 0, stays }]));
+
 it('el almacén lleno solo importa si hay algo que no cabe', () => {
   const full = [BARN - 1, 1, 0],
-    almost = [BARN - 2, 1, 0];
+    almost = [BARN - 2, 1, 0],
+    none = lying(),
+    one = lying(false);
   // As a game starts.
-  expect(isTight(full, BARN, 0, 0)).toBe(false);
-  expect(isTight(full, BARN, 0, 1)).toBe(true);
-  expect(isTight(full, BARN, 1, 0)).toBe(true);
+  expect(isTight(full, BARN, none, 0)).toBe(false);
+  expect(isTight(full, BARN, none, 1)).toBe(true);
+  expect(isTight(full, BARN, one, 0)).toBe(true);
+  // What a boss left waits for as long as it takes.
+  expect(isTight(full, BARN, lying(true), 0)).toBe(false);
   // What fits is not news, and what is on the ground can be picked up.
-  expect(isTight(almost, BARN, 1, 0)).toBe(false);
-  expect(isTight(almost, BARN, 0, 1)).toBe(false);
-  expect(isTight(almost, BARN, 0, 2)).toBe(true);
+  expect(isTight(almost, BARN, one, 0)).toBe(false);
+  expect(isTight(almost, BARN, none, 1)).toBe(false);
+  expect(isTight(almost, BARN, none, 2)).toBe(true);
 });
 
 it('antes de cosechar dice lo que no cabe', () => {
@@ -183,4 +192,15 @@ it('al perder dice hasta dónde se llegó', () => {
   expect(nights[0]).toBe('Llegaste a la etapa 2 de 3, y cayó en su última noche, la 9.');
   expect(nights[1]).toContain('Faltó muy poco');
   expect(lostText(null, true)).toBe('');
+});
+
+it('lo que dejó un jefe no mete prisa: con el almacén lleno se dice que espera, sin avisar de que algo se pierde', () => {
+  const pickups = lying(true, true, false);
+  expect([heapsOf(pickups, true), heapsOf(pickups, false)]).toEqual([2, 1]);
+  const full = [BARN, 0, 0];
+  expect(storeText(full, BARN, false, [], true)).toBe(
+    `Almacén ${BARN}/${BARN} · lo que dejó el jefe espera en el suelo`,
+  );
+  // What runs out goes first.
+  expect(storeText(full, BARN, true, [], true)).toBe(storeText(full, BARN, true));
 });

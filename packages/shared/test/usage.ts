@@ -35,6 +35,7 @@ import { watchEmber, type EmberFight } from './ember-usage.ts';
 import { watchHunger, type HungerFight } from './hunger-usage.ts';
 import { watchReturn, type Return } from './return-usage.ts';
 import { watchOnion, type OnionUsage } from './onion-usage.ts';
+import { watchSpoils, type SpoilsUsage } from './spoils-usage.ts';
 import { huntOf, watchQueens, type Hunt } from './queen-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
@@ -108,6 +109,8 @@ export interface Usage {
   ember: EmberFight | null;
   hunger: HungerFight | null;
   onion: OnionUsage;
+  /** Null if no boss left anything. */
+  spoils: SpoilsUsage | null;
 }
 
 export interface Finale {
@@ -193,6 +196,7 @@ export function measure(w: World): Usage {
     ember: null,
     hunger: null,
     onion: onion.usage,
+    spoils: null,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -356,6 +360,7 @@ export function measure(w: World): Usage {
 
   const hunting = watchQueens(w, usage);
   const fights = [watchEmber(w, usage), watchHunger(w, usage), watchReturn(w, usage)];
+  const spoils = watchSpoils(w, usage);
   const step = w.step.bind(w);
   w.step = () => {
     const playing = w.phase === Phase.Playing;
@@ -370,8 +375,10 @@ export function measure(w: World): Usage {
     spend();
     team.length = 0;
     for (const p of w.players.values()) team.add(p);
+    const look = spoils();
     step();
     if (!playing) return;
+    look();
     if (w.day !== today) usage.days[w.biome]++;
     today = w.day;
     noteStretch(w, usage.stretches);

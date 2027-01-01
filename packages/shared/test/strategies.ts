@@ -12,6 +12,7 @@ import {
   type UpgradeDef,
   type UpgradeId,
 } from '../src/index.ts';
+import type { Hands } from './thumbs.ts';
 
 /** What a team does with the two decisions of the game, and what it leaves undone. */
 export interface Policy {
@@ -89,6 +90,8 @@ export interface Policy {
   lingers: boolean;
   /** When whoever goes as the singer sings: to hold what does not fit in the store, or all night, whatever happens. */
   sings: 'need' | 'always';
+  /** What it aims with. */
+  hands: Hands;
 }
 
 export interface Strategy extends Partial<Policy> {
@@ -143,6 +146,7 @@ export const ADAPTIVE: Policy = {
   hurries: false,
   lingers: false,
   sings: 'need',
+  hands: 'mouse',
 };
 
 const NO_CORN: Seeds = [Crop.Onion, Crop.Chili, Crop.Pumpkin];
@@ -229,6 +233,9 @@ export const STRATEGIES = {
   faltaUno: { away: 'last' },
   seQuedaSolo: { away: 'end' },
   esquivaJefe: { away: 'boss' },
+  // On a phone: whoever only touches the buttons, and whoever aims with the thumb.
+  aToques: { hands: 'taps' },
+  conPulgar: { hands: 'thumb' },
   // With the onion instead of each one of the others.
   sinLlevarMaiz: { seeds: NO_CORN },
   sinLlevarChile: { seeds: NO_CHILI },

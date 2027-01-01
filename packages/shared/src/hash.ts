@@ -183,6 +183,7 @@ const world = record<World>({
       hp: number,
       invuln: number,
       interactCd: number,
+      grip: number,
       downed: number,
       downT: number,
       revive: number,

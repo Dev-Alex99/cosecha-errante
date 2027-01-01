@@ -6,6 +6,7 @@ import { isVigil } from '../journey.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
 import { remember } from '../feats.ts';
 import { hypot } from '../hypot.ts';
+import { Grip } from '../movement.ts';
 import { feel } from './beast.ts';
 import { isSung, singersOf } from '../song.ts';
 import { handOver, worksOf } from '../village.ts';
@@ -21,8 +22,9 @@ export const emptyPlot = (): Plot => ({
 });
 
 export function interact(w: World, p: Player): Chore | null {
-  const stats = w.statsOf(p.id),
-    chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop, stats);
+  const stats = w.statsOf(p.id);
+  const chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop, p.grip === Grip.Fresh ? stats : null);
+  p.grip = Grip.Used;
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
   const shell = { ...w.shell(), barn: roomIn(w.iced, w.shell().barn) };

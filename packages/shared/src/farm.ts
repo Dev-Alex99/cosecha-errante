@@ -70,15 +70,23 @@ export function doorAt({ leg }: Pick<Farm, 'leg'>, x: number, y: number): Buildi
 export const isAtMouth = (x: number, y: number): boolean =>
   x <= ARENA_RX && hypot(Math.min(0, x - MOUTH.x), y - MOUTH.y) < MOUTH.r;
 
-const NEXT_TO_IT = { mouthReach: MOUTH.r };
-/** A single key: what it does depends on what is near. Null if it does nothing there. */
+/** Whether whoever throws the food can do it from there, if there is nothing closer for the key to do. */
+export const canThrow = (
+  { stock, food }: Pick<Farm, 'stock' | 'food'>,
+  x: number,
+  y: number,
+  crop: CropKind,
+  { mouthReach }: Pick<PlayerStats, 'mouthReach'>,
+): boolean => stock[crop] > 0 && food < BEAST.foodMax - 1 && hypot(x - MOUTH.x, y - MOUTH.y) < mouthReach;
+
+/** A single key: what it does depends on what is near. Null if it does nothing there. `thrower`: whoever can throw now. */
 export function choreAt(
   farm: Farm,
   village: Village,
   x: number,
   y: number,
   crop: CropKind,
-  { mouthReach }: Pick<PlayerStats, 'mouthReach'> = NEXT_TO_IT,
+  thrower: Pick<PlayerStats, 'mouthReach'> | null = null,
 ): Chore | null {
   if (farm.phase !== Phase.Playing) return null;
   const building = doorAt(farm, x, y);
@@ -87,14 +95,12 @@ export function choreAt(
     if (wants === 'relic') return { deed: Deed.Give, crop, plot: -1, building, relic: village.relics[0] };
     return wants && farm.stock[crop] > 0 ? { deed: Deed.Give, crop, plot: -1, building } : null;
   }
-  const feeds = farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1;
-  if (isAtMouth(x, y)) return feeds ? { deed: Deed.Feed, crop, plot: -1 } : null;
+  if (isAtMouth(x, y))
+    return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
   const plot = nearestPlot(farm.plots, x, y);
   // What there is to do at a plot comes before what can be done from anywhere.
   if (plot < 0)
-    return feeds && hypot(x - MOUTH.x, y - MOUTH.y) < mouthReach
-      ? { deed: Deed.Feed, crop, plot: -1, afar: true }
-      : null;
+    return thrower && canThrow(farm, x, y, crop, thrower) ? { deed: Deed.Feed, crop, plot: -1, afar: true } : null;
   const there = farm.plots[plot];
   // Water comes first: under the ice nothing is planted, watered nor harvested.
   if (there.frozen) return { deed: Deed.Water, crop: there.crop, plot };

@@ -15,7 +15,19 @@ import {
   type RunState,
   type Snapshot,
 } from '@ce/shared';
-import { SAP_NEWS, alarmText, beaten, bossOf, clockText, isLeft, offerText, sapText, storeText } from './alerts.ts';
+import {
+  SAP_NEWS,
+  alarmText,
+  beaten,
+  bittenText,
+  bossOf,
+  clockText,
+  isGiving,
+  isLeft,
+  offerText,
+  sapText,
+  storeText,
+} from './alerts.ts';
 import type { Facing } from './facing.ts';
 import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
@@ -24,7 +36,8 @@ import type { OfferedId } from './entities/gifts.ts';
 import type { ScreenMoment } from './entities/screen.ts';
 import { Beads, Blossom, LeafBar, RootBar, Stretches, Trip } from './growth/limbs.ts';
 import { FOOD, GOLD, LIFE, PINK, layLeaves } from './growth/pieces.ts';
-import type { Journey, JourneyMap } from './growth/map.ts';
+import type { Journey } from './growth/map.ts';
+import type { News } from './entities/pass.ts';
 import { SETS_OUT } from './known.ts';
 import type { Title } from './growth/title.ts';
 import { councilText, type Council, type Told } from './council.ts';
@@ -35,6 +48,7 @@ import { teamMate } from './lobby.ts';
 import { $, mark, write } from './page.ts';
 import type { Standing } from './upgrades.ts';
 import { ROUTES, ROUTE_NAMES, ROUTE_OF } from './route.ts';
+import { Saying } from './saying.ts';
 import { Slots } from './slots.ts';
 import type { Scenery, Sight } from './sight.ts';
 import type { Veil } from './veil.ts';
@@ -46,8 +60,6 @@ import type { Veil } from './veil.ts';
 const TREMBLE = 1;
 /** The least food that is seen to get in: it also grows by itself, a little, when some rules change. */
 const MEAL = 3;
-/** What is longer explains something: it goes on a leaf, smaller, and not in the middle of what is happening. */
-const SHORT = 40;
 /** Ticks before they leave the village in which everybody falls asleep. style.css takes a little less to cover it all. */
 const SLEEPS = 0.8 * TICK_RATE;
 
@@ -76,43 +88,25 @@ export function* growLimbs() {
 }
 type Limbs = ReturnType<typeof growLimbs> extends Generator<unknown, infer All> ? All : never;
 
-/** Seconds that it takes to read what is said only once. It stays for twice as long. */
-const READ = 4;
-/** With more than that left of what is of use only now, there has been no time to read it. */
-const HASTY = 3;
-
 /** La interfaz es DOM, pero solo se toca cuando un valor cambia de verdad. */
 export class Hud {
   private readonly cache = new Map<string, string | number | boolean>();
   private readonly slots: Slots;
-  private bannerTimer = 0;
-  /** When the banner goes away, on the clock of the page. While it is held, what it has left. In ms. */
-  private bannerEnds = 0;
-  private bannerLeft = 0;
-  /** What it says in the largest letters, if anything. */
-  private word = '';
-  /** Whether it warns of a danger. */
-  private danger = false;
-  /** What it says, if it was of use only now. */
-  private hasty = '';
+  /** What is said in the middle of the screen. */
+  readonly says = new Saying($('#banner'), () => this.moved());
+  /** The plants that go for the heart. */
+  private loose = '';
+  /** The tick of the last bite at it, and whether there has just been another one. */
+  private bitten = -Infinity;
+  private isBitten = false;
   /** Where the mark of the next night is, along the journey, and whether the beast arrives before. */
   private dusk = 0;
   private arrives = false;
-  /** What this page has already explained. */
-  private readonly told = new Set<string>();
   private roster: readonly RosterEntry[] = [];
   private readonly limbs: Limbs;
-  /** The largest letters. Until they arrive, the banner says it all. */
-  title: Title | null = null;
   /** What is explained in front of a boss, and when somebody else already feeds the beast. */
   facing: Facing | null = null;
   feeding: FeedingNews | null = null;
-  /** To say, for a while, as soon as nothing else is being said. `telling`: the last of it. */
-  untold = '';
-  private telling = '';
-  /** The same with the map of the journey. `ahead`: it still has to be shown. */
-  map: JourneyMap | null = null;
-  private ahead = false;
   private dawns = false;
   private ate = 0;
   /** What there is to choose from: what is only theirs, what the team does and what it is for. */
@@ -260,22 +254,16 @@ export class Hud {
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
     this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => $('#asleep').classList.toggle('on', v));
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
-    this.text('#hint', hintUnder(this.word, hint));
+    this.text('#hint', hintUnder(this.says.word, hint));
     this.dawns = s.leg === Leg.Return && !bossOf(s);
-    const alarm = alarmText(s);
+    this.loose = alarmText(s, p);
+    if (this.isBitten) this.bitten = s.tick;
+    this.isBitten = false;
+    const alarm = this.loose || bittenText(s, p, this.bitten);
     this.text('#alarm', alarm);
-    if (this.untold && this.advise(this.untold, READ * 2)) {
-      this.telling = this.untold;
-      this.untold = '';
-    }
-    this.map?.see(s, journey);
-    if (!isQuiet(s)) this.ahead = false;
-    if (alarm || s.phase !== Phase.Playing) this.map?.hide();
-    else if (this.ahead && !$('#banner').classList.contains('show')) {
-      this.ahead = false;
-      this.map?.cross();
-      this.moved();
-    }
+    this.says.tell(this.loose !== '');
+    this.says.map?.see(s, journey);
+    this.says.step(alarm === '' && s.phase === Phase.Playing, isQuiet(s), isGiving(s));
     this.set('alarm', alarm !== '', (v, before) => {
       if (v && before === false) mark('alarm', $('#alarm'));
     });
@@ -349,7 +337,7 @@ export class Hud {
 
   /** What the corner also says, and stays there: it takes away neither the largest letters nor the forest that comes back. */
   private explain(text: string, seconds?: number): void {
-    if (!this.word && !this.dawns) this.banner(text, seconds);
+    if (!this.says.word && !this.dawns) this.banner(text, seconds);
   }
 
   /** Something of the interface has another size or another place. */
@@ -368,7 +356,7 @@ export class Hud {
   /** What parts/letters.ts brings for it. */
   addLetters(part: { Veil: typeof Veil; Title: typeof Title; FeedingNews: typeof FeedingNews }): void {
     this.addVeil(part.Veil);
-    this.title = new part.Title($('#title'));
+    this.says.title = new part.Title($('#title'));
     this.feeding = new part.FeedingNews();
   }
   addVeil(Made: typeof Veil): void {
@@ -384,103 +372,41 @@ export class Hud {
     $('#team').replaceChildren(...players.map((one) => teamMate(one, me)));
   }
 
-  /** `word`: what grows over it, in the largest letters. Whoever listens to the page hears both. */
-  banner(text: string, seconds = 2.4, word = '', map = false, danger = false): void {
-    const el = $('#banner');
-    this.cut();
-    write(el, text);
-    this.word = word;
-    this.danger = danger;
-    this.map?.hide();
-    if (map) this.ahead = true;
-    if (word) {
-      const said = document.createElement('span');
-      said.textContent = word + (word.endsWith('!') ? ' ' : '. ');
-      el.prepend(said);
-    }
-    el.classList.add('show');
-    this.fit();
-    el.classList.toggle('tip', word === '' && text.length > SHORT);
-    this.moved();
-    mark('banner', el);
-    this.endBanner(seconds * 1000);
+  get map(): Saying['map'] {
+    return this.says.map;
   }
-  /** The word grows where there is room for it. Where there is not, the banner says it. Also when the window changes. */
-  fit(): void {
-    const el = $('#banner');
-    // On its way out it stays as it was.
-    if (!el.classList.contains('show')) return;
-    const grows = this.word !== '' && this.title?.show(this.word) === true;
-    if (!grows) this.title?.hide();
-    el.classList.toggle('under', grows);
-    this.moved();
+
+  /** Somebody has bitten the heart. */
+  bite(): void {
+    this.isBitten = true;
+    mark('bitten', $('#beast'));
   }
-  /** Another game starts: nothing of the one before is left to say, and nothing that is different has just happened. */
+
+  /** See `News`. */
+  banner(...news: News): void {
+    this.says.say(news);
+  }
+  /** Another game starts: nothing that is different has just happened. */
   begin(): void {
-    this.cut();
-    this.ahead = false;
-    this.map?.hide();
-    this.endBanner(0);
+    this.says.begin();
     this.ate = 0;
+    this.bitten = -Infinity;
     this.feeding?.begin();
     this.cache.delete('content');
   }
-  /**
-   * Something that is good to know, once. It never takes the place of anything else, nor speaks while a plant goes for the
-   * heart: then it waits until it is asked for again. `now`: later it is of no use, so the usual news give way to it, but
-   * neither what warns of a danger nor the largest letters.
-   */
-  tip(text: string, seconds?: number, now = false): void {
-    if (this.told.has(text)) return;
-    if (now && this.word === '' && !this.danger && $('#alarm').textContent === '') {
-      // What was good to know is told again another time.
-      if ($('#banner').classList.contains('show')) this.told.delete($('#banner').textContent);
-      this.cut();
-      this.endBanner(0);
-    }
-    if (!this.advise(text, seconds)) return;
-    this.told.add(text);
-    if (now) this.hasty = text;
-  }
-  /** The same, as many times as it is asked for. Returns whether it has been said. */
-  advise(text: string, seconds?: number): boolean {
-    if (this.map?.isOut || $('#banner').classList.contains('show') || $('#alarm').textContent !== '') return false;
-    this.banner(text, seconds);
-    $('#banner').classList.add('tip');
-    return true;
-  }
-  /** Takes that away before its time, if it is still what it says. */
   unsay(text: string): void {
-    const el = $('#banner');
-    if (el.textContent === text) this.endBanner(0);
+    this.says.unsay(text);
   }
-  /** Something else takes its place. If there was no time to read what nobody would say again, it waits for its moment. */
-  private cut(): void {
-    if (this.telling && this.bannerEnds - performance.now() > READ * 1000) this.untold = this.telling;
-    this.telling = '';
-    // Without time to read it, it has not been told.
-    if (this.bannerEnds - performance.now() > HASTY * 1000) this.told.delete(this.hasty);
-    this.hasty = '';
-  }
-  private endBanner(ms: number): void {
-    clearTimeout(this.bannerTimer);
-    this.bannerEnds = performance.now() + ms;
-    if (ms > 0) this.bannerTimer = window.setTimeout(() => this.hideBanner(), ms);
-    else this.hideBanner();
-  }
-  private hideBanner(): void {
-    $('#banner').classList.remove('show');
-    this.word = '';
-    this.title?.hide();
-  }
-  /** The game stops, or goes on: what the banner says stays there meanwhile. */
+  /** The game stops, or goes on. */
   hold(on: boolean): void {
-    if (on) {
-      // The menu has its own.
-      this.map?.hide();
-      clearTimeout(this.bannerTimer);
-      this.bannerLeft = Math.max(0, this.bannerEnds - performance.now());
-    } else this.endBanner(this.bannerLeft);
+    this.says.hold(on);
+  }
+  /** See `Saying`: it is said once, and not while a plant goes for the heart. */
+  tip(text: string, seconds?: number, now = false): void {
+    this.says.tip(text, seconds, now, this.loose !== '');
+  }
+  advise(text: string, seconds?: number): boolean {
+    return this.says.advise(text, seconds, this.loose !== '');
   }
   /** About the connection. It has its own place, so that only the connection can take it away. */
   notice(text: string): void {

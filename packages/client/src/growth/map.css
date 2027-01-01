@@ -56,13 +56,8 @@
   inset: calc(-4 * var(--px)) calc(-14 * var(--px)) calc(-5 * var(--px));
   opacity: 0;
 }
-/* What was said before has gone: `AFTER`, in map.ts. */
 #journey.show::before {
   opacity: 0.88;
-  transition-delay: 0.3s;
-}
-#journey.show :is(u, ol) {
-  transition-delay: 0.9s;
 }
 #journey.veiled {
   opacity: 0.3;

@@ -38,7 +38,8 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal('matchMedia', () => ({ matches: calm }));
-  vi.stubGlobal('window', { setTimeout: () => 0 });
+  vi.useFakeTimers();
+  vi.stubGlobal('window', { setTimeout });
   vi.stubGlobal('innerWidth', 1280);
   vi.stubGlobal('innerHeight', 720);
   vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '2px' }));
@@ -47,13 +48,14 @@ afterEach(() => {
   // What was still growing would go on in the next one.
   growAll(9);
   growAll(9);
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
 /** `letters`: whether the large ones have arrived. */
 function table(letters = true) {
   const hud = hudOn();
-  if (letters) hud.title = new Title(at('#title') as unknown as HTMLElement);
+  if (letters) hud.says.title = new Title(at('#title') as unknown as HTMLElement);
   const w = new World(1);
   w.addPlayer(0);
   w.start();
@@ -184,7 +186,7 @@ it('con cualquier golpe cae algo a la vista y la última hoja se marchita, sin q
 it('al empezar otra partida no se dice nada de la anterior, ni cae nada de lo que ha cambiado', () => {
   const { hud, w, see } = table();
   see(() => Object.assign(w, { food: BEAST.contentUntil - 20, content: false }));
-  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  hud.banner('Vienen por el calor de la bestia', 3, 'Noche 2');
   hud.begin();
   expect(at('#banner').classList.contains('show')).toBe(false);
   expect(at('#title').classList.contains('show')).toBe(false);
@@ -325,9 +327,6 @@ it('el almacén se pinta otra vez cuando cambia lo que hay', () => {
 });
 
 it('el consejo del nido espera a que se vaya lo que se dice en letras grandes, y lo que se puede hacer, no', () => {
-  vi.useFakeTimers();
-  onTestFinished(() => void vi.useRealTimers());
-  vi.stubGlobal('window', { setTimeout });
   const { hud, w } = table();
   const says = (hint: string): string | null => {
     hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, hint, false, 10);
@@ -341,12 +340,9 @@ it('el consejo del nido espera a que se vaya lo que se dice en letras grandes, y
 });
 
 it('la noche se dice en letras que crecen, y quien escucha la página la oye en el mismo aviso', () => {
-  vi.useFakeTimers();
-  onTestFinished(() => void vi.useRealTimers());
-  vi.stubGlobal('window', { setTimeout });
   const { hud } = table();
   const [title, banner] = [at('#title'), at('#banner')];
-  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  hud.banner('Vienen por el calor de la bestia', 3, 'Noche 2');
   expect(banner.children[0].textContent).toBe('Noche 2. ');
   // Little by little, and not at once.
   expect(title.children[0].painted).toEqual([]);
@@ -356,28 +352,31 @@ it('la noche se dice en letras que crecen, y quien escucha la página la oye en 
   expect(letters.height).toBeGreaterThan(30);
   expect(letters.width).toBeLessThanOrEqual((1280 * 0.62) / 2 + 1);
   expect(seen(letters)).toBeGreaterThan(200);
-  // The same word again does not start from nothing.
-  hud.banner('Otra cosa', 3, 'Noche 2');
+  // The same word does not start from nothing in a window of the same size.
+  hud.says.fit();
   expect(title.children[0]).toBe(letters);
   // What comes next has no word: the letters go back.
-  hud.banner('¡Maíz despierta!');
+  hud.banner('¡Nido abierto!');
+  vi.advanceTimersByTime(2400 + 400);
   expect(banner.children).toEqual([]);
   expect([title.classList.contains('show'), banner.classList.contains('under')]).toEqual([false, false]);
   expect(seen(letters)).toBe(0);
   // On another night it grows again, and when its time is over it goes by itself.
-  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  hud.banner('Vienen por el calor de la bestia', 3, 'Noche 2');
+  vi.advanceTimersByTime(400);
   expect(title.children[0]).not.toBe(letters);
   vi.advanceTimersByTime(2900);
   // Another word takes its place, and has all of its own time.
   const night = title.children[0];
   hud.banner('Un nuevo día', 3, '¡Amanece!');
+  vi.advanceTimersByTime(400);
   expect(title.children[0]).not.toBe(night);
   vi.advanceTimersByTime(2900);
   expect(title.classList.contains('show')).toBe(true);
   vi.advanceTimersByTime(200);
   expect([title, banner].map(({ classList }) => classList.contains('show'))).toEqual([false, false]);
   // While it fades, a window of another size does not change its letters.
-  hud.fit();
+  hud.says.fit();
   expect(banner.classList.contains('under')).toBe(true);
 });
 
@@ -390,13 +389,13 @@ it('donde no caben las letras grandes, la palabra la dice el aviso, y al cambiar
   expect([grown(), banner.children[0].textContent]).toEqual([[false, false], '¡Amanece! ']);
   const widths = [1280, 700].map((width) => {
     vi.stubGlobal('innerWidth', width);
-    hud.fit();
+    hud.says.fit();
     expect(grown()).toEqual([true, true]);
     return title.children[0].width;
   });
   expect(widths[1]).toBeLessThan(widths[0]);
   vi.stubGlobal('innerWidth', 410);
-  hud.fit();
+  hud.says.fit();
   expect(grown()).toEqual([false, false]);
 });
 
@@ -404,12 +403,13 @@ it('si las letras grandes no han llegado, el aviso lo dice todo, y crecen con el
   const { hud } = table(false);
   const [title, banner] = [at('#title'), at('#banner')];
   const grown = (): boolean[] => [title.classList.contains('show'), banner.classList.contains('under')];
-  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
-  hud.fit();
+  hud.banner('Vienen por el calor de la bestia', 3, 'Noche 2');
+  hud.says.fit();
   expect([grown(), banner.children[0].textContent]).toEqual([[false, false], 'Noche 2. ']);
   expect(banner.classList.contains('show')).toBe(true);
-  hud.title = new Title(title as unknown as HTMLElement);
+  hud.says.title = new Title(title as unknown as HTMLElement);
   hud.banner('Un nuevo día', 3, '¡Amanece!');
+  vi.advanceTimersByTime(2400 + 400);
   expect(grown()).toEqual([true, true]);
   hud.begin();
 });
@@ -421,7 +421,7 @@ it('si las letras no se pueden dibujar, el aviso se da igual y el fallo se dice'
   vi.stubGlobal('getComputedStyle', () => {
     throw new Error('no styles');
   });
-  hud.banner('Vienen a por el calor de la bestia', 3, 'Noche 2');
+  hud.banner('Vienen por el calor de la bestia', 3, 'Noche 2');
   expect([at('#title'), at('#banner')].map(({ classList }) => classList.contains('show'))).toEqual([false, true]);
   expect(reported).toHaveBeenCalledOnce();
 });
@@ -441,6 +441,7 @@ it('lo que explica algo va en una hoja, y lo que avisa o acompaña a unas letras
   const { hud } = table();
   const long = 'Las plantas despiertas dejan savia al morir: elige una mejora con Q';
   const onLeaf = (...news: [string, number?, string?]): boolean => {
+    hud.says.begin();
     hud.banner(...news);
     return at('#banner').classList.contains('tip');
   };
@@ -489,6 +490,7 @@ it('la savia que sueltan las plantas al amanecer no tapa lo que se dice con letr
   expect(at('#sap').classList.contains('waits')).toBe(true);
   // Once that has gone.
   hud.banner('', 0);
+  vi.advanceTimersByTime(400);
   sap({ sap: 5, waiting: 2 });
   expect(says()).toBe(offerText(false));
 });

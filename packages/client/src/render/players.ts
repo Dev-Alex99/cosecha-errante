@@ -15,6 +15,8 @@ import { bodyAt, createBody, helpedBy, lerp, playerOf, type DeedNow, type FrameD
 
 /** From the centre of a player to their feet. */
 const FEET = 6;
+/** Further down than anybody can stand. */
+const OVER_ALL = 1e4;
 /** How far the arrow of the aim is from their chest, and how high that is. */
 const AIM = 23,
   CHEST = 6;
@@ -123,9 +125,10 @@ export class Players {
     stance.mark = this.marks[p.id]?.texture ?? null;
     stance.feet = FEET;
     // The night darkens the floor, and leaves their edge alone.
-    stance.outline = this.scenery.cardAt(x)?.bright ? 1 - lights.dark : 0;
+    stance.outline = body.downed ? 1 : this.scenery.cardAt(x)?.bright ? 1 - lights.dark : 0;
     this.drawBody(s, card.clips[bearing], bearing, body.deed);
-    s.figure.depth = y;
+    // Whoever has fallen is looked for, by themselves and by the rest: nobody covers them.
+    s.figure.depth = body.downed ? OVER_ALL : y;
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
     const dashing = body.dashT > 0;
     s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;

@@ -88,7 +88,6 @@ export function farAway({ mates = 0 } = {}) {
     bedsOpen: (first: number) => void beds.push(first),
     undo: (seq: number) => void undone.push(seq),
     changesOf: () => [],
-    hurtShake() {},
     cheer: ({ x, y }: Spot) => void cheers.push({ x, y }),
   };
   const hud = {

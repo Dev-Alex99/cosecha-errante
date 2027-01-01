@@ -181,11 +181,11 @@ describe('las oleadas de la última noche', () => {
         [EnemyKind.EmberColossus, 1.5, text],
         // Its antlers blossom last.
         [EnemyKind.WhiteHunger, 2.8, text],
-        [EnemyKind.NestQueen, 1.5, ends],
+        [EnemyKind.NestQueen, 2.2, ends],
       ] as const)
         expect(dawn(boss, sooner)).toEqual([
-          // It takes away what the new day says.
-          { sound: 'passOpens', news: ['', 0] },
+          // It takes away what the new day says, and nobody says anything else while it falls.
+          { sound: 'passOpens', news: ['', falls] },
           // It stops being said when it always did: what comes after it is written there.
           { after: sec(falls), sound: 'silent', news: [said, seconds - falls, word] },
         ]);

@@ -48,6 +48,9 @@ it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () =>
   expect(alarmText(with_(tick, chili))).toBe('¡Chile va al corazón! Acércate');
   expect(alarmText(with_(chili, tick, corn))).toBe('¡2 plantas van al corazón! Acércate');
   // The light is already taking them.
+  // Whoever is on the ground cannot go.
+  expect(alarmText(with_(chili), { downed: true })).toBe('¡Chile va al corazón!');
+  expect(alarmText(with_(chili), { downed: false })).toBe('¡Chile va al corazón! Acércate');
   expect(alarmText({ ...with_(chili), phase: Phase.Won })).toBe('');
 });
 
@@ -171,7 +174,7 @@ it('junto a un nido cerrado dice qué lo abre, solo de día', () => {
 it('anuncia en grande la noche, el amanecer, una planta que despierta y un nido que se abre de día', () => {
   const news = (type: number, a: number, night = false, offered = true) =>
     newsOf({ type, x: 0, y: 0, a, target: 0 }, night, offered);
-  expect(news(Ev.Night, 2)).toEqual(['Vienen a por el calor de la bestia', 2.4, 'Noche 2']);
+  expect(news(Ev.Night, 2)).toEqual(['Vienen por el calor de la bestia', 2.4, 'Noche 2']);
   expect(news(Ev.Dawn, 3)).toEqual(['La bestia sigue en pie: mejora su caparazón con Q', 3.5, 'Día 3']);
   // One day the shell has it all.
   expect(news(Ev.Dawn, 9, false, false)).toEqual(['La bestia sigue en pie', 3.5, 'Día 9']);

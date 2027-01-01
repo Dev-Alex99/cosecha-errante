@@ -101,6 +101,8 @@ export const SCREEN_CARDS = {
     motion: swell,
     bits: { colors: [RAMPS.straw[3], RAMPS.straw[4]], many: 8, wide: 30, up: 14, down: 22, ms: 900 },
   },
+  /** Somebody bites the heart, which already sounds: its life trembles in the corner. */
+  bitten: { sound: 'silent', motion: shake },
   heartLow: { sound: 'heartLow', motion: 'css' },
   // Its belly, as when it asks for food.
   foodLow: { sound: 'beastRumble', motion: 'css' },

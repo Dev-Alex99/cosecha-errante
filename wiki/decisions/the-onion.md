@@ -58,8 +58,7 @@ En la última tanda, los siete juegos de números tenían la media de cada trío
 - **Ninguno gana al de siempre en tres tamaños.** Con las dos semillas juntas, el de sin chile le gana con 1 y con 3, el de sin calabaza con 2 y con 3, y el de sin maíz, por poco, con 4.
 - **Queda una casilla por encima de 15:** sin chile y con 3 jugadores, +16. Se acepta: ahí el que flojea es el trío de siempre, y eso va en #307.
 - **Sin maíz, una pareja lo tiene más difícil:** 61 y 57, contra 70 y 67 del de siempre, y con el pueblo entero 57 contra 77. Las tres veces sale por debajo. Con los demás tamaños la diferencia es menor o cambia de signo. Se acepta: gana más de la mitad.
-- **Y a un equipo de cuatro le va mejor:** 84, 79 y 83, contra 76, 75 y 76. Con la semilla 0 y 400 partidas por casilla la distancia es mayor, 83 contra 69; la media de los cuatro tamaños se queda a 2 puntos de la del de siempre (68 y 70).
-- **Por eso `pnpm equilibrio` y `pnpm objetivos` terminan en rojo** en la alta: fallan en cuanto un trío gana a `adaptativa` en una sola casilla, y lo acordado para los tríos mira la media y cuántos tamaños gana.
+- **Y a un equipo de cuatro le va mejor:** 84, 79 y 83, contra 76, 75 y 76. Con la semilla 0 y 400 partidas por casilla la distancia es mayor, 83 contra 69; la media de los cuatro tamaños se queda a 2 puntos de la del de siempre (68 y 70). Queda junto a #307 para la medida final, #108.
 - **Encadenar cebollas no compensa.** Con 200 partidas por casilla, `lloraAlAnochecer` y `lloraSinParar` no ganan ninguna, y `noRiega`, entre el 1 y el 15 %. `ahogaJefes` gana 65 81 84 74, y su mismo trío sin encadenar nubes (`sinLlevarCalabaza`), 66 85 78 70: la diferencia cabe en el azar.
 - **Las lágrimas no tumban solas a la Reina.** `soloLlora`, que en cuanto hay un jefe solo le echa cebollas, no pasa de la primera etapa en ninguna de 800 partidas, igual que `noDispara`. Le quitan el 3,5 % de la vida, pero ese bot no la persigue y solo la tiene llorando el 12 % del tiempo. `ahogaJefes`, que sí, la tiene llorando el 34 % y le quitan el 13 %.
 - **Los jefes caen antes sin chile o sin calabaza:** la Reina del bosque en 48 s en lugar de 52, y la que vuelve en 80 en lugar de 98. Se acepta: sigue siendo una pelea larga.
@@ -76,3 +75,17 @@ Granero en 3, mirador y taller levantados; 200 partidas por casilla en la alta, 
 | Sin calabaza | 68 | 84 | 88 | 76 |
 
 Ninguno gana más que el de siempre sin que lo explique el azar.
+
+## Qué se le pide a un trío, y quién lo cambió
+
+El 1 de enero de 2027, quien coordina el trabajo cambió lo que `pnpm equilibrio` y `pnpm objetivos` piden a los tríos. Hasta entonces fallaban en cuanto uno ganaba a `adaptativa` en una sola casilla, como cualquier regla fija. Pero llevar cebolla es una elección, no una regla: que a un equipo de cuatro le vaya mejor sin maíz y a una pareja peor es lo que se buscaba.
+
+Ahora falla, siempre fuera del azar, si se cumple una de estas tres:
+
+- La media de los cuatro tamaños se aparta más de 8 puntos de la del trío de siempre, hacia cualquier lado.
+- Gana al de siempre en tres tamaños de equipo o más.
+- En uno solo le gana por más de 15 puntos. Sin este tope, la media taparía un trío que arrasa con cuatro jugadores y se hunde con dos.
+
+`objetivos` juega para los tríos 200 partidas, no 50 como para las reglas fijas: con 50, el azar explica unos 13 puntos en una casilla, casi todo el tope.
+
+Ese día cambió también la comparación entre los dos órdenes de los biomas, para todos los bots. Había suspendido a `medio` en la alta por 5 partidas contra 3. Ahora pide 50 en cada orden, con las que el azar explica hasta 19 puntos, menos del doble del tope de 10; con menos dice «sin datos suficientes», que no aprueba ni suspende.

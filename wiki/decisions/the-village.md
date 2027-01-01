@@ -27,10 +27,12 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#el-pueblo-lo-que-queda-d
 | Bot | Jugadores | Recogido | Entregas más por viaje | Niveles de granero más |
 |---|---|---|---|---|
 | `medio`, normal | 1 | 51 → 91% | 0,31 ±0,26 | 0,02 ±0,03 |
+| `medio`, normal | 3 | 84 → 99% | 0 ±0,47 | 0 |
 | `medio`, normal | 4 | 74 → 94% | 0 | 0 |
 | `aLoMismo`, normal | 1 | 41 → 89% | 0,53 ±0,53 | 0,04 ±0,04 |
 | `adaptativa`, alta | 1 | 62 → 83% | 0,49 ±0,35 | 0,07 ±0,05 |
 | `adaptativa`, alta | 2 | 82 → 93% | 0,17 ±0,69 | 0 ±0,03 |
+| `adaptativa`, alta | 3 | 81 → 94% | 0,39 ±0,56 | 0,01 ±0,02 |
 | `adaptativa`, alta | 4 | 82 → 91% | −0,13 ±0,50 | 0 ±0,03 |
 | `todoAlPueblo`, alta | 1 | 62 → 91% | 0,46 ±0,67 | 0,08 ±0,07 |
 

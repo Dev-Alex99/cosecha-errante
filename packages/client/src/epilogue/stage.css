@@ -26,6 +26,10 @@ body:has(#lobby.filmed[open]) #hud {
     opacity 0.3s,
     visibility 0s 0.3s;
 }
+/* What can be pressed comes out where the interface was, once it has gone. See `late` in style.css. */
+#epilogue button {
+  animation: late 0.3s 0.3s backwards;
+}
 /* On a tall screen the bar is high and narrow. */
 #epilogue p {
   font-size: max(1.35rem, min(5.6vh, 9.6vw));

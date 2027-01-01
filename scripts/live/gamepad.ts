@@ -18,8 +18,8 @@ import {
 } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { noGamepad, plugGamepad, unplugGamepad } from '../ver/gamepad.ts';
-import { Live, loaded } from '../ver/live.ts';
-import { PATIENCE } from '../ver/scene.ts';
+import { Live } from '../ver/live.ts';
+import { PATIENCE, arrives, come, read, takesItsTime } from '../ver/scene.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The whole game with a gamepad and nothing else. It is not a real one: see wiki/environment/never-tested.md. */
@@ -341,12 +341,10 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
 
   it('the scene that opens the game ends with any button, and not with a stick', async ({ expect, live, player }) => {
     const { page } = live;
-    const { origin } = new URL(page.url());
-    await page.goto('about:blank');
-    await page.goto(`${origin}/#escena`);
-    await loaded(page);
-    const tells = () =>
-      page.evaluate(() => (window.__ce as unknown as { prologue: { isTold: boolean } }).prologue.isTold);
+    await takesItsTime(page);
+    await come(page);
+    await arrives(page);
+    const tells = async () => (await read(page)).tells;
     await player.plug();
     await page.waitForFunction(() => document.querySelector('#padFoot') !== null);
     await player.sticks(0, 1);

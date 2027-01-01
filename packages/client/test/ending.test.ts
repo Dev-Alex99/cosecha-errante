@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import { Biome, Boss, type DayTale } from '@ce/shared';
-import { LANDS, TREE, crownOf, fellIn, momentsOf, treeOf, unseen, type Tree } from '../src/growth/ending.ts';
+import { Biome, Boss, Feat, type DayTale } from '@ce/shared';
+import { LANDS, TREE, crownOf, fellIn, honourOf, momentsOf, treeOf, unseen, type Tree } from '../src/growth/ending.ts';
 import { pixelOf } from '../src/growth/end.ts';
 import { RAMPS } from '../src/art/palette.ts';
 import { hamletOf, landOf, queenOf } from '../src/growth/apart.ts';
@@ -188,4 +188,16 @@ it.each([
   [400, 300, 1],
 ])('en %i x %i, un punto del dibujo ocupa %d', (width, height, px) => {
   expect(pixelOf(width, height)).toBe(px);
+});
+
+it('los ocho sombreros caben a la vez en el árbol, cada uno en su flor y sin pisar a otro', () => {
+  const all = Object.values(Feat).map((_, i) => honourOf(i, PINK));
+  expect(all).not.toContain(null);
+  const places = all.map((one) => one!.at);
+  for (const [i, a] of places.entries())
+    for (const b of places.slice(0, i)) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(30);
+  for (const { x, y } of places) {
+    expect(Math.min(x, TREE.width - x)).toBeGreaterThan(100);
+    expect(y).toBeGreaterThan(70);
+  }
 });

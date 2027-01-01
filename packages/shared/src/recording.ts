@@ -1,5 +1,5 @@
 import type { Difficulty, Route } from './config.ts';
-import type { BiomeId, BoonId, GuestId, UpgradeId } from './content/index.ts';
+import type { BiomeId, BoonId, FeatId, GuestId, UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { Phase } from './entities.ts';
 import { GameHost } from './host.ts';
@@ -37,6 +37,8 @@ export interface Recording {
  * end because the position is what the file keeps, and override it in RecordedWorld. One that takes a yes or no is two; one that
  * takes a number up to 255 also goes in WITH_VALUE.
  */
+/** In that byte, for whoever takes theirs off. */
+const NO_HAT = 255;
 const CALLS = {
   step: (w) => w.step(),
   addPlayer: (w, seat) => w.addPlayer(seat),
@@ -54,6 +56,7 @@ const CALLS = {
   pointTo: (w, seat, value) => w.pointTo(seat, value as BiomeId),
   setSeeds: (w, _seat, value) => w.setSeeds(seedsOf(value)),
   setGuest: (w, seat, value) => w.setGuest(seat, value as GuestId),
+  setHat: (w, seat, value) => w.setHat(seat, value === NO_HAT ? null : (value as FeatId)),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
@@ -66,6 +69,7 @@ const WITH_VALUE: ReadonlySet<Call> = new Set([
   'pointTo',
   'setSeeds',
   'setGuest',
+  'setHat',
 ]);
 
 /**
@@ -141,6 +145,11 @@ export class RecordedWorld extends World {
   override setGuest(id: number, guest: GuestId): void {
     this.write('setGuest', id, guest);
     super.setGuest(id, guest);
+  }
+
+  override setHat(id: number, hat: FeatId | null): void {
+    this.write('setHat', id, hat ?? NO_HAT);
+    super.setHat(id, hat);
   }
 
   override setVillage(village: Village): void {
@@ -282,7 +291,8 @@ export class Replay {
         continue;
       }
       const call = CALL_NAMES.at(head >> 3);
-      if (!call) throw new Error(`the recording is damaged: byte ${this.at - 1} is not a call`);
+      if (!call || (WITH_VALUE.has(call) && this.at === this.bytes.byteLength))
+        throw new Error(`the recording is damaged: byte ${this.at - 1} is not a whole call`);
       CALLS[call](w, seat, WITH_VALUE.has(call) ? this.bytes.getUint8(this.at++) : 0);
       if (call !== 'step') continue;
       this.snapshot = w.tick % this.snapshotEvery === 0 ? decodeSnapshot(encodeSnapshot(w)) : null;

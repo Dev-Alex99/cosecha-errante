@@ -76,6 +76,7 @@ export const onion: CropDef = {
   yield: 2,
   food: 7,
   effect: { weeps: { waters: 4, grows: sec(3), lasts: sec(4) } },
+  eaten: { weeps: { waters: 2, reach: 70 } },
   start: 2,
   looted: false,
   awakened: Awakened.Onion,

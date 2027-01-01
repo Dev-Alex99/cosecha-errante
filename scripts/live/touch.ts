@@ -4,6 +4,7 @@ import {
   Building,
   CROPS,
   EnemyKind,
+  Feat,
   Grip,
   Guest,
   MOUTH,
@@ -16,6 +17,7 @@ import {
   type World,
 } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
+import { tooSmall } from '../ver/fingertip.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
@@ -83,29 +85,9 @@ async function play(live: Live, before?: (world: World) => void, brings?: string
 
 const FIRST = { level: 1, given: [], relic: false },
   INN = { ...RUINS, works: { [Building.Inn]: FIRST } },
+  // With its hats, those that have been won and those that have not.
+  WHOLE_INN = { ...RUINS, works: { [Building.Inn]: { ...FIRST, level: 2 } }, feats: [Feat.Queen, Feat.Journey] },
   WITH_SEEDS = { ...RUINS, works: { ...INN.works, [Building.Seedhouse]: FIRST } };
-
-/** What can be pressed in what is open and a fingertip, of 44 px, would not find: how wide and high it is for a finger. */
-const tooSmall = (page: Page, box: string): Promise<string[]> =>
-  page.$eval(box, (all) =>
-    [...all.querySelectorAll<HTMLElement>('button, a[href], label, input:not([type=radio])')]
-      .filter((el) => el.checkVisibility({ visibilityProperty: true }))
-      .flatMap((el) => {
-        el.scrollIntoView({ block: 'nearest' });
-        const { left, top, width, height } = el.getBoundingClientRect();
-        const finds = (dx: number, dy: number): number => {
-          let found = 0;
-          for (let i = -40; i <= 40; i++) {
-            const at = document.elementFromPoint(left + width / 2 + i * dx, top + height / 2 + i * dy);
-            if (at && el.contains(at)) found++;
-          }
-          return found;
-        };
-        const [wide, high] = [finds(1, 0), finds(0, 1)];
-        // Two that touch share a pixel.
-        return wide < 43 || high < 43 ? [`${el.id || el.textContent.trim()} ${wide}x${high}`] : [];
-      }),
-  );
 
 describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
   it('three fingers at once: one walks, another shoots and the third changes the crop', async ({ expect, live }) => {
@@ -158,7 +140,7 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
           lobby.setVillage(INN);
           lobby.setGuest(0, Guest.Muleteer);
         },
-        '#guests',
+        '#going',
       );
     world.stock = [9, 9, 9, 9];
     world.food = 10;
@@ -404,14 +386,19 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       await page.waitForSelector('#lobby.grown[open]');
       await look('room', '#lobby');
       const world = worldOf(live);
-      world.setVillage(INN);
-      await page.waitForSelector('#guests:not([hidden])');
-      // There is so much to choose that the link gives way to the button that copies it.
-      await expect.poll(() => page.$eval('#lobbyLink', (el) => el.checkVisibility())).toBe(false);
+      world.setVillage(WHOLE_INN);
+      await page.waitForSelector('#going:not([hidden])');
+      await page.waitForSelector('#lobby.tight');
+      await expect.poll(() => page.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
       await look('inn', '#lobby');
-      expect(await page.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
-      await tap(page, '#guests label:nth-of-type(3)');
+      await page.tap('#whoOpen');
+      await page.waitForSelector('#who.grown[open]');
+      await look('who', '#who');
+      expect(await page.$eval('#who', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
+      await page.tap('#whoGuests label:nth-of-type(3)');
       await expect.poll(() => world.players.get(0)!.guest).toBe(Guest.Muleteer);
+      await page.tap('#who button');
+      await page.waitForSelector('#who:not([open])');
       await page.tap('#go');
       await page.waitForSelector('#touch');
       // While the camera comes down there is nothing to pause.
@@ -448,27 +435,40 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby.grown[open]');
     const code = new URL(page.url()).searchParams.get('sala')!;
     for (const name of ['Ana', 'Sole', 'Bernardina']) await live.joinRoom(code, name);
+    /** All that can be pressed there is on the screen, and as large as a fingertip. */
+    const fits = async (box: string, where: string): Promise<void> => {
+      const hidden = () => page.$eval(box, (el) => el.scrollHeight - el.clientHeight);
+      await expect.poll(hidden, { message: `${box} ${where}` }).toBe(0);
+      const small = () => tooSmall(page, box);
+      await expect.poll(small, { message: `${box} ${where}` }).toEqual([]);
+      const out = await page.$$eval(
+        `${box} :is(button, label)`,
+        (all) => all.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > innerWidth).length,
+      );
+      expect(out, `${box} ${where}`).toBe(0);
+    };
     // Also with what is chosen in the seedhouse.
     for (const [village, chosen] of [
-      [INN, '#guests'],
+      [WHOLE_INN, '#going'],
       [WITH_SEEDS, '#seeds'],
     ] as const) {
       worldOf(live).setVillage(village);
       await page.waitForFunction((sel) => document.querySelector(sel)?.checkVisibility(), {}, chosen);
       for (const [width, height] of [
+        [844, 390],
+        [667, 375],
         [780, 300],
         [740, 320],
         [568, 320],
       ]) {
         await onPhone(page, width, height);
-        const hidden = () => page.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight);
-        await expect.poll(hidden, { message: `${chosen} ${width}x${height}` }).toBe(0);
-        expect(await tooSmall(page, '#lobby'), `${chosen} ${width}x${height}`).toEqual([]);
-        const out = await page.$$eval(
-          '#lobby :is(button, label)',
-          (all) => all.filter((el) => el.checkVisibility() && el.getBoundingClientRect().right > innerWidth).length,
-        );
-        expect(out, `${chosen} ${width}x${height}`).toBe(0);
+        await fits('#lobby', `${chosen} ${width}x${height}`);
+        if (chosen !== '#going') continue;
+        await page.tap('#whoOpen');
+        await page.waitForSelector('#who.grown[open]');
+        await fits('#who', `${width}x${height}`);
+        await page.tap('#who button');
+        await page.waitForSelector('#who:not([open])');
       }
     }
   });

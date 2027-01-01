@@ -67,6 +67,8 @@ export const DEED_CARDS: DeedCards = {
   Feed: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
   Give: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
   Sing: SING,
+  // What flies off it, and what it does to them, is in render/meals.ts.
+  Eat: { gesture: seen('player.feed'), show: null, clip: null, sound: 'munch' },
   Fall: { gesture: play('player.fall'), ...AT_ITS_PLACE },
   Rise: { gesture: play('player.rise'), ...AT_ITS_PLACE },
 };

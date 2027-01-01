@@ -98,6 +98,8 @@ export interface Prey {
   x: number;
   y: number;
   d: number;
+  /** From how far it goes for them, if it is not the usual. */
+  leash?: number;
 }
 
 export function nearestOf(w: World, e: Enemy): Prey | null {
@@ -105,7 +107,19 @@ export function nearestOf(w: World, e: Enemy): Prey | null {
   return p && { x: p.mover.x, y: p.mover.y, d };
 }
 
-/** Of an awakened plant: a boss that is close comes before any player. */
+/** Whoever what wakes up follows from further than anybody else, or null if it does not hear them from there. */
+function herderOf(w: World, e: Enemy): Prey | null {
+  let best: Prey | null = null;
+  for (const { id, mover, downed, absent } of w.players.values()) {
+    const { leash } = w.statsOf(id);
+    if (downed || absent || leash <= AWAKENED.leash) continue;
+    const d = hypot(mover.x - e.x, mover.y - e.y);
+    if (d <= leash && d < (best?.d ?? Infinity)) best = { x: mover.x, y: mover.y, d, leash };
+  }
+  return best;
+}
+
+/** Of an awakened plant: a boss that is close comes before any player, and whoever herds it, before the rest. */
 export function preyOf(w: World, e: Enemy): Prey | null {
   for (const boss of w.enemies) {
     if (w.defOf(boss).family !== 'boss' || !canBeHurt(w, boss)) continue;
@@ -113,7 +127,7 @@ export function preyOf(w: World, e: Enemy): Prey | null {
     // To its side, and not to the middle of it.
     if (d < AWAKENED.hunts) return { x: boss.x, y: boss.y, d: Math.max(0, d - w.defOf(boss).radius) };
   }
-  return nearestOf(w, e);
+  return herderOf(w, e) ?? nearestOf(w, e);
 }
 const canBeHurt = (w: World, e: Enemy): boolean => e.hp > 0 && !w.defOf(e).states[e.state].untouchable;
 
@@ -129,7 +143,7 @@ export function goLoose<State extends string>(w: World, e: Enemy<State | Loose |
     biteHeart(w, e, shared(w, AWAKENED.bite));
     return true;
   }
-  const alone = !prey || prey.d > AWAKENED.leash;
+  const alone = !prey || prey.d > (prey.leash ?? AWAKENED.leash);
   if (alone && e.state === 'walk') enter(e, 'loose');
   if (!alone && e.state === 'loose') enter(e, 'walk');
   if (e.state !== 'loose') return false;

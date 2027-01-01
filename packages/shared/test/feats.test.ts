@@ -125,8 +125,11 @@ it('la entrega que acaba lo último del pueblo se recuerda en el acto', () => {
     }
     works[Number(id)] = { level: def.levels.length, given: [], relic: false };
   }
-  let village: Village = { ...RUINS, works: { ...works, [Building.Inn]: { level: 0, given: [], relic: true } } };
-  const units = Object.entries(levels[0].needs).flatMap(([crop, n]) => Array<number>(n).fill(Number(crop)));
+  let village: Village = {
+    ...RUINS,
+    works: { ...works, [Building.Inn]: { level: levels.length - 1, given: [], relic: true } },
+  };
+  const units = Object.entries(levels.at(-1)!.needs).flatMap(([crop, n]) => Array<number>(n).fill(Number(crop)));
   const last = units.pop() as CropKind;
   for (const crop of units) village = handOver(village, Building.Inn, crop as CropKind);
 

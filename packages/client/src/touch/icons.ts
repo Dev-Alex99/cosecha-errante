@@ -177,6 +177,30 @@ const sack = (): Growth =>
     { a: linen[1], b: linen[2], c: linen[3], s: root[1], l: leaf[2] },
   );
 
+/** That of whoever eats from it, with its ladle. */
+const bowl = (): Growth =>
+  stampOf(
+    `
+    ..............kkk...
+    .............kyzzk..
+    ....w.......kyzkk...
+    .....w.....kyzk.....
+    ....w..w..kyzk......
+    ...w..w..kyzk.......
+    ..kkkkkkkkkkkkkkk...
+    .khhhtthhhhhtthhhk..
+    .kkhhhhtthhhhhhhkk..
+    .kbkkkkkkkkkkkkkck..
+    .kabbbbbbbbbbbbcck..
+    ..kabbbbbbbbbbcck...
+    ..kaabbbbbbbbbbck...
+    ...kaabbbbbbbbbk....
+    ....kkaaabbbbkk.....
+    ......kkkkkkk.......
+    `,
+    { a: root[1], b: root[2], c: root[3], h: straw[2], t: straw[4], y: linen[1], z: linen[3] },
+  );
+
 /** What each thing that somebody can do there looks like. */
 export const CHORES = {
   [Deed.Plant]: seed,
@@ -184,4 +208,5 @@ export const CHORES = {
   [Deed.Harvest]: handful,
   [Deed.Feed]: mouth,
   [Deed.Give]: sack,
+  [Deed.Eat]: bowl,
 } as const;

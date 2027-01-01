@@ -3,10 +3,12 @@ import {
   Deed,
   Ev,
   Grip,
+  CROPS,
   MOUTH,
   PLAYER,
   PLOTS,
   RUINS,
+  Stage,
   choreAt,
   computeShell,
   computeStats,
@@ -16,8 +18,10 @@ import {
   gripped,
   handOver,
   reachOf,
+  weptFrom,
   type Chore,
   type CropKind,
+  type Eater,
   type Farm,
   type GameEvent,
   type PlayerView,
@@ -35,6 +39,9 @@ interface Waiting {
   deed: Deed;
   crop: CropKind;
   chore: Chore | null;
+  /** Where they stood. */
+  x: number;
+  y: number;
   /** What everybody would see of that chore. The first one is always there; the rest, if it was better than usual. */
   events: readonly GameEvent[];
   /** The plots it changes. */
@@ -104,26 +111,53 @@ export class OwnDeeds {
     if (this.rest > 0) this.rest--;
   }
 
-  begin(s: Snapshot, seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null): void {
+  begin(s: Snapshot, seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null, x = 0, y = 0): void {
     const events = chore ? eventsOf(this.farm ?? s, chore, this.stats, this.shell) : [];
     const plots = chore ? reachOf(this.farm ?? s, chore, this.shell) : [];
     Object.assign(this.now, { deed, crop, age: 0 });
     this.last = seq;
-    this.waiting.push({ seq, deed, crop, chore, events, plots });
+    this.waiting.push({ seq, deed, crop, chore, x, y, events, plots });
     this.guess(s);
   }
 
-  /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. */
-  interact(seq: number, x: number, y: number, crop: CropKind, s: Snapshot): readonly GameEvent[] {
+  /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. `me`: as the server knows them. */
+  interact(
+    seq: number,
+    x: number,
+    y: number,
+    crop: CropKind,
+    s: Snapshot,
+    me: Eater | null = null,
+  ): readonly GameEvent[] {
     if (this.rest > 0) return [];
-    const chore = choreAt(this.farm ?? s, this.village, x, y, crop, this.grip === Grip.Fresh ? this.stats : null);
+    const fresh = this.grip === Grip.Fresh ? this.stats : null,
+      eater = me && fresh && fresh.appetite > 0 ? this.fed(me) : null;
+    const chore = choreAt(this.farm ?? s, this.village, x, y, crop, fresh, eater);
     this.grip = Grip.Used;
     if (!chore) return [];
     this.rest = PLAYER.interactCooldown;
-    this.begin(s, seq, chore.deed, chore.crop, chore);
+    this.begin(s, seq, chore.deed, chore.crop, chore, x, y);
     const { events, plots } = this.waiting.at(-1)!;
     for (const plot of plots) this.ahead.set(plot, Infinity);
     return events;
+  }
+
+  /** With what they have already eaten. */
+  private fed({ hp, run, guarded }: Eater): Eater {
+    for (const { deed, crop } of this.waiting) {
+      if (deed !== Deed.Eat) continue;
+      const { heals = 0, guards } = CROPS[crop].eaten;
+      hp += heals;
+      guarded ||= guards === true;
+    }
+    return { hp, run, guarded };
+  }
+
+  /** Whether they ate something in that input, which may make `who` run. */
+  ate(seq: number, who: { run: number }): boolean {
+    const meal = this.waiting.find((one) => one.seq === seq && one.deed === Deed.Eat);
+    if (meal) who.run = Math.max(who.run, CROPS[meal.crop].eaten.runs ?? 0);
+    return meal !== undefined;
   }
 
   /**
@@ -183,9 +217,13 @@ export class OwnDeeds {
     }
     const { phase, leg, food, stock, plots } = s;
     const farm: FarmView = { phase, leg, food, stock: [...stock], plots: plots.map((plot) => ({ ...plot })) };
-    for (const { deed, crop, chore } of this.waiting) {
-      if (deed === Deed.Use) farm.stock[crop]--;
-      if (!chore) continue;
+    for (const { deed, crop, chore, x: fromX, y: fromY } of this.waiting) {
+      if (deed === Deed.Use || deed === Deed.Eat) farm.stock[crop]--;
+      // What they cry waters, and then it is not dry for the next one.
+      if (deed === Deed.Eat)
+        for (const i of weptFrom(farm, fromX, fromY, crop))
+          Object.assign(farm.plots[i], { stage: Stage.Growing, progress: 0 });
+      if (!chore || deed === Deed.Eat) continue;
       // Somebody else may have got there first.
       const { x, y } = placeOf(chore);
       const now = choreAt(farm, this.village, x, y, crop);

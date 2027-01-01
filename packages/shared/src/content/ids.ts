@@ -102,7 +102,7 @@ export const Feat = {
 export type FeatId = (typeof Feat)[keyof typeof Feat];
 
 /** Who a player goes as. Everybody starts as the first one, and the inn opens the rest. Reserved: 3 and 4 (issue #262). */
-export const Guest = { Usual: 0, Singer: 1, Muleteer: 2 } as const;
+export const Guest = { Usual: 0, Singer: 1, Muleteer: 2, Goatherd: 3, Glutton: 4 } as const;
 export type GuestId = (typeof Guest)[keyof typeof Guest];
 
 /** What the whole team gets for the shell when it outlives a night. Free from 6. */

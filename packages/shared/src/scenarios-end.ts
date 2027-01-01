@@ -1,5 +1,15 @@
 import { BEAST, HEART_RADIUS, sec } from './config.ts';
-import { BIOMES, Building, Crop, ENEMIES, EnemyKind, LAST_REIGN, Upgrade, type BossKind } from './content/index.ts';
+import {
+  BIOMES,
+  Building,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  Feat,
+  LAST_REIGN,
+  Upgrade,
+  type BossKind,
+} from './content/index.ts';
 import { Leg } from './entities.ts';
 import { atThePass, fallNight, lastStretch, place, plantFor, startWithBeds, type Scenario } from './scenario-parts.ts';
 import { biomeOn } from './systems/biomes.ts';
@@ -64,7 +74,16 @@ export const END_SCENARIOS = {
       atThePass(w, 9);
       lastStretch(w);
       plantFor(w);
-      w.village = { v: 1, relics: [], works: { [Building.Granary]: { level: 2, given: [], relic: false } } };
+      // What they are remembered for can be worn: of this journey, the tree still has the last ones to tell.
+      w.village = {
+        v: 1,
+        relics: [],
+        works: {
+          [Building.Granary]: { level: 2, given: [], relic: false },
+          [Building.Inn]: { level: 2, given: [], relic: false },
+        },
+        feats: [Feat.Queen],
+      };
       did(
         w,
         { fed: 61, harvested: 40, planted: 60, shot: 50 },

@@ -54,6 +54,12 @@ export const openedBy = (village: Village): readonly CropKind[] =>
     BUILDINGS[id].levels.slice(0, worksOf(village, id).level).flatMap(({ opens = [] }) => opens),
   );
 
+/** From that level of the inn on, whoever goes can wear what the group is remembered for. */
+const HATS_FROM = 2;
+/** What there is to wear: one hat for each of those, and everybody can wear the same. In order. */
+export const hatsOf = (village: Village): readonly FeatId[] =>
+  worksOf(village, Building.Inn).level >= HATS_FROM ? (village.feats ?? []) : [];
+
 /** What its next level asks for of that crop, and what it already has. Both are 0 if it asks for none. */
 export function asked(village: Village, id: BuildingId, crop: CropKind): { needs: number; has: number } {
   const { level, given } = worksOf(village, id);

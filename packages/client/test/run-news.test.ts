@@ -193,6 +193,7 @@ describe('lo que dice el servidor de la travesía', () => {
     const mine = {
       id: 0,
       guest: Guest.Usual,
+      hat: null,
       upgrades: [Upgrade.HardGrain],
       offer: [],
       vote: null,
@@ -238,7 +239,7 @@ it('un grano duro que se dispara atraviesa al primero y se acaba en el segundo, 
       resumes: false,
       village: RUINS,
       tale: null,
-      players: [{ id: 0, guest: 0, upgrades, offer: [], vote: null, road: null, ready: false }],
+      players: [{ id: 0, guest: 0, hat: null, upgrades, offer: [], vote: null, road: null, ready: false }],
     });
     deliver(6);
     Object.assign(controls, { buttons: Btn.Use });

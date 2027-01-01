@@ -30,41 +30,13 @@ import {
   parseCommand,
   runState,
   type GuestId,
-  type PlayerInput,
   type UpgradeId,
   type Village,
 } from '../src/index.ts';
 import { readState } from '../src/hash.ts';
+import { input, plant, playing, run } from './playing.ts';
 
 const BUILT: Village = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
-const input = (o: Partial<PlayerInput> = {}): PlayerInput => ({
-  seq: 1,
-  mx: 0,
-  my: 0,
-  ax: 100,
-  ay: 0,
-  buttons: 0,
-  crop: 0,
-  ...o,
-});
-const run = (w: World, ticks: number): void => {
-  for (let i = 0; i < ticks; i++) w.step();
-};
-
-/** Each one goes as somebody, stands where it says, and nobody comes. */
-function playing(...team: { guest: GuestId; x: number; y: number }[]): World {
-  const w = new World(7);
-  team.forEach(({ guest }, id) => {
-    w.addPlayer(id);
-    w.setGuest(id, guest);
-  });
-  w.start();
-  Object.assign(w, { enemies: [], food: 40, stock: CROPS.map(() => 5) });
-  team.forEach(({ x, y }, id) => Object.assign(w.players.get(id)!.mover, { x, y }));
-  return w;
-}
-const plant = (w: World, i: number, stage: number, t = 0): object =>
-  Object.assign(w.plots[i], { stage, t, crop: Crop.Corn });
 const singer = (i: number) => ({ guest: Guest.Singer, ...PLOTS[i] });
 
 describe('la cantora', () => {

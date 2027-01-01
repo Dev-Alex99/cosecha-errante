@@ -1,4 +1,4 @@
-import type { BiomeId, BoonId, CropKind, EnemyKind, GuestId, ShotKind, UpgradeId } from './content/ids.ts';
+import type { BiomeId, BoonId, CropKind, EnemyKind, FeatId, GuestId, ShotKind, UpgradeId } from './content/ids.ts';
 import type { Grip, Mover } from './movement.ts';
 
 export const Phase = { Lobby: 0, Playing: 1, Won: 2, Lost: 3 } as const;
@@ -80,6 +80,8 @@ export const Deed = {
   Give: 10,
   /** Again with each verse, until they do something else: see song.ts. */
   Sing: 11,
+  /** A unit of the store, whoever has the appetite for it: see `Meal`. */
+  Eat: 12,
 } as const;
 export type Deed = (typeof Deed)[keyof typeof Deed];
 
@@ -118,8 +120,12 @@ export interface Player {
   kills: number;
   /** Who they go as. It does not change until the journey is over. */
   guest: GuestId;
+  /** What they wear on top of the hat of always. It changes nothing but how they look. */
+  hat: FeatId | null;
   /** Ticks without doing anything, of whoever sings: see song.ts. */
   still: number;
+  /** The next blow takes nothing from them: see `Meal`. */
+  guarded: boolean;
   /** What they have taken. `computeStats` says what it changes. */
   upgrades: readonly UpgradeId[];
   /** What they can take now: one of these. It waits, the same, until they take one. */

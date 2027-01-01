@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import {
   BEAST,
-  BUILDINGS,
   Btn,
   Building,
   CROPS,
   Crop,
   Deed,
+  EnemyKind,
   Ev,
   Guest,
   MOUTH,
@@ -14,6 +14,7 @@ import {
   Stage,
   computeStats,
   foodOf,
+  hatsOf,
   isHosted,
   nearestPlot,
   sec,
@@ -74,6 +75,33 @@ it('en posada, lo último que falta la acaba', () => {
   const w = buildWorld(SCENARIOS.posada);
   expect(isHosted(Guest.Singer, w.village)).toBe(false);
   press(w);
-  expect(w.village.works[Building.Inn]!.level).toBe(BUILDINGS[Building.Inn].levels.length);
+  expect(w.village.works[Building.Inn]!.level).toBe(1);
   expect(isHosted(Guest.Singer, w.village)).toBe(true);
+});
+
+it('en sombreros, con el segundo nivel salen los dos que el grupo tenía ganados', () => {
+  const w = buildWorld(SCENARIOS.sombreros);
+  expect(hatsOf(w.village)).toEqual([]);
+  press(w);
+  expect(w.village.works[Building.Inn]!.level).toBe(2);
+  expect(hatsOf(w.village)).toHaveLength(2);
+});
+
+it.each(['cabrero', 'cabrero-4'] as const)('en %s, las plantas despiertas van hacia él y no al corazón', (name) => {
+  const w = buildWorld(SCENARIOS[name]),
+    { x } = w.players.get(0)!.mover;
+  const plants = w.enemies.filter(({ kind }) => kind !== EnemyKind.Tick);
+  const before = plants.map((e) => x - e.x);
+  run(w, sec(1));
+  plants.forEach((e, i) => expect(x - e.x).toBeLessThan(before[i]));
+});
+
+it('en golosa, lo que come le da vida', () => {
+  const w = buildWorld(SCENARIOS.golosa),
+    { hp } = w.players.get(0)!,
+    units = w.stock[Crop.Corn];
+  press(w);
+  expect(w.players.get(0)!.deed).toBe(Deed.Eat);
+  expect(w.stock[Crop.Corn]).toBe(units - 1);
+  expect(w.players.get(0)!.hp).toBeGreaterThan(hp);
 });

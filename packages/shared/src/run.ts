@@ -1,5 +1,5 @@
 import type { Difficulty } from './config.ts';
-import type { BiomeId, BoonId, GuestId, UpgradeId } from './content/index.ts';
+import type { BiomeId, BoonId, FeatId, GuestId, UpgradeId } from './content/index.ts';
 import { isOver } from './journey.ts';
 import type { Seeds } from './seeds.ts';
 import { biomeAhead, landsNow, roadsOf } from './systems/stretches.ts';
@@ -52,6 +52,7 @@ export interface RunState {
   players: {
     id: number;
     guest: GuestId;
+    hat: FeatId | null;
     upgrades: readonly UpgradeId[];
     offer: UpgradeId[];
     vote: BoonId | null;
@@ -81,9 +82,10 @@ export function runState(w: World, leader: number): RunState {
     resumes: w.isResumed(),
     village: w.village,
     tale: ended ? w.tale() : null,
-    players: Array.from(w.players.values(), ({ id, guest, upgrades, offer, vote, road, ready, absent }) => ({
+    players: Array.from(w.players.values(), ({ id, guest, hat, upgrades, offer, vote, road, ready, absent }) => ({
       id,
       guest,
+      hat,
       upgrades,
       offer,
       vote: absent ? null : vote,

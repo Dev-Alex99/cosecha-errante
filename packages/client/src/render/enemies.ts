@@ -147,7 +147,7 @@ export class Enemies {
     const end = laneOf(e, state, f.b);
     if (end) ahead = end.x - x;
     else if (pace === 'toBlow' || threatens[state] !== undefined) {
-      ahead = (victimOf(e, state, f.b)?.x ?? 0) - x;
+      ahead = (victimOf(e, state, f.b, f.leads)?.x ?? 0) - x;
       least = 1;
     } else if (s.kind < 0 || Math.abs(ahead) > JUMP) ahead = -x;
     return Math.abs(ahead) <= least ? s.flip : ahead < 0 ? -1 : 1;

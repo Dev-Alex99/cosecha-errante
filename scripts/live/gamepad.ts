@@ -168,21 +168,32 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     const { host } = live.manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!,
       { world } = host;
     world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
-    await page.waitForSelector('#guests:not([hidden])');
+    await page.waitForSelector('#going:not([hidden])');
     await expect.poll(() => focused(page)).toBe('go');
     const pointed = (): Promise<string | undefined> =>
-      page.evaluate(() => document.querySelector('#guests .pointed b')?.textContent);
+      page.evaluate(() => document.querySelector('#who .pointed b')?.textContent);
     const me = world.players.get(0)!;
-    for (let i = 0; i < 5 && (await pointed()) === undefined; i++) await player.tap(Pad.Up);
-    while ((await pointed()) !== 'Como siempre') await player.tap(Pad.Left);
+    // It is right over the difficulty, and what copies the link is further up.
+    await page.setViewport({ width: 1280, height: 720 });
+    const first = (): Promise<boolean> =>
+      page.evaluate(() => document.activeElement === document.querySelector('#difficulty input'));
+    for (let i = 0; i < 4 && !(await first()); i++) await player.tap(Pad.Up);
+    await player.tap(Pad.Up);
+    expect(await focused(page)).toBe('whoOpen');
+    await player.tap(Pad.South);
+    await page.waitForSelector('#who.grown');
+    for (let i = 0; i < 6 && !(await pointed()); i++) await player.tap(Pad.Up);
+    for (let i = 0; i < 6 && (await pointed()) !== 'Como siempre'; i++) await player.tap(Pad.Left);
     await player.tap(Pad.Right, Pad.Right);
-    // To go by is not to choose.
+    // To go by is not to choose, but it is told.
     expect([await pointed(), me.guest]).toEqual(['El arriero', Guest.Usual]);
+    expect(await text(page, '#who .says b')).toBe('El arriero');
     await player.tap(Pad.South);
     await expect.poll(() => me.guest).toBe(Guest.Muleteer);
-    // By the other difficulty, which is over the button to leave.
-    await player.tap(Pad.Down, Pad.Down);
-    expect(await focused(page)).toBe('go');
+    await player.tap(Pad.East);
+    await page.waitForSelector('#who:not([open])');
+    expect(await focused(page)).toBe('whoOpen');
+    for (let i = 0; i < 6 && (await focused(page)) !== 'go'; i++) await player.tap(Pad.Down);
     await player.tap(Pad.South);
     await page.waitForSelector('#lobby:not([open])');
 
@@ -209,13 +220,11 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     // And for the next one, where there are only words: the one that is pointed is not like the rest.
     const colours = (of: string): Promise<string[]> =>
       page.$$eval(`${of} label b`, (all) => [...new Set(all.map((el) => getComputedStyle(el).color))]);
-    await player.tap(Pad.Up);
+    for (let i = 0; i < 4 && !(await first()); i++) await player.tap(Pad.Up);
     expect(await colours('#difficulty')).toHaveLength(2);
-    expect(await colours('#guests')).toHaveLength(1);
-    await player.tap(Pad.Down, Pad.Down);
-    expect([await pointed(), await colours('#guests')]).toEqual(['La cantora', expect.objectContaining({ length: 2 })]);
+    for (let i = 0; i < 6 && (await focused(page)) !== 'whoOpen'; i++) await player.tap(Pad.Down);
     await player.tap(Pad.South);
-    await expect.poll(() => me.guest).toBe(Guest.Singer);
+    await page.waitForSelector('#who[open]');
   });
 
   it('which crop stays at home is chosen with it, in the room and for the next journey', async ({
@@ -233,7 +242,7 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
       up = { level: 1, given: [], relic: false };
     world.setVillage({ ...RUINS, works: { [Building.Seedhouse]: up, [Building.Inn]: up } });
     await page.waitForFunction(
-      () => document.querySelectorAll('#lobby > :is(#seeds, #guests):not([hidden])').length === 2,
+      () => document.querySelectorAll('#lobby > :is(#seeds, #going):not([hidden])').length === 2,
     );
     const pointed = (): Promise<string | undefined> =>
       page.evaluate(() => document.querySelector('#seeds .pointed b')?.textContent);

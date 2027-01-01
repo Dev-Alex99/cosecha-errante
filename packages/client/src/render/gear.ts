@@ -1,4 +1,4 @@
-import type { RunState } from '@ce/shared';
+import type { FeatId, RunState } from '@ce/shared';
 import { wornBy, type Worn } from '../entities/worn.ts';
 import { pose, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -24,12 +24,27 @@ export class Gear {
   private readonly all = new Map<number, Piece[]>();
   private readonly hat = { x: 0, y: 0 };
   private readonly scene: Scene;
+  private players: RunState['players'] = [];
+  private crowned: { hats: readonly FeatId[]; count: number } | null = null;
 
   constructor(scene: Scene) {
     this.scene = scene;
   }
 
   wear(players: RunState['players']): void {
+    this.players = players;
+    this.dress();
+  }
+  /** What the group has just won is worn by the first ones, whatever they had chosen: see `Honours`. */
+  crown(hats: readonly FeatId[] | null, count: number): void {
+    this.crowned = hats && { hats, count };
+    this.dress();
+  }
+  private dress(): void {
+    const { crowned } = this,
+      players = crowned
+        ? this.players.map((p, i) => (i < crowned.count ? { ...p, hat: crowned.hats[i % crowned.hats.length] } : p))
+        : this.players;
     for (const id of this.all.keys()) if (!players.some((p) => p.id === id)) this.drop(id);
     for (const one of players) {
       const { id } = one,
@@ -49,17 +64,32 @@ export class Gear {
     this.all.delete(id);
   }
 
+  /** Whether they have one of the hats of the group on, which is always the last thing of all. */
+  hasHat(id: number): boolean {
+    return this.all.get(id)?.at(-1)?.worn.at === 'hat';
+  }
+
   /** On that player, who has just been drawn like that with their feet there. `lies`: they are on the ground, on top of it. */
   draw(id: number, body: Figure, x: number, y: number, stance: Stance, alpha: number, lies: boolean): void {
     const pieces = this.all.get(id);
     if (!pieces) return;
     const { hat } = this,
       has = body.hatInto(hat);
-    let dx = has ? Math.round(hat.x - x - HAT.x * stance.flip) : 0,
-      dy = has ? Math.round(hat.y - y - HAT.y) : 0;
+    const toHat = has ? Math.round(hat.x - x - HAT.x * stance.flip) : 0,
+      upHat = has ? Math.round(hat.y - y - HAT.y) : 0;
+    let dx = toHat,
+      dy = upHat;
     if (Math.abs(dx) > OFF || Math.abs(dy) > OFF) dx = dy = 0;
     for (const { worn, figure } of pieces) {
-      if (lies || (worn.at === 'chest' && stance.view === 'back')) {
+      if (worn.at === 'hat') {
+        // Wherever it is: in their hand, or on the ground beside them.
+        if (has) pose(this.scene.assets, figure, worn.clip, x + toHat, y + upHat, stance);
+        else figure.hide();
+        figure.depth = y - stance.feet + 2 * OVER;
+        figure.alpha = alpha;
+        continue;
+      }
+      if (lies || (stance.view === 'back' && (worn.at === 'chest' || worn.covered))) {
         figure.hide();
         continue;
       }

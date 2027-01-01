@@ -18,6 +18,7 @@ export const corn: CropCard = {
   sounds: { ...PLANT_SOUNDS, restless: 'restlessCorn', awaken: 'awakenCorn' },
   given: given('corn', 'eat', 'feed'),
   refused: refused('corn'),
+  eaten: { says: 'Comer maíz: te cura', crumbs: 0xf6c85a },
   use: {
     gesture: seen('player.corn'),
     show: null,

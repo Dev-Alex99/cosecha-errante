@@ -146,6 +146,7 @@ describe('the state of the run', () => {
   const player = (id: number, ...upgrades: UpgradeId[]) => ({
     id,
     guest: Guest.Usual,
+    hat: null,
     upgrades,
     offer: [],
     vote: null,

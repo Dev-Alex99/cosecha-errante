@@ -17,6 +17,7 @@ import {
   type Village,
 } from '@ce/shared';
 import { SWALLOWS, type Mood } from '../entities/beast.ts';
+import type { Leads } from '../entities/victim.ts';
 
 /** The moment that is drawn: between two snapshots, from 0 (`a`) to 1 (`b`). */
 export interface Moment {
@@ -75,6 +76,8 @@ export interface FrameData extends Moment {
   stretch: number;
   /** What the group has rebuilt. */
   village: Village;
+  /** Null while nobody can: it comes with what the inn has. */
+  leads: Leads | null;
   /**
    * The first frame of another game, or of another connection: it does not follow from the one before. Whoever draws has
    * no other way to know. That the beast is further back on its way does not say so.
@@ -97,6 +100,7 @@ export const createFrame = (moment: Moment, plots: readonly PlotView[], biome: B
   comes: [],
   stretch: 0,
   village: RUINS,
+  leads: null,
   anew: true,
 });
 

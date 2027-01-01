@@ -106,7 +106,7 @@ describe('una obra que se levanta', () => {
     ['mirador', lookout, ['ruin', 'first'], LOOKOUT_RAISED],
     ['semillero', seedhouse, ['ruin', 'first'], SEEDHOUSE_RAISED],
     ['taller', workshop, ['ruin', 'first', 'second'], WORKSHOP_RAISED],
-    ['posada', inn, ['ruin', 'first'], INN.raised.raised],
+    ['posada', inn, ['ruin', 'first', 'second'], INN.raised.raised],
   ] as const)('cada pieza que cambia de un nivel al siguiente del %s está en su mapa, y ninguna otra', (...of) => {
     const [, { size, feet, clips }, stages, raised] = of,
       { width, height, left, up, across } = PIECE;

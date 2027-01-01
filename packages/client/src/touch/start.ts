@@ -4,6 +4,7 @@ import type { Game } from '../game.ts';
 import { nameWith, unname, type Action, type Controls } from '../input.ts';
 import { $, typeKey } from '../page.ts';
 import { Sight } from '../pad/sight.ts';
+import { playerOf } from '../render/moment.ts';
 import type { View } from '../render/view.ts';
 import type { Session } from '../session.ts';
 import { Board } from './board.ts';
@@ -134,8 +135,10 @@ export function startTouch({ view, session, isPhone }: Desk): void {
   for (const type of ['blur', 'visibilitychange'] as const) addEventListener(type, () => fingers.release());
 
   /** What interacting does where they are. */
-  function choreOf({ latest, drawn, own }: Game, crop: CropKind): Chore | null {
-    return latest && drawn && choreAt(own.farm ?? latest, own.village, drawn.x, drawn.y, crop, own.stats);
+  function choreOf({ latest, drawn, own, me }: Game, crop: CropKind): Chore | null {
+    if (!latest || !drawn) return null;
+    const eater = own.stats.appetite > 0 ? playerOf(latest, me) : undefined;
+    return choreAt(own.farm ?? latest, own.village, drawn.x, drawn.y, crop, own.stats, eater);
   }
 
   let turns = false;

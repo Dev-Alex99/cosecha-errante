@@ -1,4 +1,4 @@
-import { MOUTH, PEBBLE, PLAYER, RESTLESS_MULT } from './config.ts';
+import { AWAKENED, MOUTH, PEBBLE, PLAYER, RESTLESS_MULT } from './config.ts';
 import {
   BOMB,
   CHILI_CONE,
@@ -49,6 +49,12 @@ const BASE = {
   spicyFood: 1,
   /** With more than 1, what they water is `wild`. */
   wild: 1,
+  /** From how far an awakened plant goes for them. With more than usual, before anybody else. */
+  leash: AWAKENED.leash as number,
+  /** With any, they eat too: see `Meal`. */
+  appetite: 0,
+  /** Life they get back in each second of the day. */
+  regen: PLAYER.dayRegenPerSec as number,
 };
 
 export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
@@ -82,6 +88,9 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   spice: false,
   spicyFood: false,
   wild: false,
+  leash: false,
+  appetite: false,
+  regen: false,
 };
 const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 

@@ -17,7 +17,7 @@ const GIVES: Readonly<Partial<Record<BuildingId, string>>> = {
   [Building.Workshop]: 'cada quien lleva una sola de sus mejoras',
   [Building.Seedhouse]: 'antes de zarpar se elige qué semillas llevar',
   [Building.Lookout]: 'desde el primer pueblo se elige adónde ir',
-  [Building.Inn]: 'en la sala, cada quien elige con quién va',
+  [Building.Inn]: 'en la sala, cada quien elige quién es',
 };
 
 /**

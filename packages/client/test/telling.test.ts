@@ -157,13 +157,13 @@ describe('lo que queda en el pueblo', () => {
       ...village(3, []),
       works: {
         [Building.Granary]: { level: 3, given: [], relic: false },
-        [Building.Inn]: { level: 1, given: [], relic: false },
+        [Building.Inn]: { level: 2, given: [], relic: false },
         [Building.Seedhouse]: { level: 1, given: [], relic: false },
         [Building.Lookout]: { level: 1, given: [], relic: false },
         [Building.Workshop]: { level: 2, given: [], relic: false },
       },
     };
-    expect(stays(all)).toEqual(['Granero 3, Semillero 1, Taller 2, Posada 1 y Mirador 1, para siempre']);
+    expect(stays(all)).toEqual(['Granero 3, Semillero 1, Taller 2, Posada 2 y Mirador 1, para siempre']);
   });
 });
 

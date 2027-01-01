@@ -19,7 +19,7 @@ export const RAISED: Readonly<Record<BuildingId, { x: number; stages: readonly C
   [Building.Workshop]: { x: 112, stages: ['workshop.first', 'workshop.second'] },
   [Building.Lookout]: { x: -190, stages: ['lookout.first'] },
   [Building.Seedhouse]: { x: -128, stages: ['seedhouse.first'] },
-  [Building.Inn]: { x: 178, stages: ['inn.first'] },
+  [Building.Inn]: { x: 178, stages: ['inn.first', 'inn.second'] },
 };
 /** Those who come to live in it, if there is where. */
 const NEIGHBOURS = [

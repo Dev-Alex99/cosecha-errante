@@ -19,6 +19,7 @@ export const chili: CropDef = {
   yield: 2,
   food: 4,
   effect: { haste: sec(4) },
+  eaten: { runs: sec(4) },
   start: 3,
   looted: true,
   awakened: Awakened.Chili,

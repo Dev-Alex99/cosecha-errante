@@ -99,8 +99,6 @@
   justify-content: start;
   align-items: center;
   width: auto;
-}
-#lobby.tight :is(#seeds, #guests) {
   gap: 0 max(1rem, 20 * var(--u));
   margin-top: calc(8 * var(--u));
 }
@@ -116,39 +114,14 @@
 #lobby.tight #seeds canvas {
   grid-row: span 2;
 }
-#lobby.tight :is(#seeds small:not(:last-child), #guests small) {
+#lobby.tight #seeds small:not(:last-child) {
   display: none;
 }
-#lobby.tight #guests p {
-  display: block;
-}
-#lobby.grown.tight :is(#seeds, #guests) canvas {
+#lobby.grown.tight #seeds canvas {
   width: max(26px, 42 * var(--u));
   height: max(26px, 42 * var(--u));
   margin: 0;
   padding: max(2px, 4 * var(--u));
-}
-#lobby.grown.tight #guests canvas {
-  width: max(32px, 56 * var(--u));
-  height: max(32px, 56 * var(--u));
-  padding: 0;
-}
-/* In a lower one they already are in a line. Here, what is under the picture stays there, or it gets to the root. */
-@media (min-height: 601px) {
-  #lobby.grown.tight #guests {
-    grid-template-columns: repeat(4, auto);
-    justify-content: start;
-    align-items: center;
-    width: auto;
-  }
-  #lobby.grown.tight #guests legend {
-    float: left;
-    margin: 0;
-  }
-  /* Who else goes as each one, without making its line taller. */
-  #lobby.tight #guests i {
-    max-width: 10rem;
-  }
 }
 /* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
 #lobby:not(.grown, .told) .row {
@@ -184,22 +157,22 @@
   #lobby.grown #seeds label {
     min-height: 44px;
   }
+  /* Their rows take the room of what copies, which goes by the code. */
+  #lobby.tight:has(#seeds:not([hidden])) #copies {
+    position: absolute;
+    top: 0.8rem;
+    right: 1rem;
+    margin: 0;
+  }
   /* What is said of them is not pressed. */
   #lobby.tight #seeds p {
     margin-block: -4px;
     pointer-events: none;
   }
 }
-/* In the lowest phones, two things in each line where there is only one: what copies, by the code, and what sets off, by
-   the difficulty. */
+/* In the lowest phones, two things in the line where there is only one: what sets off goes by the difficulty. */
 @media (pointer: coarse) and (max-height: 340px) {
   #lobby.tight:has(#seeds:not([hidden])) {
-    #copies {
-      position: absolute;
-      top: 0.8rem;
-      right: 1rem;
-      margin: 0;
-    }
     .row {
       margin: -40px 0 0 13rem;
     }
@@ -252,7 +225,7 @@
 #lobby.told:not(.ready) > #seeds {
   opacity: 0.4;
 }
-/* With a gamepad only the one that is going to be pressed is in yellow, as whoever to go as: see guests.css and pad.css.
+/* With a gamepad only the one that is going to be pressed is in yellow, as whoever to go as: see who.css and pad.css.
    There is no room beside its name: the button goes over the corner of its picture. */
 .pad #lobby #seeds label:has(:focus-visible) canvas {
   outline: none;

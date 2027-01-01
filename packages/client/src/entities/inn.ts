@@ -1,3 +1,4 @@
+import { BUILDINGS, Building, Guest, type GuestId } from '@ce/shared';
 import { play } from '../render/clips.ts';
 import type { BuildingCard } from './buildings.ts';
 import type { NeighbourCard } from './neighbours.ts';
@@ -24,12 +25,40 @@ export const INN_RAISED = [
     '.########',
     '...#####',
   ],
+  [
+    '..##',
+    '..##',
+    '..##',
+    '..##',
+    '..##',
+    '..######',
+    '..######',
+    '..######',
+    '.########',
+    '.#######',
+    '.########',
+    '.####.###',
+    '.#....###',
+    '',
+  ],
 ] as const satisfies Maps;
+
+/** The foot of its front: see `BUILDING_CARDS`, which comes with the village. */
+export const BUILDING_AT = { x: BUILDINGS[Building.Inn].at.x, y: BUILDINGS[Building.Inn].at.y - 14 };
+/** Where each guest waits, from there, while nobody travels as them: out of the way of whoever hands something over. */
+export const LODGERS: Readonly<Partial<Record<GuestId, { x: number; y: number }>>> = {
+  [Guest.Singer]: { x: -46, y: 12 },
+  [Guest.Muleteer]: { x: 48, y: 12 },
+  [Guest.Goatherd]: { x: -68, y: 20 },
+  [Guest.Glutton]: { x: 70, y: 20 },
+};
+/** The windowsill of the cat, upstairs. */
+export const SILL = { x: 0, up: 31 } as const;
 
 /** `raised`: what its card has once it can be raised. `lives`: who does so. */
 export const INN = {
   raised: {
-    stages: [play('inn.ruin'), play('inn.first')],
+    stages: [play('inn.ruin'), play('inn.first'), play('inn.second')],
     raised: INN_RAISED,
     light: { radius: 80, color: 0xffcd80, night: 0.9, halo: 0, up: 8 },
   },

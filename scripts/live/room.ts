@@ -273,7 +273,7 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       const up = { level: 1, given: [], relic: false },
         w = new World(5);
       w.setVillage({ ...RUINS, works: { [Building.Inn]: up, [Building.Seedhouse]: up } });
-      live.meet((path, _, give) => void setTimeout(give, /\/assets\/(guests|seeds)-/.test(path) ? ms : 0));
+      live.meet((path, _, give) => void setTimeout(give, /\/assets\/(who|seeds)-/.test(path) ? ms : 0));
       // With the code coming as it does for whoever plays, and without the few pixels from which a window comes in.
       await live.open(async (page) => {
         await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
@@ -287,7 +287,7 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       await watch(page);
       await page.click('#solo');
       const top = (sel: string): Promise<number> => page.$eval(sel, (el) => el.getBoundingClientRect().top);
-      await page.waitForSelector('#guests:not([hidden])');
+      await page.waitForSelector('#going:not([hidden])');
       await page.waitForSelector('#seeds:not([hidden])');
       await settled(page, expect);
       const seen = (await waysOf(page)).filter((way) => !way.includes('closed'));
@@ -296,7 +296,7 @@ describe.concurrent('the room', { timeout: 60_000 }, () => {
       const late = await page.$eval('#lobby', (el) => el.classList.contains('late'));
       if (ms > 1000) expect(late).toBe(true);
       const go = await top('#go');
-      expect([(await top('#guests')) > go, (await top('#seeds')) > go]).toEqual([late, late]);
+      expect([(await top('#going')) > go, (await top('#seeds')) > go]).toEqual([late, late]);
     });
   });
 

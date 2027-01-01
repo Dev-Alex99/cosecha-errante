@@ -144,8 +144,12 @@ export const BUDGETS = {
   'part:crafts': { label: 'código de lo que hace el taller', unit: 'kB', max: 4, ci: 4 },
   /** From #262. What is seen on whoever has something of the workshop or of the inn: with either of them. It was in `crafts`. */
   'part:gear': { label: 'código de lo que se lleva encima', unit: 'kB', max: 1.5, ci: 1.5 },
-  /** From #262. Once the inn stands: how it is raised, who keeps it, choosing who to go as, and as far as a song is heard. */
+  /** From #262. Once the inn stands: how it is raised, who keeps it, and what is seen and heard of what each guest does. */
   'part:guests': { label: 'código de la posada y de quienes se hospedan', unit: 'kB', max: 4, ci: 4 },
+  /** From #262. How a hat that the group has won comes up at the village, and which ones bloom on the tree of the ending. */
+  'part:honours': { label: 'código de los sombreros que se ganan', unit: 'kB', max: 2, ci: 2 },
+  /** From #262. The line of the room that says who each one goes as, and the page where it is chosen with the hats. */
+  'part:who': { label: 'código de la página de quién es cada uno', unit: 'kB', max: 6, ci: 6 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
   /**

@@ -88,7 +88,9 @@ export const GAMES: readonly GameSetup[] = [
   ...rareLast(games('away', 3), '2 2'),
   // The first one where someone takes the body of who left while down.
   { style: 'away', players: 3, seed: 5, restarted: false },
-  ...games('guests', 1, [2, 4]),
+  ...games('guests', 1, [2]),
+  // The first one with the four of the inn where food is thrown in earnest.
+  { style: 'guests', players: 4, seed: 4, restarted: false },
   // The Queen gets to bite the heart.
   { style: 'team', players: 1, seed: 9, restarted: false },
   // She runs into somebody.
@@ -114,7 +116,7 @@ const SEEN: Village = { ...RUINS, works: { [Building.Lookout]: DONE, [Building.I
 const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { ...DONE, level: 2 } } };
 
 /** There is somebody to go as. */
-const INN: Village = { ...RUINS, works: { [Building.Inn]: DONE } };
+const INN: Village = { ...RUINS, works: { [Building.Inn]: { ...DONE, level: 2 } } };
 
 /** Ticks of play in the lobby, before the start. */
 const LOBBY = sec(2);
@@ -139,6 +141,10 @@ function teamBot(seed: number): Bot {
 const SINGS = { for: sec(7), every: sec(25) };
 /** And for how many whoever throws the food holds the key, which goes on after it can do something again. */
 const THROWS = { for: sec(0.4), every: sec(0.8) };
+/** Between two tries of the glutton, each one with another crop. */
+const EATS = sec(5);
+/** With two, the last ones. */
+const GO_AS = [Guest.Singer, Guest.Muleteer, Guest.Goatherd, Guest.Glutton];
 function guestBot(seed: number): Bot {
   const plays = teamBot(seed);
   return (w, p, seq) => {
@@ -146,7 +152,10 @@ function guestBot(seed: number): Bot {
     if (!input) return null;
     if (p.guest === Guest.Singer && seq % SINGS.every < SINGS.for) return still(input);
     const { x, y } = p.mover,
-      throws = choreAt(w, w.village, x, y, w.seeds[0], w.statsOf(p.id))?.afar;
+      held = { ...input, buttons: input.buttons & ~Btn.Interact };
+    if (p.guest === Guest.Glutton && seq % EATS < THROWS.for && choreAt(w, w.village, x, y, p.crop) === null)
+      return { ...held, crop: w.seeds[Math.floor(seq / EATS) % w.seeds.length], buttons: held.buttons | Btn.Interact };
+    const throws = choreAt(w, w.village, x, y, w.seeds[0], w.statsOf(p.id))?.afar;
     if (!throws) return input;
     // Each one asks for a press of its own. Held, it throws nothing else.
     const press = seq % THROWS.every < THROWS.for ? Btn.Interact : 0;
@@ -288,8 +297,7 @@ export function recordGame(
   if (style === 'chaos') host.world.setVillage(FORGED);
   if (style === 'guests') {
     host.world.setVillage(INN);
-    for (let i = 0; i < players; i++)
-      host.command(i, { t: 'guest', guest: i % 2 === 0 ? Guest.Singer : Guest.Muleteer });
+    for (let i = 0; i < players; i++) host.command(i, { t: 'guest', guest: GO_AS[(i + 4 - players) % GO_AS.length] });
   }
   if (style === 'crowd') host.command(0, { t: 'difficulty', difficulty: Difficulty.Hard });
   if (restarted) {

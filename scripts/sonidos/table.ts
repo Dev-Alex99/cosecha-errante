@@ -24,6 +24,9 @@ import { CRADLE } from '../../packages/client/src/entities/upgrades/patience.ts'
 import { BRAMBLE } from '../../packages/client/src/entities/bramble.ts';
 import { BEAT_SOUNDS, JUST_IN_TIME, SAVED } from '../../packages/client/src/entities/waking.ts';
 import { END_CARDS } from '../../packages/client/src/entities/ending.ts';
+import { BELL } from '../../packages/client/src/render/herd.ts';
+import { HONOUR_SOUNDS } from '../../packages/client/src/render/honours.ts';
+import { RIND_BREAKS } from '../../packages/client/src/render/meals.ts';
 import { shrugs } from '../../packages/client/src/render/weeping.ts';
 import { LESSON_CARDS } from '../../packages/client/src/entities/lesson.ts';
 import { SCREEN_CARDS } from '../../packages/client/src/entities/screen.ts';
@@ -120,6 +123,9 @@ export function rows(): Row[] {
   add('Pueblo', { hammer: BLOW.sound });
   for (const [id, { raised }] of Object.entries({ ...BUILDING_CARDS, [Building.Inn]: INN.raised }))
     if (raised) add('Pueblo', { [BUILDINGS[Number(id) as BuildingId].name]: inWood.sound });
+  add('Cabrero', { follows: BELL });
+  add('Golosa', { rindBreaks: RIND_BREAKS });
+  add('Sombrero', HONOUR_SOUNDS);
   add('Mejoras', { cradle: CRADLE.sound, bramble: BRAMBLE.sound });
   for (const [scene, cues] of [
     ['Entrada', CUES],

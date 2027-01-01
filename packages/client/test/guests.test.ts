@@ -1,37 +1,39 @@
 import { TextureSource, type Sprite } from 'pixi.js';
-import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   BEAST,
   Btn,
-  Building,
   Crop,
   Deed,
   EnemyKind,
   Ev,
   Guest,
   MOUTH,
+  PLAYER,
   PLOTS,
-  RUINS,
+  Phase,
   SONG,
   Stage,
+  USUAL_SEEDS,
   computeStats,
   runState,
+  type CropKind,
   type GuestId,
-  type RunState,
+  type Player,
   type World,
 } from '@ce/shared';
 import { DeedNews } from '../src/deeds.ts';
 import { cardOf } from '../src/entities/events.ts';
+import { CROP_CARDS } from '../src/entities/index.ts';
 import { ROUND, SING } from '../src/entities/song.ts';
 import { TILL_BITE, TOSS } from '../src/entities/toss.ts';
-import { GuestChoice, TOLD, guestsToChoose, paintGuest } from '../src/guest-choice.ts';
-import { mouthAt } from '../src/hint.ts';
+import { hintText, mouthAt } from '../src/hint.ts';
 import type { Fx } from '../src/render/fx.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { createFrame, type FrameData } from '../src/render/moment.ts';
 import { Songs } from '../src/render/songs.ts';
-import { Fake } from './fake.ts';
 import { packedClips } from './packed.ts';
+import { DELAY, ROUND as WAITS, farAway, press } from './far-away.ts';
 import { table } from './table.ts';
 
 const heard: { cue: string; x?: number; maker?: number }[] = [],
@@ -74,6 +76,133 @@ function full(w: World, food: number, deliver: (ticks: number) => void): void {
   deliver(30);
   w.food = food;
 }
+
+describe('comer del almacén', () => {
+  it('suena en el acto y una sola vez, y el del otro, cuando llega', () => {
+    const { w, host, controls, deliver } = sit(Guest.Glutton, AFAR);
+    for (const p of w.players.values()) p.hp = 40;
+    deliver(6);
+    controls.buttons = Btn.Interact;
+    deliver(1);
+    expect(cues().filter((cue) => cue === 'munch')).toHaveLength(1);
+    controls.buttons = 0;
+    deliver(20);
+    expect(cues().filter((cue) => cue === 'munch')).toHaveLength(1);
+    host.input(1, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: 0 });
+    deliver(20);
+    expect(cues().filter((cue) => cue === 'munch')).toHaveLength(2);
+    expect(w.stock[Crop.Corn]).toBe(3);
+  });
+
+  /** One player far from the server, away from every plot, who goes as that one and has this in the store. */
+  const away = (guest: GuestId, change: Partial<Player>, stock = 5, prepare: (w: World) => void = () => {}) => {
+    const far = farAway();
+    const { world, body, game, pass } = far;
+    Object.assign(world, { enemies: [], food: 40, stock: world.stock.map(() => stock) });
+    Object.assign(body, { guest, ...change });
+    Object.assign(body.mover, AFAR);
+    prepare(world);
+    game.updateRun(runState(world, 0));
+    pass(WAITS);
+    heard.length = far.undone.length = far.drawn.length = 0;
+    /** Twice before the server says anything of the first one. */
+    const twice = (crop: CropKind): number => {
+      far.hands.crop = crop;
+      press(far, Btn.Interact);
+      pass(PLAYER.interactCooldown + 1);
+      press(far, Btn.Interact);
+      const { length } = cues().filter((cue) => cue === 'munch');
+      pass(WAITS);
+      expect([cues().filter((cue) => cue === 'munch').length, far.undone]).toEqual([length, []]);
+      return length;
+    };
+    return { ...far, twice };
+  };
+
+  it('cuenta con lo que ya ha comido aunque el servidor no haya contestado', () => {
+    expect(away(Guest.Glutton, { hp: 30 }).twice(Crop.Corn)).toBe(2);
+    // Whole with the first one, guarded, or with nothing left.
+    expect(away(Guest.Glutton, { hp: PLAYER.hp - 5 }).twice(Crop.Corn)).toBe(1);
+    expect(away(Guest.Glutton, { hp: 30 }).twice(Crop.Pumpkin)).toBe(1);
+    expect(away(Guest.Glutton, { hp: 30 }, 1).twice(Crop.Corn)).toBe(1);
+    expect(away(Guest.Usual, { hp: 30 }).twice(Crop.Corn)).toBe(0);
+  });
+
+  it('lo que acaba de disparar no cuenta como comido', () => {
+    const far = away(Guest.Glutton, { hp: PLAYER.hp - 5 });
+    Object.assign(far.hands, { crop: Crop.Corn, ax: 1, ay: 0 });
+    press(far, Btn.Fire);
+    expect(far.twice(Crop.Corn)).toBe(1);
+  });
+
+  it('lo que ya ha regado llorando no lo riega otra vez, y lo que queda seco, sí', () => {
+    const beside = (...dry: number[]) =>
+      away(Guest.Glutton, {}, 5, (w) => {
+        w.seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+        for (const plot of w.plots) Object.assign(plot, { stage: Stage.Growing, t: 0, crop: Crop.Corn });
+        for (const i of dry) w.plots[i].stage = Stage.Dry;
+        Object.assign(w.players.get(0)!.mover, { x: PLOTS[1].x - 4, y: PLOTS[1].y + 30 });
+      });
+    expect(beside(0, 1).twice(Crop.Onion)).toBe(1);
+    expect(beside(0, 1, 2).twice(Crop.Onion)).toBe(2);
+  });
+
+  it('lo dice la tecla solo a quien puede comer, y mientras le haga algo', () => {
+    const says = (guest: GuestId, hp: number, crop: CropKind = Crop.Corn): string =>
+      hintText({
+        s: { phase: Phase.Playing, night: false, enemies: new Map() },
+        farm: { plots: [], stock: [2, 2, 2, 2] },
+        me: { ...AFAR, hp, run: 0, guarded: false, downed: false },
+        plot: -1,
+        mouth: null,
+        door: null,
+        crop,
+        seeds: USUAL_SEEDS,
+        stats: computeStats([], guest),
+        shell: { barn: 12 },
+      } as unknown as Parameters<typeof hintText>[0]);
+    expect(says(Guest.Glutton, 40)).toBe(`E · ${CROP_CARDS[Crop.Corn].eaten.says}`);
+    expect(says(Guest.Glutton, PLAYER.hp, Crop.Pumpkin)).toContain(CROP_CARDS[Crop.Pumpkin].eaten.says);
+    expect([says(Guest.Glutton, PLAYER.hp), says(Guest.Usual, 40)]).toEqual(['', '']);
+  });
+
+  it('con el chile corre desde que pulsa, y el servidor está de acuerdo', () => {
+    const { hands, pass, quiet, drawn, body, twice } = away(Guest.Glutton, {});
+    const walks = (mx: number): number => {
+      Object.assign(hands, { mx, buttons: 0 });
+      const { x } = drawn.at(-1) ?? AFAR;
+      pass(4);
+      return Math.abs(drawn.at(-1)!.x - x);
+    };
+    const before = walks(127);
+    Object.assign(hands, { mx: 0 });
+    pass(WAITS);
+    expect(twice(Crop.Chili)).toBe(1);
+    Object.assign(body.mover, { run: 0 });
+    pass(WAITS);
+    // Nothing comes from the server meanwhile, and they run all the same.
+    quiet(WAITS);
+    pass(DELAY + 1);
+    Object.assign(hands, { buttons: Btn.Interact, crop: Crop.Chili });
+    pass(1);
+    expect(walks(-127)).toBeGreaterThan(before * 1.2);
+    // It stays like that while the answer comes, and it never goes back.
+    const steps = drawn.length;
+    pass(WAITS);
+    const ways = drawn.slice(steps).map(({ x }, i, all) => (all[i - 1]?.x ?? x) - x);
+    expect(Math.min(...ways.slice(1))).toBeGreaterThan((before / 4) * 1.1);
+  });
+});
+
+it('a quién sigue lo que despierta lo sabe quien dibuja y quien avisa en cuanto llega lo de la posada', () => {
+  const { view, deliver, drawn } = sit(Guest.Goatherd, AFAR);
+  deliver(2);
+  expect(drawn.at(-1)!.leads).toBeNull();
+  const leads = (): null => null;
+  Object.assign(view, { herd: { leads } });
+  deliver(2);
+  expect(drawn.at(-1)!.leads).toBe(leads);
+});
 
 describe('dar de comer desde lejos', () => {
   it('sale de la mano en el acto, y la bestia muerde cuando llega, una sola vez', () => {
@@ -337,151 +466,4 @@ describe('cantar', () => {
 
 it('el suceso de lanzar tiene su ficha', () => {
   expect(cardOf({ type: Ev.Toss, x: 0, y: 0, a: 0, target: 1 })).toBe(TOSS);
-});
-
-describe('elegir con quién se va', () => {
-  const up = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
-
-  it('solo donde la posada está en pie, y no en un viaje que ya empezó', () => {
-    expect(guestsToChoose({ village: RUINS, resumes: false })).toEqual([]);
-    expect(guestsToChoose({ village: up, resumes: false })).toEqual([Guest.Usual, Guest.Singer, Guest.Muleteer]);
-    expect(guestsToChoose({ village: up, resumes: true })).toEqual([]);
-  });
-
-  function room(...guests: GuestId[]) {
-    const difficulty = new Fake('fieldset'),
-      boxes: Fake[] = [];
-    Object.assign(difficulty, { before: (box: Fake) => void boxes.push(box) });
-    vi.stubGlobal('document', { createElement: (tag: string) => new Fake(tag), querySelector: () => difficulty });
-    const asked: GuestId[] = [];
-    const choice = new GuestChoice({ stamps: () => [] }, (guest) => void asked.push(guest));
-    onTestFinished(() => void vi.useRealTimers());
-    vi.useFakeTimers();
-    const [box] = boxes;
-    const run = (): RunState =>
-      ({ village: up, resumes: false, players: guests.map((guest, id) => ({ id, guest })) }) as unknown as RunState;
-    const roster = ['Ana', 'Bea', 'Ciro'].map((name, id) => ({ id, name, online: true }));
-    const show = (me = 0, isOpen = true): void => choice.show(run(), me, roster, isOpen);
-    const all = (tag: string): Fake[] => box.children.flatMap((one) => one.children).filter((one) => one.tag === tag);
-    return { box, show, all, asked, guests };
-  }
-
-  it('cada quien ve lo suyo marcado, y el nombre de los demás con quien van, aunque sea el mismo', () => {
-    const { show, all, guests } = room(Guest.Singer, Guest.Singer, Guest.Muleteer);
-    show();
-    const checked = (): boolean[] => all('input').map((one) => (one as unknown as HTMLInputElement).checked);
-    expect(checked()).toEqual([false, true, false]);
-    expect(all('i').map(({ textContent }) => textContent)).toEqual(['', 'Bea', 'Ciro']);
-    guests[1] = Guest.Usual;
-    show();
-    expect(all('i').map(({ textContent }) => textContent)).toEqual(['Bea', '', 'Ciro']);
-    // What the server says is what counts.
-    guests[0] = Guest.Muleteer;
-    show();
-    expect(checked()).toEqual([false, false, true]);
-  });
-
-  it('elegir se pide, y hasta que el servidor no lo dice sigue marcado el de antes', () => {
-    const { show, all, asked, guests } = room(Guest.Usual);
-    show();
-    const radios = all('input') as unknown as (Fake & HTMLInputElement)[];
-    radios[2].checked = true;
-    radios[2].listeners.get('change')!();
-    expect(asked).toEqual([Guest.Muleteer]);
-    expect(radios.map(({ checked }) => checked)).toEqual([true, false, false]);
-    guests[0] = Guest.Muleteer;
-    show();
-    expect(radios.map(({ checked }) => checked)).toEqual([false, false, true]);
-  });
-
-  it('quien vuelve a entrar en la misma pestaña pide a quien llevaba, si aún se puede elegir', () => {
-    const kept = new Map<string, string>();
-    vi.stubGlobal('sessionStorage', {
-      getItem: (key: string) => kept.get(key) ?? null,
-      setItem: (key: string, text: string) => void kept.set(key, text),
-    });
-    const first = room(Guest.Usual);
-    first.show();
-    expect(first.asked, 'nobody chosen yet').toEqual([]);
-    const pick = (of: typeof first, guest: GuestId): void => {
-      const radios = of.all('input') as unknown as (Fake & HTMLInputElement)[];
-      radios[guest].listeners.get('change')!();
-    };
-    pick(first, Guest.Muleteer);
-
-    const later = room(Guest.Usual);
-    later.show(0, false);
-    expect(later.asked, 'the journey has begun').toEqual([]);
-    later.show();
-    expect(later.asked).toEqual([Guest.Muleteer]);
-    // Whoever already goes as somebody is who the server says.
-    const other = room(Guest.Singer);
-    other.show();
-    expect(other.asked).toEqual([]);
-    // And going as always again is a choice too.
-    pick(other, Guest.Usual);
-    const last = room(Guest.Usual);
-    last.show();
-    expect(last.asked).toEqual([]);
-  });
-
-  it('no está donde no hay a quién llevar, ni para quien aún no tiene sitio', () => {
-    const { box, show } = room(Guest.Usual);
-    const isHidden = (): unknown => (box as unknown as HTMLElement).hidden;
-    show(-1);
-    expect(isHidden()).toBe(true);
-    show();
-    expect(isHidden()).toBe(false);
-    expect(box.children.some(({ tag }) => tag === 'label')).toBe(true);
-  });
-
-  it('mira otra vez hasta que han llegado los dibujos, y cada quien se ve de su color', () => {
-    const { show, all } = room(Guest.Usual);
-    show();
-    const { painted } = all('canvas')[0];
-    expect(painted).toHaveLength(1);
-    show();
-    expect(painted, 'nothing has changed').toHaveLength(1);
-    vi.advanceTimersByTime(1000);
-    expect(painted.length).toBeGreaterThan(1);
-    const before = painted.length;
-    show(1);
-    expect(painted).toHaveLength(before + 1);
-  });
-
-  it('dice lo que da y lo que quita cada uno, y en una línea, lo del elegido', () => {
-    const { box, show, all } = room(Guest.Muleteer);
-    show();
-    const said = all('small').map(({ textContent }) => textContent);
-    expect(said.filter((one) => one.startsWith('+'))).toHaveLength(2);
-    expect(said.filter((one) => one.startsWith('−'))).toHaveLength(2);
-    expect(box.children.at(-1)!.textContent).toBe(`+ ${TOLD[Guest.Muleteer].gives} − ${TOLD[Guest.Muleteer].takes}`);
-  });
-
-  it('se pinta a quien lo lleva, con su color, en cuanto llegan los dibujos', () => {
-    const painted = (drawings: readonly string[]): number[][] => {
-      const seen: number[][] = [];
-      const canvas = {
-        width: 36,
-        height: 36,
-        getContext: () => ({
-          clearRect() {},
-          createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
-          putImageData: ({ data }: { data: Uint8ClampedArray }) => {
-            for (let i = 0; i < data.length; i += 4)
-              if (data[i + 3] > 0) seen.push(Array.from(data.subarray(i, i + 3)));
-          },
-        }),
-      } as unknown as HTMLCanvasElement;
-      const stamps = (clip: string, layer?: string) =>
-        drawings.includes(clip) && layer !== 'legs'
-          ? [{ left: 0, top: 0, picture: { width: 1, height: 1, data: new Uint8ClampedArray([200, 200, 200, 255]) } }]
-          : [];
-      seen.push([Number(paintGuest(canvas, { stamps }, Guest.Singer, '#ff0000'))]);
-      return seen;
-    };
-    // The one of the team goes over the body, which here is the same pixel.
-    expect(painted(['player.restFront', 'guest.guitarFront', 'guest.bandFront'])).toEqual([[200, 0, 0], [1]]);
-    expect(painted(['player.restFront']).at(-1)).toEqual([0]);
-  });
 });

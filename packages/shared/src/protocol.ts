@@ -11,6 +11,7 @@ import {
   Upgrade,
   type BiomeId,
   type BoonId,
+  type FeatId,
   type GuestId,
   type UpgradeId,
 } from './content/index.ts';
@@ -27,7 +28,7 @@ export const INPUT_BYTES = 12;
  * Raise it with any change to the shape of the messages, inputs or snapshots: two versions do not fail when they talk,
  * they read garbage. New content does not need it. format.test.ts fails if you forget.
  */
-const FORMAT = 34;
+const FORMAT = 36;
 
 /** Short, because the server refuses long messages and all the names of 1.0 would not fit in one. FNV-1a. */
 function fingerprint(text: string): string {
@@ -59,6 +60,8 @@ export type GameCommand =
   | { t: 'seeds'; seeds: Seeds }
   /** Who that player goes as, out of those that the inn has opened. As the difficulty, but each one says theirs. */
   | { t: 'guest'; guest: GuestId }
+  /** What that player wears, out of what the group has won. Whenever they want. */
+  | { t: 'hat'; hat: FeatId | null }
   | { t: 'upgrade'; upgrade: UpgradeId }
   /** For what the whole team gets at dawn. */
   | { t: 'boon'; boon: BoonId }

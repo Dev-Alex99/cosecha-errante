@@ -21,10 +21,9 @@ import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as OnionPart from '../parts/onion.ts';
 import type * as TwilightPart from '../parts/twilight.ts';
-import type { INN as TheInn } from '../entities/inn.ts';
-import type { Songs as SongsOfAll } from './songs.ts';
 import type * as GearPart from '../parts/gear.ts';
 import type * as EyePart from '../parts/eye.ts';
+import type * as GuestsPart from '../parts/guests.ts';
 import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as YardPart from '../parts/yard.ts';
@@ -32,6 +31,7 @@ import type * as WakingPart from '../parts/waking.ts';
 import type { Headroom } from './headroom.ts';
 import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
+import type { Inn } from './village.ts';
 import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
 import { Descent } from './descent.ts';
@@ -113,7 +113,7 @@ export class View {
   private fury: typeof FuryPart | null = null;
   private behind: Behind | null = null;
   /** It may come before the village. */
-  private inn: typeof TheInn | null = null;
+  private inn: Inn | null = null;
   private Village: (typeof VillagePart)['Village'] | null = null;
   private crafts: typeof CraftsPart | null = null;
   private twilight: InstanceType<typeof TwilightPart.Twilight> | null = null;
@@ -225,9 +225,9 @@ export class View {
   addTwilight({ Twilight }: typeof TwilightPart): void {
     this.twilight = new Twilight(this.scene);
   }
-  addGuests({ Songs, INN }: { Songs: typeof SongsOfAll; INN: typeof TheInn }): void {
-    if (this.cast) this.cast.songs = new Songs(this.scene);
-    this.inn = INN;
+  addGuests(part: typeof GuestsPart): void {
+    this.cast?.addGuests(part);
+    this.inn = { ...part.INN, lodgers: new part.Lodgers(this.scene, () => this.cast?.worn ?? []) };
     this.buildVillage();
   }
   addVigil({ Vigil }: typeof VigilPart): void {

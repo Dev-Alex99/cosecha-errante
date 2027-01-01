@@ -222,7 +222,7 @@ it('lo que dan el taller y la posada solo se pide si están en pie, y en cuanto 
   expect(after(Building.Granary)).toEqual(drawings);
   expect(after(Building.Workshop)).toEqual([...drawings, 'crafts', 'gear', 'crafts']);
   // Each one brings only its own, also when there were as many before.
-  expect(after(Building.Inn)).toEqual([...drawings, 'guests', 'gear', 'guests']);
+  expect(after(Building.Inn)).toEqual([...drawings, 'guests', 'gear', 'who', 'guests', 'honours']);
   expect(after(Building.Workshop, Building.Inn)).toEqual([
     ...drawings,
     'crafts',
@@ -230,7 +230,9 @@ it('lo que dan el taller y la posada solo se pide si están en pie, y en cuanto 
     'gear',
     'crafts',
     'gear',
+    'who',
     'guests',
+    'honours',
   ]);
 });
 
@@ -239,7 +241,7 @@ it('antes de zarpar, lo de la posada va primero: en la sala se elige con quién 
   const coming = new Coming((things) => void asked.push(things));
   coming.step({ leg: Leg.Road, progress: 0 }, NestQueen, false, USUAL_SEEDS, standing(Building.Inn));
   expect(asked[0]).toEqual({
-    code: ['gear', 'guests', ...OF_THE_ROAD.code],
+    code: ['gear', 'who', 'guests', 'honours', ...OF_THE_ROAD.code],
     drawings: ['guests', ...OF_THE_ROAD.drawings],
   });
 });
@@ -256,8 +258,8 @@ it('the room waits only for what this group can choose, and for nothing if the j
   const choose = (village: Village, resumes = false) => chosenOver({ village, resumes });
   expect(choose(RUINS)).toEqual([]);
   expect(choose(having(Building.Workshop))).toEqual([]);
-  expect(choose(having(Building.Inn))).toEqual(['guests']);
+  expect(choose(having(Building.Inn))).toEqual(['who']);
   expect(choose(having(Building.Seedhouse))).toEqual(['seeds']);
-  expect(choose(having(Building.Inn, Building.Seedhouse))).toEqual(['guests', 'seeds']);
+  expect(choose(having(Building.Inn, Building.Seedhouse))).toEqual(['who', 'seeds']);
   expect(choose(having(Building.Inn, Building.Seedhouse), true)).toEqual([]);
 });

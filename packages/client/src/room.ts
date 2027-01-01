@@ -1,9 +1,9 @@
 import type { RosterEntry } from '@ce/shared';
-import type { Assets, ClipName } from './art/atlas.ts';
-import { PLAYER_COLORS } from './art/drawings.ts';
+import type { Assets } from './art/atlas.ts';
+import { faceOf, type Face } from './face.ts';
 import { adorn } from './growth/living.ts';
 import type { Room } from './growth/menu.ts';
-import { Seats, type Face } from './growth/seats.ts';
+import { Seats } from './growth/seats.ts';
 import { Grown, type Look } from './grown.ts';
 import { linkTo } from './lobby.ts';
 import { topIn } from './menu.ts';
@@ -17,29 +17,6 @@ const CODE = { x: 60, y: 0, high: 96, wide: 420 },
   FLOWER = 46;
 const HANGS = '#difficulty label, #go',
   WRITTEN = 'p, li, label > *, legend, button';
-const SOMEBODY: ClipName = 'player.restFront';
-
-/** The farmer with the colour of that player, as they stand on the shell. */
-function faceOf(assets: Pick<Assets, 'stamps'>, id: number): Face {
-  const face = [];
-  const tint = [1, 3, 5].map((i) => Number.parseInt(PLAYER_COLORS[id].slice(i, i + 2), 16) / 255);
-  for (const layer of ['legs', 'body', 'team', 'mark'] as const) {
-    const [stamp] = assets.stamps(SOMEBODY, layer);
-    if (!stamp) continue;
-    const { picture, left, top } = stamp;
-    for (let i = 0; i < picture.data.length; i += 4) {
-      if (picture.data[i + 3] < 128) continue;
-      const color = [0, 1, 2].map((c) => Math.round(picture.data[i + c] * (layer === 'team' ? tint[c] : 1)));
-      face.push({
-        x: Math.round(left) + ((i / 4) % picture.width),
-        y: Math.round(top) + Math.floor(i / 4 / picture.width),
-        color: `#${color.map((n) => n.toString(16).padStart(2, '0')).join('')}`,
-      });
-    }
-  }
-  return face;
-}
-
 /** For whoever does not see the flowers: who has come in and who has gone, and nothing of those who were already there. */
 export function newsOfRoom(before: readonly RosterEntry[], now: readonly RosterEntry[]): string {
   const without = (all: readonly RosterEntry[], some: readonly RosterEntry[]): string[] =>
@@ -92,6 +69,12 @@ export class RoomPage {
   private readonly grown: Grown;
   private readonly seats: Seats;
   private readonly faces = new Map<number, Face>();
+  /** How each one is seen. Always the same one while nothing of it changes. */
+  private face = (id: number): Face => {
+    const face = this.faces.get(id) ?? faceOf(this.assets, id).face;
+    this.faces.set(id, face);
+    return face;
+  };
   private readonly assets: Pick<Assets, 'stamps'>;
   private waiting: Waiting | null = null;
 
@@ -121,6 +104,12 @@ export class RoomPage {
     this.box.classList.toggle('shared', waiting.code !== '');
     this.box.style.setProperty('--rows', String(waiting.code ? 1 : waiting.words.length));
     this.grown.show();
+  }
+
+  /** Who knows what each one has on comes later: see who.ts. Also when any of them changes. */
+  dress(face: (id: number) => Face): void {
+    this.face = face;
+    this.grown.fit();
   }
 
   /** The game has started, or it is no room any more: whatever is told there is told in a window. */
@@ -162,18 +151,12 @@ export class RoomPage {
           return {
             // Where it is going to be, also while it moves.
             at: { x: Math.round((el.offsetLeft + el.offsetWidth / 2) / px), y: Math.round(edge.y) },
-            who: id === undefined ? null : { id, face: this.faceOf(id) },
+            who: id === undefined ? null : { id, face: this.face(id) },
             name: el,
           };
         }),
         0.6,
       ),
     );
-  }
-
-  private faceOf(id: number): Face {
-    const face = this.faces.get(id) ?? faceOf(this.assets, id);
-    this.faces.set(id, face);
-    return face;
   }
 }

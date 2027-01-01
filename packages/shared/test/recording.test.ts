@@ -34,6 +34,7 @@ const CHANGES_THE_GAME: Record<Method<World>, boolean> = {
   setRoute: true,
   setSeeds: true,
   setGuest: true,
+  setHat: true,
   vote: true,
   pointTo: true,
   setVillage: true,

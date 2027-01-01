@@ -1,7 +1,7 @@
 import { BED_PLOTS, LAST_NIGHT, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
 import { BUILDINGS, CROPS, WILD, type BuildingId, type CropKind } from '../content/index.ts';
 import { Deed, Ev, Leg, type Player, type Plot } from '../entities.ts';
-import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
+import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, weptFrom, type Chore } from '../farm.ts';
 import { isVigil } from '../journey.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
 import { remember } from '../feats.ts';
@@ -24,7 +24,10 @@ export const emptyPlot = (): Plot => ({
 
 export function interact(w: World, p: Player): Chore | null {
   const stats = w.statsOf(p.id);
-  const chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop, p.grip === Grip.Fresh ? stats : null);
+  const { x, y, run } = p.mover,
+    fresh = p.grip === Grip.Fresh;
+  const eater = fresh && stats.appetite > 0 ? { hp: p.hp, run, guarded: p.guarded } : null;
+  const chore = choreAt(w, w.village, x, y, p.crop, fresh ? stats : null, eater);
   p.grip = Grip.Used;
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
@@ -34,6 +37,7 @@ export function interact(w: World, p: Player): Chore | null {
   const touched = isIced(w, chore) ? [] : reachOf(w, chore, shell);
   note(w, p, chore);
   const spilt = doChore(w, chore, stats, shell);
+  if (chore.deed === Deed.Eat) eat(w, p, chore.crop);
   if (chore.deed === Deed.Feed) {
     feel(w, chore.crop, stats.spice);
     weep(w, chore.crop);
@@ -50,6 +54,15 @@ export function interact(w: World, p: Player): Chore | null {
   for (const { type, x, y, a } of events) w.emit(type, x, y, a, chore.afar ? p.id : 0);
   if (chore.building !== undefined) give(w, chore.building, chore.relic === undefined ? chore.crop : null);
   return chore;
+}
+
+/** What it does to them. The unit is already spent. */
+function eat(w: World, p: Player, crop: CropKind): void {
+  const { heals = 0, runs = 0, guards = false } = CROPS[crop].eaten;
+  p.hp = Math.min(PLAYER.hp, p.hp + heals);
+  p.mover.run = Math.max(p.mover.run, runs);
+  p.guarded ||= guards;
+  water(w, weptFrom(w, p.mover.x, p.mover.y, crop));
 }
 
 /** For the end of the journey, before it is done: what is under the ice is only brought out. */
@@ -71,6 +84,8 @@ function note(w: World, { id }: Player, chore: Chore): void {
       if (chore.relic !== undefined) return;
       today.given++;
       return pages.did(id, 'given');
+    case Deed.Eat:
+      return;
     case Deed.Plant:
       return pages.did(id, 'planted');
     case Deed.Water:
@@ -130,7 +145,12 @@ function weep(w: World, crop: CropKind): void {
   for (const [i, plot] of w.plots.entries())
     if (plot.stage === Stage.Growing && !plot.frozen && !isSung(singers, i)) plot.t += grows;
   const dry = OUTWARDS.filter((i) => w.plots[i]?.stage === Stage.Dry && !w.plots[i].frozen);
-  for (const i of dry.slice(0, waters)) {
+  water(w, dry.slice(0, waters));
+}
+
+/** With tears. */
+function water(w: World, plots: readonly number[]): void {
+  for (const i of plots) {
     Object.assign(w.plots[i], { stage: Stage.Growing, t: 0, patience: 1 });
     w.emit(Ev.Weep, PLOTS[i].x, PLOTS[i].y, w.plots[i].crop);
   }

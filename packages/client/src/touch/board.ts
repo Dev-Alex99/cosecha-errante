@@ -13,6 +13,7 @@ const SAYS = {
   [Deed.Harvest]: 'Cosechar',
   [Deed.Feed]: 'Alimentar',
   [Deed.Give]: 'Entregar',
+  [Deed.Eat]: 'Comer',
 } as const;
 type Done = keyof typeof SAYS;
 /** `afar`: only who throws the food does it from there. Under the ice nothing is watered: it melts. */

@@ -114,7 +114,15 @@ export function encodeSnapshot(w: World): Uint8Array {
   for (const p of w.players.values()) {
     const m = p.mover;
     u8(p.id);
-    u8((p.downed ? 1 : 0) | (p.moving ? 2 : 0) | (p.invuln > 0 ? 4 : 0) | (p.absent ? 8 : 0));
+    u8(
+      (p.downed ? 1 : 0) |
+        (p.moving ? 2 : 0) |
+        (p.invuln > 0 ? 4 : 0) |
+        (p.absent ? 8 : 0) |
+        (p.guarded ? 16 : 0) |
+        (m.run > 0 ? 32 : 0),
+    );
+    if (m.run > 0) u8(m.run);
     pos(m.x, 16);
     pos(m.y, 16);
     u8(m.dashT);

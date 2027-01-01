@@ -51,7 +51,10 @@ export class Fake {
     for (const one of more) one.parent = this.parent;
     this.parent.children.splice(this.parent.children.indexOf(this), 0, ...more);
   }
-  addEventListener(): void {}
+  readonly listeners = new Map<string, () => void>();
+  addEventListener(type: string, done: () => void): void {
+    this.listeners.set(type, done);
+  }
   prepend(...more: Fake[]): void {
     this.children.unshift(...more);
   }

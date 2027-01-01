@@ -60,6 +60,8 @@ describe('ante la puerta de una obra', () => {
     expect(doorText(seen, Building.Lookout, Crop.Corn, [1, 1, 1])).toBe(
       'Mirador terminado: desde el primer pueblo se elige adónde ir',
     );
+    const inn = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
+    expect(doorText(inn, Building.Inn, Crop.Corn, [1, 1, 1])).toMatch(/^Posada terminada: en la sala/);
     expect(doorText(RUINS, Seedhouse, Crop.Corn, [1, 1, 1])).toBe('Semillero en ruinas: todavía nadie sabe levantarlo');
   });
 });

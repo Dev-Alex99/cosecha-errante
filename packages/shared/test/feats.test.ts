@@ -123,5 +123,6 @@ it('los pueblos de antes no las tienen, y lo que no se conoce se deja fuera', ()
   const kept = { ...RUINS, feats: [Feat.Queen, 99, Feat.Queen] } as unknown as Village;
   expect(isVillage(kept)).toBe(false);
   expect(mendVillage(kept)!.feats).toEqual([Feat.Queen]);
+  for (const feats of [[99], [Feat.Queen, Feat.Queen]]) expect(isVillage({ ...RUINS, feats })).toBe(false);
   expect(mendVillage({ ...RUINS, feats: 'all' })).toBeNull();
 });

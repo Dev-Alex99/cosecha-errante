@@ -4,6 +4,7 @@ import {
   Building,
   CROPS,
   EnemyKind,
+  Grip,
   Guest,
   MOUTH,
   PLOTS,
@@ -66,9 +67,16 @@ async function begin(
 }
 const worldOf = ({ page, manager }: Live): World =>
   manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host.world;
-/** `before`: what is done to the world before setting off. */
-async function play(live: Live, before?: (world: World) => void) {
-  await begin(live.page, '#create', () => before?.(worldOf(live)));
+/** `before`: what is done to the world before setting off, and `brings`, what the room has then. */
+async function play(live: Live, before?: (world: World) => void, brings?: string) {
+  const { page } = live;
+  await begin(page, '#create', async () => {
+    before?.(worldOf(live));
+    if (!brings) return;
+    // Nobody else gets a village with the room already open, and it makes room for what can be chosen with it.
+    await page.waitForSelector(`${brings}:not([hidden])`);
+    await page.waitForFunction(() => document.querySelector('#go')!.getBoundingClientRect().bottom <= innerHeight);
+  });
   const world = worldOf(live);
   return { world, me: world.players.get(0)! };
 }
@@ -133,7 +141,8 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await expect.poll(word).toEqual(['Plantar', false]);
     await tap(page, '[data-zone=interact]');
     await expect.poll(() => world.plots[1].stage).not.toBe(Stage.Empty);
-    // As with its key, a touch that lasts goes on with what comes next, and on a busy machine this one may have watered.
+    // As with its key, a touch that lasts goes on with what comes next: until the world has seen it end, it would water.
+    await expect.poll(() => me.grip).toBe(Grip.Open);
     world.plots[1].stage = Stage.Dry;
     await expect.poll(word).toEqual(['Regar', false]);
   });
@@ -143,10 +152,14 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     live,
   }) => {
     const { page } = live,
-      { world, me } = await play(live, (lobby) => {
-        lobby.setVillage(INN);
-        lobby.setGuest(0, Guest.Muleteer);
-      });
+      { world, me } = await play(
+        live,
+        (lobby) => {
+          lobby.setVillage(INN);
+          lobby.setGuest(0, Guest.Muleteer);
+        },
+        '#guests',
+      );
     world.stock = [9, 9, 9, 9];
     world.food = 10;
     Object.assign(me.mover, { x: MOUTH.x - 50, y: MOUTH.y + 92 });
@@ -198,8 +211,10 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       expect(thrown()).toBe(0);
       if (back) await finger.move(x, y);
       await finger.end();
-      await expect.poll(() => world.tick).toBeGreaterThan(tick + 20);
-      expect(world.stock[world.seeds[bomb]]).toBe(left);
+      // What is not thrown is known only after waiting for it.
+      const then = world.tick;
+      if (back) await expect.poll(() => world.tick).toBeGreaterThan(then + 20);
+      await expect.poll(() => world.stock[world.seeds[bomb]]).toBe(left);
     }
   });
 

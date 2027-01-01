@@ -148,17 +148,21 @@ describe('dónde estará la bestia al caer la próxima noche', () => {
   });
 
   it('cuenta la prisa mientras dure y el paso de bien alimentada hasta que se le pase', () => {
-    for (const [food, haste, players] of [
+    for (const [food, haste, players, tearful = 0] of [
       [40, sec(4), 1],
       [84, 0, 1],
       [84, sec(4), 1],
       [74, sec(12), 1],
       [97, sec(4), 3],
       [100, sec(12), 4],
+      // Crying, it is well fed for longer: a moment, or until it is not any more.
+      [84, 0, 1, sec(8)],
+      [76, 0, 1, sec(24)],
+      [97, sec(4), 3, sec(12)],
     ]) {
       const w = playing();
       for (let id = 1; id < players; id++) w.addPlayer(id);
-      Object.assign(w, { enemies: [], food, haste, clock: DAY_TICKS - sec(18) });
+      Object.assign(w, { enemies: [], food, haste, tearful, clock: DAY_TICKS - sec(18) });
       const [from, there] = [w.distance, ahead(w)];
       while (!w.night) w.step();
       expect(w.food).toBeGreaterThan(0);

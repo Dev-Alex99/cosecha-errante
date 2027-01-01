@@ -74,7 +74,16 @@ Granero en 3, mirador y taller levantados; 200 partidas por casilla en la alta, 
 | Sin chile | 84 | 79 | 84 | 61 |
 | Sin calabaza | 68 | 84 | 88 | 76 |
 
-Ninguno gana más que el de siempre sin que lo explique el azar.
+Con #268 dentro y el taller en 2, la misma medida:
+
+| Trío | 1 | 2 | 3 | 4 |
+|---|---|---|---|---|
+| El de siempre | 73 | 69 | 67 | 82 |
+| Sin maíz | 70 | 57 | 68 | 81 |
+| Sin chile | 84 | 82 | 83 | 77 |
+| Sin calabaza | 59 | 84 | 88 | 79 |
+
+Los tres cumplen la regla de abajo, pero alguno sí gana al de siempre fuera del azar en una o dos casillas: sin calabaza, con dos y tres jugadores, y sin chile, con tres. Ahí el que flojea es el trío de siempre (#307).
 
 ## Qué se le pide a un trío, y quién lo cambió
 

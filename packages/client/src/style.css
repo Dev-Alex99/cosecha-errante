@@ -1287,4 +1287,10 @@ input[type='range'] {
     grid-template-columns: 1fr 1fr;
     margin-bottom: 0.8rem;
   }
+  /* With the seeds there is more than fits: what can be pressed is always in sight. */
+  #lobby:not(.grown) > .row {
+    position: sticky;
+    bottom: 0;
+    background: var(--panel);
+  }
 }

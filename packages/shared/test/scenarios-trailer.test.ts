@@ -21,6 +21,7 @@ it('ultimo-momento y demasiado-tarde: es la misma mata, a dos segundos de desper
   const [day, night] = [buildWorld(SCENARIOS['ultimo-momento']), buildWorld(SCENARIOS['demasiado-tarde'])];
   expect([day.night, night.night]).toEqual([false, true]);
   expect(night.plots).toEqual(day.plots);
+  expect([...day.enemies, ...night.enemies]).toEqual([]);
   const plant = day.plots[7];
   expect(plant.stage).toBe(Stage.Restless);
   expect(CROPS[plant.crop].restless - plant.t).toBe(sec(2));

@@ -40,7 +40,7 @@ import { clampToArena } from './movement.ts';
 import { USUAL_SEEDS, canAskFor, inOrder, isSeeds, type Seeds } from './seeds.ts';
 import { computeShell } from './shell.ts';
 import { layDown, spoilsOf, type Spoil } from './systems/pickups.ts';
-import { canOffer } from './systems/sap.ts';
+import { canHave, canOffer } from './systems/sap.ts';
 import { VALLEY } from './systems/stretches.ts';
 import { emptyPlot } from './systems/plots.ts';
 import type { Culprit, DayTale, Harm } from './tale.ts';
@@ -211,10 +211,13 @@ function spoil(raw: unknown): Spoil {
   return { crop: raw.crop, ...at };
 }
 
-/** Only with what the game could have offered them: nobody writes in a file what their village does not make. */
+/**
+ * Only with what the game could have offered them: nobody writes in a file what their village does not make. But whoever
+ * has more of the workshop than what is offered now keeps them: they chose them when it was.
+ */
 function mendTraveller(one: Traveller, seeds: Seeds, crafts: number): Traveller {
   const upgrades: UpgradeId[] = [];
-  for (const id of one.upgrades) if (canOffer(id, upgrades, seeds, crafts)) upgrades.push(id);
+  for (const id of one.upgrades) if (canHave(id, upgrades, seeds, crafts)) upgrades.push(id);
   return { ...one, upgrades, offer: one.offer.filter((id) => canOffer(id, upgrades, seeds, crafts)) };
 }
 

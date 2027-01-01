@@ -39,6 +39,7 @@ export function handsOf(run: RunState, me: number, { standing, council, crossroa
       id: { upgrade: id },
       icon: UPGRADE_CARDS[id].icon,
       name: UPGRADES[id].name,
+      only: UPGRADES[id].crafted === undefined ? undefined : '(taller: solo una)',
       text: UPGRADE_CARDS[id].text(before, computeStats([...stats, id])),
       loses: UPGRADE_CARDS[id].loses?.(before, computeStats([...stats, id])),
     })),

@@ -14,6 +14,7 @@ import {
   type RunState,
   type UpgradeId,
   RUINS,
+  SAP,
   USUAL_SEEDS,
   storeOf,
 } from '@ce/shared';
@@ -93,6 +94,11 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [WildSeed, 'Si despierta, 50% más de vida'],
     [Seasoning, 'Y la alimentan un 15% menos'],
   ]);
+  // And that nobody gets a second one: no more are offered to whoever has one.
+  expect(SAP.crafted).toBe(1);
+  expect(cards.flatMap(({ id, only }) => (only && 'upgrade' in id ? [[id.upgrade, only]] : []))).toEqual(
+    OFFERED.filter((id) => UPGRADES[id].crafted !== undefined).map((id) => [id, '(taller: solo una)']),
+  );
   for (const id of OFFERED) expect(Object.keys(UPGRADE_CARDS)).toContain(String(id));
   expect(new Set(OFFERED.map((id) => UPGRADES[id].name)).size).toBe(OFFERED.length);
 });

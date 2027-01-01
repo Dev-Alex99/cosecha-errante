@@ -42,6 +42,8 @@ export interface Card<Id> {
   icon: ClipName;
   name: string;
   text: string;
+  /** Next to its name, of those that nobody can have more of: that this one would be the last. */
+  only?: string;
   /** What it takes away: then what it gives has its sign too, so that nobody needs the colours. */
   loses?: string;
   /** The part of the text that is left out where there is no room for all of it. */
@@ -179,6 +181,11 @@ export class Cards<Id> {
       const [, icon, name, text] = button.children;
       this.parts.icons.paint(icon as HTMLCanvasElement, card.icon);
       name.textContent = card.name;
+      if (card.only) {
+        const only = document.createElement('i');
+        only.textContent = card.only;
+        name.append(' ', only);
+      }
       text.textContent = card.text;
       if (card.aside) {
         const extra = document.createElement('span');

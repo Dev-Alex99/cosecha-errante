@@ -153,6 +153,7 @@ const FILES = [
   ...[...PACKS, ...BIOME_PACKS].flatMap((name) => [`${name}.webp`, `${name}.json`]),
   'outlines.json',
   'outlines-onion.json',
+  'outlines-turnip.json',
 ];
 const jsonOf = <T>(files: ReadonlyMap<string, Uint8Array>, name: string): T =>
   JSON.parse(Buffer.from(files.get(name)!).toString()) as T;
@@ -236,6 +237,7 @@ describe('the atlas', () => {
       ['awakened', ['awakeneder.go']],
       ['night', ['nighter.go']],
       ['onion', []],
+      ['turnip', []],
       ['pass', ['passer.go']],
       ['boss', ['bosser.go']],
       ['turns', []],

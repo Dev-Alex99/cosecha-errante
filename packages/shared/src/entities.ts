@@ -158,6 +158,8 @@ export interface Enemy<State extends string = string> {
   crying: number;
   /** Of a boss, the ticks that it has cried lately: the tears last less and less. */
   wept: number;
+  /** Of a boss, the ticks until it falls for another turnip: while there are more than `DECOY.wary`, it still goes after one. */
+  wary: number;
   hurt: number;
   lastHitBy: number;
 }

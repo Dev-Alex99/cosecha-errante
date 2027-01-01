@@ -46,7 +46,8 @@ describe('con las mejoras de la granja', () => {
     const far = standing(prepare, 1);
     far.world.players.get(mine ? 0 : 1)!.upgrades = [upgrade];
     far.game.updateRun(runState(far.world, 0));
-    far.world.stock.fill(1);
+    // Of what it carries: one more crop in the game takes no room from the others.
+    for (const crop of far.world.seeds) far.world.stock[crop] = 1;
     far.pass(ROUND);
     far.drawn.length = 0;
     return far;

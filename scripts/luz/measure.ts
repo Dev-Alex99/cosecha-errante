@@ -67,12 +67,40 @@ export class Seen {
  * because the outline is as dark as the night.
  */
 function standsOut(seen: Seen, cx: number, cy: number, radius: number): number {
-  const disc: Lab[] = [],
-    around: Lab[] = [];
-  eachAround(seen.picture, cx, cy, 0, radius, (x, y) => disc.push(seen.at(x, y)));
+  const around: Lab[] = [];
   eachAround(seen.picture, cx, cy, radius + 7, radius + 13, (x, y) => around.push(seen.at(x, y)));
+  return distance(lighterHalf(seen, { x: cx, y: cy, radius }), middle(around));
+}
+type Place = Record<'x' | 'y' | 'radius', number>;
+function lighterHalf(seen: Seen, { x: cx, y: cy, radius }: Place): Lab {
+  const disc: Lab[] = [];
+  eachAround(seen.picture, cx, cy, 0, radius, (x, y) => disc.push(seen.at(x, y)));
   const half = median(disc.map((c) => c[0]));
-  return distance(mean(disc.filter((c) => c[0] >= half)), middle(around));
+  return mean(disc.filter((c) => c[0] >= half));
+}
+
+/** What is drawn is about 100 ms behind the server: looks for the body around the place that the server gives. */
+function found(normal: Seen, { x: cx, y, radius, lift }: Body): Place {
+  const cy = y + 4 - radius - lift;
+  let best = { x: cx, y: cy, value: -1 };
+  for (let dx = -8; dx <= 8; dx += 2)
+    for (let dy = -8; dy <= 8; dy += 2) {
+      const value = standsOut(normal, cx + dx, cy + dy, radius);
+      if (value > best.value) best = { x: cx + dx, y: cy + dy, value };
+    }
+  return { x: best.x, y: best.y, radius };
+}
+
+/** How much the colour of a body differs from that of the most similar of the others, all of them in the picture. */
+export function apart(picture: Picture, body: Body, others: readonly Body[]): Record<Sight, number> {
+  const normal = new Seen(picture, 'normal');
+  const [own, ...rest] = [body, ...others].map((one) => found(normal, one));
+  const under = (sight: Sight): number => {
+    const seen = new Seen(picture, sight),
+      color = lighterHalf(seen, own);
+    return Math.min(...rest.map((one) => distance(color, lighterHalf(seen, one))));
+  };
+  return Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, under(sight)])) as Record<Sight, number>;
 }
 
 /** Under this it is hard to see. */
@@ -101,14 +129,7 @@ export function legibility(picture: Picture, bodies: readonly Body[]): Record<Si
       sy = cy - picture.y;
     if (sx < 25 || sx > picture.width - 25 || sy < 28 || sy > 310) return [];
     if (underHud(b.x - picture.x, b.y - picture.y)) return [];
-    // What is drawn is about 100 ms behind the server: look for the body around the place the server gives.
-    let best = { x: cx, y: cy, value: -1 };
-    for (let dx = -8; dx <= 8; dx += 2)
-      for (let dy = -8; dy <= 8; dy += 2) {
-        const value = standsOut(normal, cx + dx, cy + dy, b.radius);
-        if (value > best.value) best = { x: cx + dx, y: cy + dy, value };
-      }
-    return [{ ...best, radius: b.radius }];
+    return [found(normal, b)];
   });
   const under = (sight: Sight): Legibility => {
     const seen = new Seen(picture, sight);

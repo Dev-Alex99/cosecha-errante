@@ -74,6 +74,9 @@ export const GAMES: readonly GameSetup[] = [
   // With onions: whoever uses them, those that wake up and the upgrade that only they have.
   { style: 'crowd', players: 4, seed: 2, restarted: false, seeds: [Crop.Corn, Crop.Onion, Crop.Pumpkin] },
   { style: 'team', players: 3, seed: 1, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Onion] },
+  // The same with turnips.
+  { style: 'crowd', players: 4, seed: 4, restarted: false, seeds: [Crop.Corn, Crop.Turnip, Crop.Pumpkin] },
+  { style: 'team', players: 3, seed: 1, restarted: false, seeds: [Crop.Corn, Crop.Chili, Crop.Turnip] },
 ];
 
 const BEFORE: Village = {
@@ -241,7 +244,7 @@ export function recordGame(
     host.world.village = BEFORE;
     host.command(0, { t: 'restart' });
   }
-  // Nobody can ask for the onion yet.
+  // Not everybody can ask for those, and nobody for the turnip yet.
   if (seeds) host.world.setSeeds(seeds);
   const w = host.world,
     first = w.tick;

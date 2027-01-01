@@ -102,6 +102,8 @@ export function encodeSnapshot(w: World): Uint8Array {
   out.put(Math.ceil(w.beastHp), 10);
   // How long it goes on crying is seen, and nobody counts it: a step every 0.4 s.
   out.put(Math.ceil((w.tearful / BEAST.tearfulMax) * 63), 6);
+  // The same, in half a second.
+  out.put(Math.ceil((w.bristling / BEAST.bristlingMax) * 31), 5);
   u8(Math.round(w.food));
   u8(Math.round(w.walkSpeed() * 100));
   u8(Math.ceil((w.haste / BEAST.hasteMax) * 255));

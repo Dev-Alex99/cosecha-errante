@@ -4,6 +4,7 @@ import { distance, nearest, type Point } from './ground.ts';
 import { secondsOfFood, sum } from './larder.ts';
 import { isLaid } from './queen.ts';
 import type { Policy } from './strategies.ts';
+import { isCalled } from './turnips.ts';
 
 // Which nest a bot would open now, if any, with what and with whom.
 
@@ -28,8 +29,9 @@ export function shutNest(w: World, { nests, gives }: Policy): Opening | null {
   const shut = w.enemies.filter(canBeBroken);
   const fighting = w.enemies.length > shut.length;
   if (nests === 'never' || w.night || shut.length === 0 || fighting) return null;
-  const crop = crackWith(w, gives !== 'chili');
-  if (crop === null) return null;
+  // What comes out goes straight to the turnip that opened it.
+  const crop = w.stock[Crop.Turnip] > 0 ? Crop.Turnip : crackWith(w, gives !== 'chili');
+  if (crop === null || shut.some((nest) => isCalled(w, nest))) return null;
   const team = [...w.players.values()].filter((q) => !q.absent);
   const ready = team.every((q) => !q.downed) && sum(w.stock) >= ARMED && secondsOfFood(w) >= CALM;
   if (nests === 'spare' && !ready) return null;

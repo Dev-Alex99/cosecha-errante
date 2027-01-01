@@ -5,11 +5,17 @@ import type { Mind } from '../defs.ts';
 import { EAT } from '../enemies/locust.ts';
 import type { Parasite } from '../ids.ts';
 import type { StateOf } from '../index.ts';
+import { attackLure, lureOf } from './lure.ts';
 import { attackHeart, enter, moveTo, recover } from './moves.ts';
 
 export const locustMind: Mind<StateOf<typeof Parasite.Locust>> = {
   /** It eats the nearest crop, and goes for the heart when there are none left. */
   think(w, e) {
+    const lure = lureOf(w, e);
+    if (lure) {
+      if (e.state === 'eat') enter(e, 'walk');
+      return attackLure(w, e, lure);
+    }
     let best = -1,
       bestD = Infinity;
     for (let i = 0; i < w.plots.length; i++) {

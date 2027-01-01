@@ -19,6 +19,8 @@ export const PACKS = [
   'night',
   // The onion, whole: its plant, its weapon and what wakes up. Only whoever carries it asks for it.
   'onion',
+  // The same of the turnip.
+  'turnip',
   // Where the journey ends, minutes later.
   'pass',
   // Whoever comes the last night.

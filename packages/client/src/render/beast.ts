@@ -29,6 +29,7 @@ import { arrived, moodOf, Swallowed, type FrameData } from './moment.ts';
 import type { Pass } from './pass.ts';
 import type { Village } from './village.ts';
 import type { Frame, Scenery } from './scenery.ts';
+import type { Thorns } from './thorns.ts';
 import { Way } from './way.ts';
 
 /** The middle of the stride of each one, and its side. Further out, the foot would come off the shell. */
@@ -111,6 +112,8 @@ export class Beast {
   private glad = 0;
   /** What runs down its cheek after an onion. */
   private tears: Figure | null = null;
+  /** What covers its heart after a turnip. Null until its part of the code arrives. */
+  thorns: Thorns | null = null;
   private readonly stance = createStance();
   private readonly scene: Scene;
   private readonly scenery: Scenery;
@@ -236,6 +239,7 @@ export class Beast {
     const beat = now && now.beastHp < BEAST.hp * WEAK ? 'weak' : runs ? 'race' : 'beat';
     pose(assets, this.heart, heart.clips[beat], 0, HEART, this.stance);
     this.heart.depth = 4;
+    this.thorns?.draw(now?.bristling ?? 0, this.stance);
     lights.add(0, 0, heart.light, heartbeat(time, runs ? RACE : BEAT));
     if (this.mood !== 'die' && this.mood !== 'doze') lights.add(EYE.x, EYE.y, BEAST_EYE);
     this.lightFire(runs);

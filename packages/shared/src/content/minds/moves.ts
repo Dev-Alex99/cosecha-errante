@@ -15,6 +15,7 @@ import {
 import { Ev, NO_OWNER, type Enemy, type Plot } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import { TEARS, bossPace } from '../crops/onion.ts';
+import { BRISTLES } from '../crops/turnip.ts';
 import type { ShotBirth } from '../defs.ts';
 import { COMMON, LOOSE, type Common, type Loose } from '../enemies/states.ts';
 import { hypot, isWithin } from '../../hypot.ts';
@@ -86,10 +87,12 @@ export function attackHeart<State extends string>(w: World, e: Enemy<State | Com
 const shared = (w: World, damage: number): number =>
   damage * forTeam(BEAST.bittenByTeam[w.difficulty], w.activePlayers());
 
-export function biteHeart(w: World, { kind }: Pick<Enemy, 'kind'>, damage: number): void {
+export function biteHeart(w: World, e: Enemy, damage: number): void {
   const taken = damage * (1 - w.shell().bark);
-  w.hurtBeast(taken, kind);
+  w.hurtBeast(taken, e.kind);
   w.emit(Ev.HeartHurt, 0, 0, Math.round(taken));
+  if (w.bristling > 0 && w.defOf(e).family !== 'boss')
+    w.hurtEnemy(e, BRISTLES.damage, e.x, e.y, BRISTLES.knock, NO_OWNER);
 }
 
 /** Whom somebody goes for: a player, or for an awakened plant also a boss. */

@@ -15,6 +15,7 @@ import { Biome, CROPS, Crop, ENEMIES, EnemyKind, Upgrade } from './content/index
 import { Deed, Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
 import { OF_ONION } from './scenarios-onion.ts';
+import { OF_TURNIP } from './scenarios-turnip.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import {
   COMERS,
@@ -349,6 +350,7 @@ export const SCENARIOS = {
 
   ...OF_SHELL,
   ...OF_ONION,
+  ...OF_TURNIP,
 
   /** A full team shoulder to shoulder at night, next to the heart and with no enemies: all their lights in one place. */
   juntos: {

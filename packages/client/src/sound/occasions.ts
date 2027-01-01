@@ -25,6 +25,8 @@ const hasQueen = ({ leg }: Snapshot, boss: BossKind | null, last: boolean): bool
 const COMES: Readonly<Record<Occasion, (s: Snapshot, boss: BossKind | null, last: boolean) => boolean>> = {
   menu: () => true,
   game: () => true,
+  // Only whoever carries it has anything here.
+  turnip: () => true,
   end: ({ beastHp, food, leg }) =>
     beastHp < BEAST.hp * NEAR_THE_END.life || food < NEAR_THE_END.food || leg !== Leg.Road,
   // Each boss comes when the last night of its biome falls.

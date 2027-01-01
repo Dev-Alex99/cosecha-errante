@@ -12,6 +12,7 @@ import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
 import { OF_THE_VILLAGE } from '../src/sound/village.ts';
 import { FALLS } from '../src/entities/raising.ts';
 import { OF_ONION } from '../src/sound/onion.ts';
+import { OF_TURNIP } from '../src/sound/turnip.ts';
 import { OF_WAKING } from '../src/sound/waking.ts';
 import { MADE_OF_WOOD } from '../src/sound/wood.ts';
 import { DASH, DT, ENEMIES, EnemyKind, TICK_RATE } from '@ce/shared';
@@ -19,8 +20,8 @@ import { Voices } from '../src/sound/voices.ts';
 import { RECIPES, SYNTH, plan } from '../src/sound/synth.ts';
 import './all-cards.ts';
 
-/** With those of the onion, which only whoever carries it asks for. */
-const HERE: Recipes = { ...RECIPES, ...OF_ONION };
+/** With those of the crops that only whoever carries them asks for. */
+const HERE: Recipes = { ...RECIPES, ...OF_ONION, ...OF_TURNIP };
 const ALL = Object.keys(HERE) as SoundName[];
 
 it('cada toma tiene su sitio en el archivo, y ninguna se oye al final de otra', () => {
@@ -48,7 +49,8 @@ it('solo ocupan sitio los que se piden', () => {
 
 it('siguen todos los que el juego ya tenía', () => {
   const before = ALL.filter(
-    (name) => ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION, OF_CRAFTS].some((made) => name in made),
+    (name) =>
+      ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION, OF_TURNIP, OF_CRAFTS].some((made) => name in made),
   );
   const had = `shoot burst flame boom hit kill plant water harvest pickup feed awakenCorn awakenChili awakenPumpkin hurt
     down revive heart slam eaten dash night dawn hitPlant burn bounce nestBreak`;

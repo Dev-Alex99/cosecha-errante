@@ -101,6 +101,8 @@ export interface Snapshot {
   /** Ticks that it will still hurry for, more or less. 0 only if it does not. */
   haste: number;
   tearful: number;
+  /** Ticks that its heart will still be on edge for, more or less. */
+  bristling: number;
   progress: number;
   stock: number[];
   players: PlayerView[];
@@ -158,6 +160,7 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
     day: u8(),
     beastHp: take(10),
     tearful: (take(6) / 63) * BEAST.tearfulMax,
+    bristling: (take(5) / 31) * BEAST.bristlingMax,
     food: u8(),
     walk: u8() / 100,
     haste: (u8() / 255) * BEAST.hasteMax,

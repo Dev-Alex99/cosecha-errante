@@ -16,6 +16,8 @@ export interface BeastEffect {
    * gains. For `lasts` ticks, added to those left, it is less hungry.
    */
   weeps?: { waters: number; grows: number; lasts: number };
+  /** Ticks that its heart is on edge for, added to those left: to bite it hurts whoever does. See `BRISTLES`. */
+  bristles?: number;
 }
 
 /** Everything a piece of content must have. A missing part does not compile. Times are in ticks. */
@@ -26,6 +28,8 @@ export interface CropDef {
   grow: number;
   ripe: number;
   restless: number;
+  /** The least it stays ripe for, where the biome is in a hurry. */
+  ripeAtLeast?: number;
   /** Units a ripe plant gives, and what one unit feeds the beast. */
   yield: number;
   food: number;

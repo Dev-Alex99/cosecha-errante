@@ -41,7 +41,7 @@ const FIRST = 'play';
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
 /** Those of a journey with the usual crops: some are only for whoever has another one, or the workshop. */
-const USUAL = PARTS.filter((name) => !['onion', 'seeds', 'crafts'].includes(name)),
+const USUAL = PARTS.filter((name) => !['onion', 'turnip', 'seeds', 'crafts'].includes(name)),
   /** Through the forest and the volcano: nobody asks there for whoever waits in the ice. */
   WARM = USUAL.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
@@ -190,7 +190,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     walks(world, CLOSE, Biome.Ice);
     await expect.poll(here).toEqual(USUAL);
     raiseWorkshop(world);
-    await expect.poll(here).toEqual(PARTS.filter((name) => name !== 'onion' && name !== 'seeds'));
+    await expect.poll(here).toEqual(PARTS.filter((name) => !['onion', 'turnip', 'seeds'].includes(name)));
     expect(twice(asked)).toEqual([]);
     expect(errors).toEqual([]);
   });

@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, sec } from '@ce/shared';
 import { mealText } from '../src/meal.ts';
 
-const [corn, chili, pumpkin, onion] = CROPS;
+const [corn, chili, pumpkin, onion, turnip] = CROPS;
 const BASE = computeStats([]);
-const HURT = { beastHp: 100, haste: 0, tearful: 0, content: true, leg: Leg.Road as Leg };
+const HURT = { beastHp: 100, haste: 0, tearful: 0, bristling: 0, content: true, leg: Leg.Road as Leg };
 
 it('junto a la boca dice qué hará cada cultivo', () => {
   expect(mealText(Crop.Corn, 40, HURT, BASE)).toBe(`Dar maíz: +${corn.food} de comida`);
@@ -13,6 +13,10 @@ it('junto a la boca dice qué hará cada cultivo', () => {
   const calm = onion.effect!.weeps!.lasts / sec(1);
   expect(mealText(Crop.Onion, 40, HURT, BASE)).toBe(
     `Dar cebolla: +${onion.food} de comida, riega, ${calm}\u00a0s con la mitad de hambre`,
+  );
+  const sharp = turnip.effect!.bristles! / sec(1);
+  expect(mealText(Crop.Turnip, 40, HURT, BASE)).toBe(
+    `Dar nabo: +${turnip.food} de comida, ${sharp} s más con espinas en el corazón`,
   );
   const { heal } = pumpkin.effect!;
   expect(mealText(Crop.Pumpkin, 40, HURT, BASE)).toBe(`Dar calabaza: +${pumpkin.food} de comida, +${heal} de vida`);
@@ -27,6 +31,8 @@ it('no promete lo que no va a pasar', () => {
     '2\u00a0s con la mitad de hambre',
   );
   expect(mealText(Crop.Onion, 40, { ...HURT, tearful: BEAST.tearfulMax }, BASE)).toContain('ya no puede llorar más');
+  expect(mealText(Crop.Turnip, 40, { ...HURT, bristling: BEAST.bristlingMax - sec(3) }, BASE)).toContain(', 3 s más');
+  expect(mealText(Crop.Turnip, 40, { ...HURT, bristling: BEAST.bristlingMax }, BASE)).toContain('ya no puede tener');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp - 1 }, BASE)).toContain('+1 de vida');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp }, BASE)).toContain('no está herida');
 });

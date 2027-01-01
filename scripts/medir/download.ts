@@ -24,6 +24,7 @@ const AT_FIRST: readonly Occasion[] = ['menu', 'game', 'day'],
 const NAMES: Readonly<Record<Occasion, string>> = {
   menu: 'menú',
   game: 'partida',
+  turnip: 'nabo',
   end: 'final',
   boss: 'Reina',
   fury: 'Reina sin vestido',

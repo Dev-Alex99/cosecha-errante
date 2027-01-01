@@ -42,6 +42,7 @@ import {
 import { isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, soaked, inReach } from './onions.ts';
+import { luresFor } from './turnips.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, outOfWay } from './queen.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
@@ -68,7 +69,7 @@ const HANDS = 8;
 /** Plants waiting for one player over which some of them would wake up. */
 const PILE = 3;
 /** Damage each crop must do to be worth it. */
-const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70, [Crop.Onion]: 60 };
+const WORTH = { [Crop.Corn]: 24, [Crop.Chili]: 38, [Crop.Pumpkin]: 70, [Crop.Onion]: 60, [Crop.Turnip]: 42 };
 /** The two of the Rescoldo whose blow has a safe place inside. */
 const isRing = (state: string): boolean => state === 'second' || state === 'third';
 /** Farthest it shoots corn. */
@@ -200,7 +201,20 @@ export class Strategist {
 
     // Over the embers that somebody already has, a flame only starts again.
     const fire = (e: Enemy): number => (CHILI_CONE.burnPerSec * (burnTicks - (e.embers ? e.burn : 0))) / sec(1);
-    const options = [
+    const lures = luresFor(
+      w,
+      me,
+      foes.map(({ e }) => e),
+    );
+    const bait = this.policy.lures && lures.find(({ worth }) => worth >= 60);
+    if (bait) {
+      input.crop = Crop.Turnip;
+      input.buttons |= Btn.Use;
+      this.aim(me, bait.at, input);
+      return;
+    }
+    const options: { crop: CropKind; at: Point; damage: number }[] = [
+      ...lures.map(({ at, worth }) => ({ crop: Crop.Turnip, at, damage: worth })),
       ...foes
         .filter(({ d }) => d <= BOMB.range)
         .map(({ e }) => ({
@@ -250,7 +264,7 @@ export class Strategist {
       this.aim(me, boss.e, input);
       return;
     }
-    let best = null;
+    let best: (typeof options)[number] | null = null;
     for (const option of options) {
       const { crop, damage } = option;
       if (w.stock[crop] === 0 || damage <= WORTH[crop] * price) continue;

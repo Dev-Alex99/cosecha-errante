@@ -5,6 +5,7 @@ import {
   Building,
   CROPS,
   Crop,
+  DECOY,
   DT,
   ENEMIES,
   EnemyKind,
@@ -35,6 +36,7 @@ import { watchEmber, type EmberFight } from './ember-usage.ts';
 import { watchHunger, type HungerFight } from './hunger-usage.ts';
 import { watchReturn, type Return } from './return-usage.ts';
 import { watchOnion, type OnionUsage } from './onion-usage.ts';
+import { watchTurnip, type TurnipUsage } from './turnip-usage.ts';
 import { huntOf, watchQueens, type Hunt } from './queen-usage.ts';
 
 /** What a team used in a game, and what it cost. Life, food and units, never actions, so that every number shows. */
@@ -108,6 +110,7 @@ export interface Usage {
   ember: EmberFight | null;
   hunger: HungerFight | null;
   onion: OnionUsage;
+  turnip: TurnipUsage;
 }
 
 export interface Finale {
@@ -153,7 +156,8 @@ const CROP_OF: Readonly<Record<number, number>> = {
  * depend on how the simulation is built inside.
  */
 export function measure(w: World): Usage {
-  const onion = watchOnion(w);
+  const onion = watchOnion(w),
+    turnip = watchTurnip(w);
   const usage: Usage = {
     damage: { sling: 0, crops: CROPS.map(() => 0), plants: 0 },
     harvested: { ripe: 0, restless: 0, ground: 0 },
@@ -193,6 +197,7 @@ export function measure(w: World): Usage {
     ember: null,
     hunger: null,
     onion: onion.usage,
+    turnip: turnip.usage,
   };
   /** Ticks of all the players, by day and by night, and the last one at which each did something. */
   const day = { all: 0, idle: 0, together: 0 };
@@ -341,6 +346,13 @@ export function measure(w: World): Usage {
   );
   /** Where those that hurt somebody in the tick did it. */
   const landed: Flying[] = [];
+  const isBiting = (x: number, y: number, reach: number): boolean => {
+    for (let i = 0; i < shots.length; i++) {
+      const s = shots.at(i);
+      if (s.kind === Shot.Decoy && hypot(s.x - x, s.y - y) < reach) return true;
+    }
+    return false;
+  };
   const sharesOf = ({ x, y, kind, burn, crying }: Seen): Share[] => {
     const hits = landed.filter((s) => {
       // A little more than the reach of a stone.
@@ -351,6 +363,9 @@ export function measure(w: World): Usage {
     // Several often land in the same tick: each one gets a part according to its strength.
     if (hits.some((s) => s.damage > 0))
       return hits.map((s) => ({ weapon: CROP_OF[s.kind] ?? 'sling', part: s.damage }));
+    // Whoever bites a decoy is as close to it as they can get.
+    if (burn === 0 && isBiting(x, y, ENEMIES[kind].radius + DECOY.radius + 5))
+      return [{ weapon: Crop.Turnip, part: 1 }];
     return [{ weapon: burn > 0 ? Crop.Chili : crying > 0 ? Crop.Onion : 'plants', part: 1 }];
   };
 
@@ -388,6 +403,7 @@ export function measure(w: World): Usage {
     hunting(seen);
     for (const watch of fights) watch();
     onion.look();
+    turnip.look(seen);
     let bitten = false;
     let downs = 0;
     for (let i = seen; i < w.events.length; i++) {

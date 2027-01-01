@@ -162,6 +162,12 @@ export const isIced = ({ plots }: Pick<Farm, 'plots'>, { plot }: Pick<Chore, 'pl
 
 const NOTHING = { patience: 1, compost: false };
 
+/** `biome`: times what a plant stays ripe there. One that is not ripe for long anywhere has a least. */
+function ripePace(biome: number, crop?: CropKind): number {
+  const { ripe, ripeAtLeast = 0 } = CROPS[crop ?? 0];
+  return ripeAtLeast > 0 ? Math.min(1 / biome, ripe / ripeAtLeast) : 1 / biome;
+}
+
 /**
  * How much a plant in that stage moves on in each tick: 1 is what the file of its crop says. The only place that knows
  * what makes them go faster or slower. What is added up is their own time and not that of the clock, so whatever changes
@@ -170,13 +176,13 @@ const NOTHING = { patience: 1, compost: false };
 export function paceOf(
   w: Pick<World, 'biome' | 'content' | 'leg'>,
   stage: number,
-  { patience, compost }: Pick<Plot, 'patience' | 'compost'> = NOTHING,
+  { patience, compost, crop }: Pick<Plot, 'patience' | 'compost'> & Partial<Pick<Plot, 'crop'>> = NOTHING,
 ): number {
   // The Queen that comes back brings the forest with her: whichever the last biome is, the end of the journey is the same.
   const { grow, ripe } = BIOMES[w.leg === Leg.Return ? Biome.Forest : w.biome];
   if (stage === Stage.Growing) return ((w.content ? BEAST.contentGrowth : 1) * (compost ? COMPOST_GROWTH : 1)) / grow;
   // A content beast does not count here: what is already ripe must not go to waste earlier because of it.
-  if (stage === Stage.Ripe) return 1 / ripe;
+  if (stage === Stage.Ripe) return ripePace(ripe, crop);
   // The warning that it is about to wake up lasts the same everywhere, and only patience makes it longer: it lasts as
   // long in each biome.
   return stage === Stage.Restless ? 1 / patience : 1;

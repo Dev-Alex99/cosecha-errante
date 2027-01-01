@@ -21,6 +21,7 @@ import { BEAT_SOUNDS, JUST_IN_TIME, SAVED, wakerOf } from '../src/entities/wakin
 import { StateSounds } from '../src/sound/states.ts';
 import { ROUND, press, standing, type Far } from './far-away.ts';
 import { OF_ONION } from '../src/sound/onion.ts';
+import { OF_TURNIP } from '../src/sound/turnip.ts';
 import { RECIPES } from '../src/sound/synth.ts';
 
 const said = vi.hoisted((): { cue: string; from: Record<string, unknown> }[] => []);
@@ -88,7 +89,7 @@ describe('una planta inquieta', () => {
     const calls = Object.values(CROP_CARDS).map(({ sounds }) => sounds.restless);
     expect(new Set(calls).size).toBe(CROPS.length);
     const asked = [...calls, ...Object.values(BEAT_SOUNDS), SAVED.sound, JUST_IN_TIME.sound];
-    expect(asked.filter((cue) => !(String(cue) in { ...RECIPES, ...OF_ONION }))).toEqual(['silent']);
+    expect(asked.filter((cue) => !(String(cue) in { ...RECIPES, ...OF_ONION, ...OF_TURNIP }))).toEqual(['silent']);
   });
 
   it('si otra pasa a ser la primera, no late a destiempo: su llamada acaba de sonar', () => {

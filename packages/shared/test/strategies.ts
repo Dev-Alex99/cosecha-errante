@@ -44,12 +44,15 @@ export interface Policy {
    * and otherwise whatever abounds of the rest. Or all the chilli, which is then not a weapon, as soon as there is any;
    * nothing but corn; or `mild`, never chilli. `onion`: an onion as soon as anything is dry, and otherwise as `adapt`.
    * `dusk`: the same, but all of them right before nightfall. `sobs`: one after another all night, so that it is never hungry.
+   * `thorns`: a turnip as soon as it loses its thorns, all night.
    */
-  gives: 'adapt' | 'chili' | 'corn' | 'mild' | 'onion' | 'dusk' | 'sobs';
+  gives: 'adapt' | 'chili' | 'corn' | 'mild' | 'onion' | 'dusk' | 'sobs' | 'thorns';
   /** Waters by hand. If not, only the beast does, when it cries. */
   waters: boolean;
   /** Throws an onion at the boss as soon as it stops crying, whatever it is worth. */
   drowns: boolean;
+  /** Throws a turnip at the boss whenever it may find it, whatever it is worth. */
+  lures: boolean;
   /** Steps back from enemies and dodges the blows it sees coming, not always in time. If not, it goes for them. */
   careful: boolean;
   /** When it breaks nests by day: with nothing else to do and enough food and weapons, as soon as it can, or never. */
@@ -110,6 +113,7 @@ export const ADAPTIVE: Policy = {
   gives: 'adapt',
   waters: true,
   drowns: false,
+  lures: false,
   careful: true,
   nests: 'spare',
   upgrades: 'adapt',
@@ -123,6 +127,12 @@ export const ADAPTIVE: Policy = {
 
 const NO_CORN: Seeds = [Crop.Onion, Crop.Chili, Crop.Pumpkin];
 const NO_CHILI: Seeds = [Crop.Corn, Crop.Onion, Crop.Pumpkin];
+/** Turnips in the place of each one of the usual ones. */
+const TURNIPS = {
+  corn: [Crop.Turnip, Crop.Chili, Crop.Pumpkin],
+  chili: [Crop.Corn, Crop.Turnip, Crop.Pumpkin],
+  pumpkin: [Crop.Corn, Crop.Chili, Crop.Turnip],
+} as const satisfies Record<string, Seeds>;
 const NO_PUMPKIN: Seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
 
 /**
@@ -219,6 +229,23 @@ export const STRATEGIES = {
     gives: 'sobs',
   },
   ahogaJefes: { seeds: NO_PUMPKIN, drowns: true },
+  // The same with the turnip.
+  nabosSinMaiz: { seeds: TURNIPS.corn },
+  nabosSinChile: { seeds: TURNIPS.chili },
+  nabosSinCalabaza: { seeds: TURNIPS.pumpkin },
+  nabosConCebolla: { seeds: [Crop.Corn, Crop.Onion, Crop.Turnip] },
+  nabosConCebollaYChile: { seeds: [Crop.Chili, Crop.Onion, Crop.Turnip] },
+  nabosConCebollaYCalabaza: { seeds: [Crop.Pumpkin, Crop.Onion, Crop.Turnip] },
+  mitadNaboMaiz: { seeds: TURNIPS.pumpkin, plants: [Crop.Corn, Crop.Turnip] },
+  mitadNaboCalabaza: { seeds: TURNIPS.chili, plants: [Crop.Pumpkin, Crop.Turnip] },
+  // All of them for one thing: thrown at whoever comes, kept for the boss or given to the beast.
+  siempreSenuelo: {
+    seeds: TURNIPS.pumpkin,
+    plants: [Crop.Turnip, Crop.Corn, Crop.Turnip, Crop.Chili],
+    shoot: 'always',
+  },
+  senueloAlJefe: { seeds: TURNIPS.pumpkin, lures: true },
+  daNabo: { seeds: TURNIPS.pumpkin, plants: [Crop.Turnip, Crop.Corn, Crop.Turnip, Crop.Chili], gives: 'thorns' },
   medio: { uncoordinated: 'shares' },
   aLoMismo: { uncoordinated: 'same' },
 } as const satisfies Record<string, Strategy>;

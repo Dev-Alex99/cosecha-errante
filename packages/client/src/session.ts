@@ -356,8 +356,9 @@ export function openSession(menu: Menu) {
     ofParts.push(theirs);
     sound?.library.add(...theirs);
   };
-  const addLate = (when: Parameters<Library['add']>[0], part: Code['onion' | 'ember' | 'hunger']): void => {
-    if ('outlines' in part) view.addOnion(part);
+  const addLate = (when: Parameters<Library['add']>[0], part: Code['onion' | 'turnip' | 'ember' | 'hunger']): void => {
+    if ('Weeping' in part) view.addOnion(part);
+    if ('Thorns' in part) view.addTurnip(part);
     addCards(part.cards);
     addSounds(when, part.made);
   };
@@ -365,6 +366,7 @@ export function openSession(menu: Menu) {
   const parts = codeLater({
     outlines: ({ plainClips }) => view.assets.paintPlain(plainClips),
     onion: (part) => addLate('game', part),
+    turnip: (part) => addLate('turnip', part),
     sound({ startSound, StateSounds, showVolumes }) {
       sound = startSound();
       sound.library.later.onGone = menu.onGone;

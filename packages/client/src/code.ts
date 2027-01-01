@@ -24,6 +24,7 @@ const CODE = {
   waking: () => import('./parts/waking.ts'),
   pass: () => import('./parts/pass.ts'),
   onion: () => import('./parts/onion.ts'),
+  turnip: () => import('./parts/turnip.ts'),
   boss: () => import('./parts/boss.ts'),
   queen: () => import('./parts/queen.ts'),
   fury: () => import('./parts/fury.ts'),

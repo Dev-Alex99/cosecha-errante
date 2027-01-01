@@ -11,8 +11,14 @@ const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'fo
   food: BEAST.foodStart,
   leg: Leg.Road,
 };
+/** That of the turnip is always there, and holds nothing for whoever does not carry it. */
+const needed = (...asked: Parameters<typeof occasionsOf>): string[] => {
+  const all = occasionsOf(...asked);
+  expect(all[2]).toBe('turnip');
+  return all.toSpliced(2, 1);
+};
 const at = (change: Partial<Snapshot>, here: BiomeId = Biome.Forest): string[] =>
-  occasionsOf({ ...CALM, ...change } as Snapshot, BIOMES[here].boss);
+  needed({ ...CALM, ...change } as Snapshot, BIOMES[here].boss);
 
 describe('qué sonidos hacen falta en cada momento', () => {
   it('en la sala y al empezar, los de la partida y los del día', () => {
@@ -41,7 +47,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
   });
 
   it('los de la Reina también en el último paso, sea cual sea, porque allí vuelve', () => {
-    const last = occasionsOf({ ...CALM, leg: Leg.Pass } as Snapshot, BIOMES[Biome.Volcano].boss, true);
+    const last = needed({ ...CALM, leg: Leg.Pass } as Snapshot, BIOMES[Biome.Volcano].boss, true);
     expect(last).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'ember', 'day']);
   });
 
@@ -59,7 +65,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
 
   it('cuando vuelve la Reina suenan los suyos, y los del jefe al que ya han vencido no', () => {
     for (const here of [Biome.Volcano, Biome.Ice]) {
-      const returns = occasionsOf({ ...CALM, night: true, leg: Leg.Return } as Snapshot, BIOMES[here].boss, true);
+      const returns = needed({ ...CALM, night: true, leg: Leg.Return } as Snapshot, BIOMES[here].boss, true);
       expect(returns).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'night']);
     }
   });

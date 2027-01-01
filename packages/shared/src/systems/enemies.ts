@@ -35,6 +35,7 @@ export function stepEnemies(w: World): void {
     e.age++;
     if (e.cooldown > 0) e.cooldown--;
     if (e.hurt > 0) e.hurt--;
+    if (e.wary > 0) e.wary--;
     if (e.crying > 0) cry(e);
     else if (e.wept > 0) dry(e, w.tick);
     if (e.burn > 0) {

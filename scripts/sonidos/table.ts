@@ -71,12 +71,13 @@ export function rows(): Row[] {
     acts(name, { given: card.given, use: card.use, drop, joins, expiring, lost });
   });
   for (const [name, kind] of Object.entries(Shot)) {
-    const { sound, spent, through, lands } = SHOT_CARDS[kind];
+    const { sound, spent, through, lands, stands } = SHOT_CARDS[kind];
     add('Disparo', { [name]: sound });
     acts('Disparo', {
       [`${name}.spent`]: spent,
       ...(through && { [`${name}.through`]: through }),
       ...(lands && { [`${name}.lands`]: lands }),
+      ...(stands && { [`${name}.sticks`]: stands.sticks, [`${name}.bitten`]: stands.bitten }),
     });
   }
   add('Jugador', PLAYER_CARDS[0].sounds);

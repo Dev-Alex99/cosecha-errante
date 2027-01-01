@@ -62,4 +62,31 @@ Cómo es hoy está en [el diseño](../../docs/DISENO.md#la-travesía-tres-etapas
   - **Con tres, la última Reina tiene algo más de vida** (2,7 → 2,77). Lo que ahora dejan los jefes subía a `medio` de 71 a 76; así queda en 72. Con cuatro sube de 81 a 86 y se queda: el mismo cambio en ella (2,83) lo bajaba a 80, pero dejaba 11 puntos entre los dos órdenes, y el mordisco de antes del Hambre Blanca (2) no lo bajaba (87) y dejaba los mismos 11.
   - **No sirvieron** (en solitario, donde la diferencia era de 18 ±5): que las plantas del hielo crecieran más deprisa (1,05 en lugar de 1,15: 19), que el falso amanecer devolviera más vida y comida (19), que el Rescoldo tuviera menos vida (22), que el último bosque madurara más despacio (21 a 24) ni más deprisa (24). Que el Hambre Blanca tuviera menos vida, robara menos del almacén o avisara antes tampoco se notó, pero eso solo se midió con 300 partidas (±9).
 
+## La alta en solitario se queda por encima de su objetivo (#351, 1 ene 2027)
+
+Con los bots que ya saben hasta dónde llega su llama (#307), `adaptativa` gana 80 ±2 en la alta y en solitario, y el objetivo es 45-75. Se buscaron números que solo leyera esa casilla y **no se cambió ninguno:** los que la bajaban castigaban a quien se queda solo.
+
+`seQuedaSoloAntes` es un equipo de dos del que uno se va al empezar la tercera etapa. Todo es de la alta, con 200 partidas, menos las filas de la semilla 1, con 400. La prisa es `LAST_NIGHT.angrier[1][0]` (hoy 1), y la noche, `NIGHT.byStretch[1][2][0]` (hoy 1,55).
+
+| Prisa | Noche | En solitario | Quien se queda solo |
+|---|---|---|---|
+| **1** | **1,55** | **80** | **65** |
+| 2,5 | 1,55 | 77 | 64 |
+| 1 | 2,1 | – | 50 |
+| 2,5 | 2,1 | 71 (semilla 1) | 46 |
+| 2,5 | 1,85 | 75 | 54 |
+| 2 | 1,85 | 75 | 55 |
+| 2,5 | 1,7 | 79 | 57 |
+| 2 | 1,7 | 80 | 60 |
+| 1 | 1,85 | 75 | 57 |
+| 1 | 1,55, semilla 1 | 79 | 64 |
+| 1 | 1,85, semilla 1 | 78 | 60 |
+
+- **La tabla se lee por quienes están, no por quienes empezaron.** Al que se queda solo le toca la casilla de un jugador. Ahí la noche le cuesta mucho y la prisa casi nada.
+- **La elegida había tenido suerte.** Noche 1,85 sola daba 75 y quitaba 8 a quien se queda solo, justo lo pedido. Con otra semilla y 400 partidas daba 78. La de prisa 2 y noche 1,85 también cumplía por lo justo en la primera tanda, y no se confirmó.
+- **Más vida a los jefes no sirve:** con un 30% más al Rescoldo o al Hambre Blanca, o un 40% en vez de un 15% a los dos en la tercera etapa, ganaba 81, 79 y 78. Solo alarga la pelea.
+- **Subir la segunda etapa tampoco:** de 1,25 a 1,75 bajaba a 57, pero la pelea con el Hambre Blanca pasaba de 92 a 141 s, porque de ese número sale la vida del jefe.
+- **Mucha prisa castiga por sorpresa.** Con 4 (y noche 1,85) ganaba 71, pero a los 50 s de acabar la noche un mordisco del Rescoldo quitaría 46 de los 240 de vida; con 2,5, 19, y hoy, 5.
+- **Una regla que distinga a quien viajó siempre solo** lo arreglaría, y se descartó: no compensa por unos puntos.
+
 Relacionado: [la última noche](the-last-night.md), [cada día, un bioma](a-biome-a-day.md), [lo que se construye al amanecer](a-choice-at-dawn.md), [la Reina del nido](the-nest-queen.md).

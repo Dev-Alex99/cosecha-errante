@@ -170,6 +170,8 @@
 }
 #lobby.told > #guests label {
   display: block;
+  color: inherit;
+  text-align: right;
 }
 #lobby.told > #guests :is(canvas, small, i, p) {
   display: none;

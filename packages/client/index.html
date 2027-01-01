@@ -89,6 +89,13 @@
         <button type="button" id="openKeys">Controles</button>
         <button type="button" id="openCredits">Créditos</button>
       </div>
+      <!-- With villages, what can be pressed waits for their list, which would move it: see showVillages, in main.ts. -->
+      <script>
+        try {
+          if (localStorage.getItem('ce:villages')?.length > 2)
+            document.querySelector('#menu').classList.add('short', 'awaits');
+        } catch {}
+      </script>
     </main>
     <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
       <div id="lobbyRoots" class="roots" aria-hidden="true"></div>

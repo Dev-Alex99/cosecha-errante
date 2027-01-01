@@ -123,6 +123,11 @@ dialog {
   padding: calc(246 * var(--u)) 1rem 1rem calc(118 * var(--u));
   overflow: auto;
   color: var(--cream);
+  /*
+   * Here no place depends on the letters, neither on how high nor on how wide they are: theirs may come late, and what
+   * can be pressed does not move.
+   */
+  line-height: 1;
   text-shadow: 0 max(1px, 3 * var(--u)) 0 var(--contour);
 }
 #roots,
@@ -190,11 +195,16 @@ h1 em {
   padding-top: calc(116 * var(--u));
   padding-bottom: 0.4rem;
 }
+#menu.awaits :is(#play, .row) {
+  visibility: hidden;
+}
 #menu.short > .row {
   margin-top: calc(14 * var(--u));
 }
-#menu.short #error:empty {
-  display: none;
+/* Close to what is around it, as it is there all the time. */
+#menu.short #play > p {
+  min-height: 1em;
+  margin: calc(-1 * max(3px, 14 * var(--u))) 0;
 }
 #menu.short .lead {
   display: none;
@@ -239,14 +249,18 @@ h1 em {
 }
 .join {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: calc(60 * var(--u));
+  grid-template-columns: 3.85em minmax(0, 1fr);
+  align-items: end;
+  font-size: max(1.15rem, 40 * var(--u));
+}
+.join input {
+  margin-bottom: calc(3 * var(--u));
 }
 #play label {
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.7rem;
+  grid-template-columns: 4.6em minmax(0, 1fr);
+  align-items: center;
+  gap: 0;
+  white-space: nowrap;
   margin-top: calc(14 * var(--u));
   color: var(--dry);
   font-size: max(0.95rem, 22 * var(--u));
@@ -257,6 +271,7 @@ h1 em {
   border-bottom: 2px solid var(--bark);
   border-radius: 0;
   padding: 0;
+  height: calc(1em + 2px);
   font-size: max(1rem, 27 * var(--u));
   color: var(--ripe);
   text-shadow: inherit;
@@ -266,13 +281,20 @@ h1 em {
   opacity: 1;
 }
 #menu > .row {
+  display: grid;
+  grid-template-columns: minmax(0, 4em) minmax(0, 4.4em) minmax(0, 4.7em) auto;
+  gap: 0;
   margin-top: max(4px, 22 * var(--u));
-  gap: max(0.55rem, 26 * var(--u));
+  font-size: max(0.95rem, 22 * var(--u));
 }
 #menu > .row button {
-  flex: none;
+  justify-self: start;
   color: var(--dry);
-  font-size: max(0.95rem, 22 * var(--u));
+}
+/* Until theirs come, some that are not much wider. */
+#play label,
+#menu > .row {
+  font-family: 'Jersey 15', sans-serif;
 }
 #unsupported,
 #needsMouse {
@@ -324,10 +346,12 @@ label input {
 }
 .village {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 16.8em auto;
   justify-content: start;
+  width: max-content;
   align-items: end;
   gap: 0.8rem;
+  font-size: max(0.85rem, 19 * var(--u));
 }
 #play .village button:first-child {
   display: grid;
@@ -342,6 +366,14 @@ label input {
 }
 #latest b {
   letter-spacing: normal;
+}
+#latest .village {
+  grid-template-columns: max(16.8em, 400 * var(--u)) auto;
+}
+/* Until theirs come, letters that are wider do not go over what is beside them. */
+#play .village button:first-child {
+  max-width: 100%;
+  overflow-x: clip;
 }
 .village small,
 #play .village .away {
@@ -388,7 +420,19 @@ dialog .connection {
 }
 #error {
   color: #ff9a8f;
+}
+/* One or the other, in the same place: what can be pressed stays where it was. */
+#status,
+#error {
   min-height: 1.3em;
+}
+#status:not(:empty) + #error:empty {
+  display: none;
+}
+/* In one line, if it fits. */
+#play > p {
+  width: max-content;
+  max-width: calc(100vw - 118 * var(--u) - 1rem);
 }
 .keys {
   display: grid;

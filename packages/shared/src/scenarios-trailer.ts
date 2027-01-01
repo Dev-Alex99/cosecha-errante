@@ -9,7 +9,6 @@ import type { World } from './world.ts';
 /** The same plant of corn, two seconds before it wakes up, with others around that still have time. */
 function lastMoment(w: World): void {
   w.start();
-  w.enemies = [];
   w.stock.fill(0);
   for (const [plot, crop, stage, left] of [
     [7, Crop.Corn, Stage.Restless, 2],

@@ -1,9 +1,10 @@
-import { Stage, sec } from './config.ts';
-import { Building, CROPS, Crop, EnemyKind } from './content/index.ts';
+import { BED_PLOTS, Stage, sec } from './config.ts';
+import { CROPS, Crop, EnemyKind } from './content/index.ts';
 import { fallNight, place, type Scenario } from './scenario-parts.ts';
 import { END_SCENARIOS } from './scenarios-end.ts';
+import { INN_SCENARIOS } from './scenarios-inn.ts';
+import { REBUILT } from './scenarios-village.ts';
 import { emptyPlot } from './systems/plots.ts';
-import { RUINS } from './village.ts';
 import type { World } from './world.ts';
 
 /** The same plant of corn, two seconds before it wakes up, with others around that still have time. */
@@ -75,15 +76,23 @@ export const TRAILER_SCENARIOS = {
     },
   },
 
+  /** As `canto`, with nothing planted but what hears the song: the others would call from out of the picture. */
+  nana: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      INN_SCENARIOS.canto.setUp(w);
+      for (const plot of w.plots.slice(BED_PLOTS)) Object.assign(plot, { stage: Stage.Empty, t: 0 });
+    },
+  },
+
   /** As `final-4`, with all that can be raised in the village already there. */
   'llegada-al-valle': {
     seed: 7,
     players: 4,
     setUp: (w) => {
       END_SCENARIOS['final-4'].setUp(w);
-      const whole = (level: number) => ({ level, given: [], relic: false });
-      const works = { [Building.Granary]: whole(3), [Building.Lookout]: whole(1), [Building.Workshop]: whole(1) };
-      w.village = { ...RUINS, works };
+      w.village = REBUILT;
     },
   },
 } satisfies Record<string, Scenario>;

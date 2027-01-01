@@ -124,6 +124,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   ausente: 'captura',
   huertos: 'rafaga:20:100:todo captura',
   cebollas: 'rafaga:8:120:todo captura',
+  nana: 'esperar:2500 captura',
   'llegada-al-valle': 'apuntar:40:-30 disparar esperar:5500 rafaga:24:300:todo',
   'dos-grupos': 'esperar:500 apuntar:80:44 usar:2 esperar:900 apuntar:98:44 usar:3 rafaga:16:60:mira',
   'ultimo-momento': 'esperar:550 mover:wa:200 mover:a:150 esperar:250 interactuar rafaga:16:60:parcela',

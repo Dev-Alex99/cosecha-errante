@@ -25,7 +25,7 @@ const NEARLY: Village = {
 const WITH_RELIC: Village = { ...RUINS, works: { [Building.Granary]: { level: 0, given: [], relic: true } } };
 /** At its last level, however many it has. */
 const finished = (id: BuildingId) => ({ level: BUILDINGS[id].levels.length, given: [], relic: false });
-const REBUILT: Village = {
+export const REBUILT: Village = {
   ...RUINS,
   works: {
     [Building.Granary]: finished(Building.Granary),

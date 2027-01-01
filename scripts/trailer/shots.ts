@@ -137,6 +137,7 @@ export const SHOTS = {
     camera: { x: 610, y: 0, scale: 3.6, dark: 0 },
   },
   pueblo: { beats: 2, on: 'pueblo-en-pie', steps: '', from: 1500 },
+  cantora: { beats: 2, on: 'nana', steps: '', from: 950, camera: { x: -112, y: -58, scale: 4.4, dark: 0 } },
   colina: { beats: 4, words: 'Las colinas no nacen.', ...WON, ends: 0.35 },
   llegan: { beats: 3, words: 'Llegan.', ...WON, ends: 3.35 },
   nombre: { beats: 4, words: 'De 1 a 4, en el navegador.', ...WON, ends: 5.6, named: true },

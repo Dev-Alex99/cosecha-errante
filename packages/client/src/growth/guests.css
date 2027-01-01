@@ -124,6 +124,7 @@
   #guests label {
     grid-template-columns: auto auto;
     align-content: center;
+    align-items: center;
     gap: 0 0.3rem;
     text-align: left;
   }

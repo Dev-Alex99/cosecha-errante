@@ -208,6 +208,12 @@ const verdictOf = (outcome: Outcome): Verdict => {
   return { is: outcome.end === 'hang' ? 'hung' : 'unknown', why: outcome.reason };
 };
 
+/**
+ * What the tests get with nothing broken, in milliseconds. It is for what hangs, and a slow machine of CI needs five minutes
+ * for all of them: the more there is for everything, the more it may take.
+ */
+export const cleanLimit = (cap: number): number => Math.max(300, cap / 2) * 1000;
+
 /** The outermost ones: those inside another one have nothing left to change. */
 function apart(mutations: Mutation[]): Mutation[] {
   const chosen: Mutation[] = [];
@@ -273,7 +279,7 @@ export async function romper(options: Options, say: (line: string) => void, root
     if (near.length === 0) throw new Error(`no hay pruebas en ${packages.join(', ')}`);
     const coverage = join(work, 'cobertura');
     mkdirSync(coverage);
-    const clean = await runTests(lanes[0], near, { workers: 2, limit: 300_000, coverage });
+    const clean = await runTests(lanes[0], near, { workers: 2, limit: cleanLimit(options.cap), coverage });
     mustPass(clean);
     const baseSeconds = (performance.now() - started) / 1000;
     say(`sin romper nada, ${clean.tests} pruebas en verde en ${baseSeconds.toFixed(0)} s`);

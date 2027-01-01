@@ -16,7 +16,16 @@ import { UNSEEN, change, type Change } from './changes.ts';
 import type { BossWords } from './entities/card.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import { FALSE_DAWN, type News } from './entities/pass.ts';
-import { PASS_NEWS, assaultText, climbers, pass, passedBetween, sideOf, sproutsBetween } from './entities/passing.ts';
+import {
+  PASS_NEWS,
+  assaultText,
+  climbers,
+  edgeOf,
+  pass,
+  passedBetween,
+  sideOf,
+  sproutsBetween,
+} from './entities/passing.ts';
 
 // What no event tells of a pass, of its last night and of its boss, as changes.ts does with the rest. It arrives with its
 // own part of the code (parts/pass.ts), and until then nothing is said of it.
@@ -86,15 +95,31 @@ function ofPass(a: Snapshot, b: Snapshot, last: boolean, all: Change[]): void {
     boss = bossOf(b),
     fronts = coming.filter(({ a: kind }) => kind !== boss?.kind),
     back = coming.find(({ a: kind }) => kind === boss?.kind);
-  if (fronts.length > 0 && !(boss && ENEMY_CARDS[boss.kind].words?.quiet))
-    all.push({ ...change(UNSEEN), news: [assaultText(fronts), 2, '', false, true] });
+  if (fronts.length > 0) {
+    // In the middle it would be written over a boss with `quiet`.
+    const isQuiet = boss !== null && ENEMY_CARDS[boss.kind].words?.quiet !== undefined;
+    all.push({
+      ...change(UNSEEN),
+      fronts: fronts.map(({ x, y }) => ({ x, y, side: edgeOf({ x, y }) })),
+      ...(!isQuiet && { news: [assaultText(fronts), 2, '', false, true] }),
+    });
+  }
   // Said last, which is what stays: it matters more than who else comes.
   if (boss && back) {
     const { words, returns = UNSEEN, feet = 0 } = ENEMY_CARDS[boss.kind],
       name = words?.name ?? '',
       // The one that ends the journey is said as the rest when they come.
-      news: News = (!bossOf(a) && words?.comes) || [`¡Vuelve ${name} por ${sideOf(back)}!`, 2, '', false, true];
-    all.push({ act: returns, x: back.x, y: back.y + feet, a: 0, news });
+      comes = bossOf(a) ? undefined : words?.comes,
+      news: News = comes ?? [`¡Vuelve ${name} por ${sideOf(back)}!`, 2, '', false, true];
+    const at = { x: back.x, y: back.y };
+    all.push({
+      act: returns,
+      ...at,
+      y: back.y + feet,
+      a: 0,
+      news,
+      ...(!comes && { fronts: [{ ...at, side: edgeOf(at), boss: boss.kind }] }),
+    });
   }
   all.push(...fronts.flatMap(climbers));
 }

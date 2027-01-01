@@ -23,6 +23,22 @@ it('a la que cae se la mira a ella, entera, y después al sol', () => {
   expect(bosses.fallen()).toBeNull();
 });
 
+it('sobre su cabeza no hay barra si su vida ya se ve arriba; con dos, la del segundo sí', () => {
+  const scene = { time: 0, layers: { fx: { addChild() {} } } } as unknown as Scene;
+  const bosses = new Bosses(scene);
+  const barOf = (id: number): boolean => {
+    const sprite = { position: { set() {} }, scale: { set() {} }, visible: true };
+    const actor = { figure: { height: 60, strain() {} }, bar: { ...sprite }, frame: { ...sprite }, x: 0, y: 0 };
+    const e = { id, kind: EnemyKind.EmberColossus, hp: 0.5, x: 0, y: 0 } as EnemyView;
+    const f = { b: { players: [], clock: 0 } } as unknown as FrameData;
+    bosses.draw(f, actor as unknown as Actor, e, 'walk', 0, 0, createStance());
+    return actor.bar.visible && actor.frame.visible;
+  };
+  expect(barOf(1)).toBe(true);
+  bosses.reign = { id: 1 };
+  expect([barOf(1), barOf(2)]).toEqual([false, true]);
+});
+
 it('cuando la noche ya debería haber acabado se la ve tensa y enrojecida, haga lo que haga', () => {
   const drawn = (clock: number): { shakes: number; reddest: number; lights: number } => {
     const lit: unknown[] = [];

@@ -419,6 +419,7 @@ export function openSession(menu: Menu) {
       view.addBosses(part);
       hud.facing = new part.Facing();
     }),
+    bane: ({ startReign }) => startReign(hud, view),
     queen: (part) => part.cards.forEach(addCards),
     fury(part) {
       view.addFury(part);

@@ -32,6 +32,7 @@ export const LIVE_PARTS = {
     'touch',
     'dawn',
     'leaving',
+    'reign',
     'ending',
   ],
   'live-menu': ['entrance', 'entering', 'first-screen', 'arriving', 'room', 'seeds', 'pages'],

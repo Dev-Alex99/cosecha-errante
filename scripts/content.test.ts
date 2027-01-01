@@ -76,6 +76,7 @@ const CHILI = 'packages/shared/src/content/enemies/awakened-chili.ts';
 const CARDS = 'client/src/entities/index.ts';
 const GIFTS = 'client/src/entities/gifts.ts';
 const COMING = 'client/src/coming.ts';
+const BANES = 'client/src/entities/banes.ts';
 const STAND_IN = 'client/src/entities/stand-in.ts';
 const MINDS = 'shared/src/content/minds/index.ts';
 const ENTITIES = 'packages/shared/src/entities.ts';
@@ -147,8 +148,11 @@ describe('an id does not compile', () => {
       broken([CARDS, REGISTRY, MINDS], [IDS, 'Parasite = {', 'Parasite = { New: 99,']),
     ],
     [
-      'a boss without its file, what it does, when its part is asked for, how it is seen until then or its name at the end',
-      broken([COMING, STAND_IN, 'client/src/telling.ts', REGISTRY, MINDS], [IDS, 'Boss = {', 'Boss = { New: 99,']),
+      'a boss without its file, what it does, when its part is asked for, how its life is seen, how it is seen until then or its name at the end',
+      broken(
+        [COMING, BANES, STAND_IN, 'client/src/telling.ts', REGISTRY, MINDS],
+        [IDS, 'Boss = {', 'Boss = { New: 99,'],
+      ),
     ],
     [
       // It would travel with the start.

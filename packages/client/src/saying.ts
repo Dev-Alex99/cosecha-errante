@@ -36,6 +36,8 @@ export class Saying {
   /** The largest letters. Until they arrive, the rest says it all. */
   title: Title | null = null;
   map: JourneyMap | null = null;
+  /** A boss is where all this is said: what comes without the largest letters goes to the foot of the screen. See edges.ts. */
+  low = false;
   /** To say, for a while, as soon as nothing else is being said. */
   untold = '';
   /** What is there now, since when and until when, on the clock of the page. */
@@ -201,7 +203,7 @@ export class Saying {
       return;
     }
     const stopped = performance.now() - this.held;
-    if (this.free > this.held) this.free += stopped;
+    this.free += stopped;
     this.held = 0;
     this.since += stopped;
     this.ends += stopped;
@@ -257,12 +259,14 @@ export class Saying {
       el.prepend(said);
     }
     this.now = one;
+    const isLow = this.low && !one.word;
+    el.classList.toggle('low', isLow);
     // Since it can be read.
     this.since = performance.now() + waitFor(el);
     this.ends = this.since + one.lasts;
     el.classList.add('show');
     this.fit();
-    el.classList.toggle('tip', one.tip);
+    el.classList.toggle('tip', one.tip || isLow);
     mark('banner', el);
     this.turn();
   }

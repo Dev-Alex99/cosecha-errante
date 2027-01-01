@@ -115,6 +115,12 @@ export const SCREEN_CARDS = {
   lifeLow: { sound: 'lifeLow', motion: 'css' },
   /** A plant goes for the heart and nobody attends it. */
   alarm: { sound: 'alarm', motion: swell },
+  /** A boss has gone down to one of its marks. What it does then already sounds. */
+  phase: { sound: 'silent', motion: swell },
+  /** It has fallen, and its root flowers. So does that. */
+  falls: { sound: 'silent', motion: null },
+  /** Somebody comes over that edge: `Ev.Assault` already sounds. */
+  front: { sound: 'silent', motion: swell },
   /** Whoever makes a banner appear already sounds. */
   banner: { sound: 'silent', motion: 'css' },
   /** The connection is lost, and it is back. */

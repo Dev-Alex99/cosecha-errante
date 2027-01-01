@@ -12,7 +12,7 @@ import type { Asked } from './tutor.ts';
 
 /** What is never covered while it says something: the alarm, what is said in the middle and the corners. */
 const OTHERS =
-  '#alarm:not(:empty), #notice:not(:empty), #banner.show, #title.show > canvas, #journey.show, #beast, #trip, #mine, #slots, #hint:not(:empty), .round, .pick';
+  '#alarm:not(:empty), #notice:not(:empty), #banner.show, #title.show > canvas, #journey.show, #beast, #trip, #bane.on, .front, #mine, #slots, #hint:not(:empty), .round, .pick';
 /** From the edge of the window, and from what must not be covered. In px. */
 const MARGIN = 8;
 /** Seconds between two looks at what there is around, and times a second that it goes to its place. */

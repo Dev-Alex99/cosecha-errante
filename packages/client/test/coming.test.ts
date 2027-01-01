@@ -74,7 +74,7 @@ describe('lo que se pide según por dónde va la bestia', () => {
 
   it('cerca, después de eso, el paso y su jefe, y nada de los demás jefes ni del pueblo', () => {
     expect(at(Leg.Road, CLOSE)).toEqual({
-      code: [...OF_THE_ROAD.code, 'pass', 'boss', 'queen', 'fury', ...OF_THE_END.code],
+      code: [...OF_THE_ROAD.code, 'pass', 'boss', 'queen', 'bane', 'fury', ...OF_THE_END.code],
       drawings: [...OF_THE_ROAD.drawings, 'pass', 'boss', 'turns', 'freed', ...OF_THE_SCENE],
     });
     expect(at(Leg.Road, CLOSE, EmberColossus)!.drawings.slice(-5, -2)).toEqual(['pass', 'ember', 'molten']);

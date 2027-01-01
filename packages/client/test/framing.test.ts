@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { HILL, MOUTH, WAY } from '@ce/shared';
-import { MIN_VIEW, gameScale, gaze, lastSeen } from '../src/render/framing.ts';
+import { ARENA_RY, HILL, MOUTH, WAY } from '@ce/shared';
+import { MIN_VIEW, follow, gameScale, gaze, lastSeen } from '../src/render/framing.ts';
 
 describe('cuánto mundo se ve', () => {
   it('nunca es menos de 560x300, en ninguna ventana ni con ningún zoom', () => {
@@ -94,4 +94,25 @@ it('desde cualquier punto del pueblo se ve casi todo él, y nunca se pierde de v
   // Whoever is still on the way there is in the middle of the screen, as always.
   gaze(WAY.from.x, WAY.from.y, out);
   expect(out).toEqual(WAY.from);
+});
+
+it('mira un poco hacia donde apunta quien juega, sin salirse de la bestia ni del pueblo', () => {
+  const out = { x: 0, y: 0 };
+  const at = (x: number, y: number, aim: number, atVillage = false, height = 360): { x: number; y: number } => {
+    follow({ x, y, aim }, atVillage, 640, height, out);
+    return { x: Math.round(out.x), y: Math.round(out.y) };
+  };
+  expect(at(10, 20, 0)).toEqual({ x: 26, y: 20 });
+  expect(at(10, 20, Math.PI / 2)).toEqual({ x: 10, y: 30 });
+  // Its edges, where there is nothing else to see.
+  expect(at(-280, 0, Math.PI).x).toBe(lastSeen(-280).left + 320);
+  expect(at(280, 0, 0).x).toBe(lastSeen(280).right - 320);
+  expect([at(0, 170, 1).y, at(0, -170, -1).y]).toEqual([ARENA_RY + 48 - 180, -(ARENA_RY + 48 - 180)]);
+  // A screen higher than the beast stays in the middle.
+  expect(at(0, 100, 0, false, 900).y).toBe(0);
+  // Among the ruins, towards the middle of the village.
+  const among = { x: 0, y: 0 };
+  gaze(HILL.x - 60, HILL.y + 20, among);
+  expect(at(HILL.x - 60, HILL.y + 20, Math.PI / 2, true).x).toBe(Math.round(among.x));
+  expect(at(HILL.x - 60, HILL.y + 20, 0).x).toBe(lastSeen(HILL.x).right - 320);
 });

@@ -4,6 +4,7 @@ import type { EnemyCard, Treads, Vigour } from '../entities/card.ts';
 import { ENEMY_CARDS } from '../entities/index.ts';
 import { laneOf } from '../entities/victim.ts';
 import { play } from '../sound/audio.ts';
+import type { Reign } from '../reign.ts';
 import type { Actor } from './actors.ts';
 import { loopTicks, type Stance } from './clips.ts';
 import type { Farewell } from './farewell.ts';
@@ -67,6 +68,8 @@ export class Bosses {
   /** After its health, what it is about to get back, and whether somebody is about to. */
   private coming: Sprite | null = null;
   private comes = false;
+  /** Whose life is already seen over everything else: see reign.ts. */
+  reign: Pick<Reign, 'id'> | null = null;
   private readonly scene: Scene;
 
   constructor(scene: Scene) {
@@ -106,8 +109,9 @@ export class Bosses {
       covers ||= !p.absent && Math.abs((me ? f.x : p.x) - x) < def.radius + 14 && ahead > 0 && ahead < feet + tall;
     }
     this.fade(s, kept, covers);
-    this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !def.states[state].untouchable);
-    const gains = Math.min(1 - hp, regains?.[state] ?? 0);
+    const isCrowned = e.id === this.reign?.id;
+    this.showHealth(s, x, y + feet - s.figure.height - OVER, hp, !isCrowned && !def.states[state].untouchable);
+    const gains = isCrowned ? 0 : Math.min(1 - hp, regains?.[state] ?? 0);
     if (gains > 0) this.showComing(s, hp, gains, stance.age / Math.max(1, stance.age + stance.left));
     if (vigour) this.stir(s, kept, vigour, clips[state].pace, state, stance, f.b.clock === 1);
     for (const one of treads ?? []) if (one.states.includes(state)) this.tread(s, kept, one, state, feet);

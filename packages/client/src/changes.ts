@@ -19,6 +19,7 @@ import type { Act } from './entities/card.ts';
 import { aimByte } from './entities/aim.ts';
 import { HEART, beast } from './entities/beast.ts';
 import { freezes, thaws } from './entities/ice.ts';
+import type { Front } from './edges.ts';
 import { CROP_CARDS, ENEMY_CARDS, SHOT_CARDS } from './entities/index.ts';
 import { BED, BED_EVERY, BED_NEWS, BED_OPENS, EXTRA_BED_NEWS } from './entities/land.ts';
 import type { News } from './entities/pass.ts';
@@ -39,6 +40,8 @@ export interface Change {
   beds?: number;
   /** What the screen says about it, and for how many seconds. */
   news?: News;
+  /** From where the next ones come, at the edges of the screen. Until that arrives (parts/bane.ts), `news` says it, if it can. */
+  fronts?: readonly Front[];
   /** What it teaches, if nothing more urgent is being said. */
   tip?: string;
 }
@@ -101,8 +104,14 @@ function beds(a: Snapshot, b: Snapshot, all: Change[]): void {
 export class BedNews {
   private openedAt = -Infinity;
 
-  tell(cast: Pick<Cast, 'bedsOpen'>, hud: Hud, change: Pick<Change, 'beds' | 'news' | 'tip'>, tick: number): void {
-    const { beds, news, tip } = change;
+  tell(
+    cast: Pick<Cast, 'bedsOpen'>,
+    hud: Hud,
+    change: Pick<Change, 'beds' | 'news' | 'tip' | 'fronts'>,
+    tick: number,
+  ): void {
+    const { beds, news, tip, fronts } = change;
+    if (fronts && hud.warn(fronts)) return;
     if (beds !== undefined) {
       this.openedAt = tick;
       cast.bedsOpen(beds);

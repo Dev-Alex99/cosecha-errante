@@ -1,0 +1,148 @@
+/* While there is a boss: its life, from where the next ones come and, at the foot, what there is to read. See parts/bane.ts. */
+#bane {
+  position: absolute;
+  top: 0;
+  translate: -50% 0;
+  display: grid;
+  justify-items: center;
+  transition: opacity 0.15s;
+}
+#bane > div {
+  position: relative;
+}
+#bane > div > * {
+  position: absolute;
+  inset: 0;
+}
+#bane > div > canvas {
+  position: static;
+}
+#bane :is(i, u, q)::before,
+#bane q::after {
+  content: none;
+}
+#bane s {
+  position: absolute;
+  inset: 0;
+}
+#bane q {
+  animation: call 0.35s infinite alternate;
+}
+#bane div > b {
+  inset: calc(4 * var(--px)) auto auto;
+}
+#bane b > canvas:nth-child(2),
+#bane b.open > canvas:nth-child(1) {
+  display: none;
+}
+#bane b.open > canvas:nth-child(2) {
+  display: block;
+}
+#bane div > em {
+  inset: calc(12 * var(--px)) auto auto;
+  translate: -50% -50%;
+}
+/* Once it goes, its flowers go with it. */
+#bane .gone > :is(em, b, q, u) {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+#bane > p {
+  margin: calc(-5 * var(--px)) 0 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  transition: opacity 0.3s;
+}
+#bane:not(.on) > p {
+  opacity: 0;
+}
+/* Whoever is behind is seen, and how much is left goes on being read. */
+#hud #bane.veiled {
+  opacity: 0.65;
+}
+/* There is room only for the root: who it is, when it comes out and when it changes. */
+@media (max-height: 560px), (max-width: 820px) {
+  #bane:not(.named) > p {
+    opacity: 0;
+  }
+}
+@media (min-width: 821px) {
+  #hud:has(> #bane.on) #alarm {
+    margin-top: calc(28 * var(--px) + 1rem);
+  }
+}
+
+#fronts {
+  position: absolute;
+  inset: 0;
+}
+.front {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 1.3rem;
+  font-size: 1.25rem;
+  line-height: 1;
+  white-space: nowrap;
+  isolation: isolate;
+  text-shadow: none;
+}
+.front.slides {
+  transition: translate 0.15s linear;
+}
+.front::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 0 solid transparent;
+  border-width: calc(9 * var(--px)) calc(17 * var(--px));
+  border-image: var(--leaf-red) 9 17 fill / auto / 0 round;
+  image-rendering: pixelated;
+  transition: opacity 0.15s;
+}
+.front:is(.left, .up) {
+  flex-direction: row-reverse;
+}
+.front:is(.up, .down) {
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.front.up {
+  flex-direction: column-reverse;
+}
+/* It warns of a danger: it goes on being red. */
+#hud .front.veiled::before {
+  opacity: 0.5;
+}
+
+#hud > #banner.low {
+  inset: auto auto var(--foot, 5rem) 50%;
+  translate: -50% 0;
+  margin: 0;
+  /* See `trim`, in edges.ts. */
+  box-sizing: content-box;
+  width: var(--said, max-content);
+  max-width: min(92vw - 4rem, 30em - 4rem);
+  transition:
+    opacity 0.3s,
+    bottom 0.15s;
+}
+/* Between the left edge and the buttons of the right hand. */
+.touch #hud > #banner.low {
+  left: 1rem;
+  right: 14.5rem;
+  translate: none;
+  width: var(--said, fit-content);
+  margin-inline: auto;
+}
+/* So low that over what is at its left it would be in the middle of the fight: it goes beside that. */
+@media (max-height: 420px) and (min-width: 600px) and (max-width: 820px) {
+  body:not(.touch) #hud > #banner.low {
+    left: auto;
+    right: 1rem;
+    translate: none;
+    max-width: calc(100vw - 19rem);
+  }
+}

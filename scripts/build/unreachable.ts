@@ -3,7 +3,7 @@
  * some machines run (WebGL 1, a context that is lost, few units for textures, a shader that the card refuses) is not here,
  * although it is never seen in the ones of this project.
  *
- * By file, its methods. In the build each of them throws, and says its name. To take one back, take it out of here.
+ * By file, its methods. In the build and in `pnpm dev` each of them throws, and says its name. To take one back, take it out of here.
  */
 export interface Group {
   why: string;

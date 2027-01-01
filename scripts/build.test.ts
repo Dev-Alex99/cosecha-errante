@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { build, type Plugin } from 'vite';
+import { pathToFileURL } from 'node:url';
+import { build, createServer, loadConfigFromFile, type Plugin } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { codeParts } from './build/parts.ts';
 import { ONLY_HEX, hollow, onlyWebGL, without } from './build/pixi.ts';
@@ -174,6 +175,28 @@ describe('a method of Pixi that the game never gets to', () => {
     await expect(make('newer', files, [onlyWebGL({ 'init.mjs': '' }, '8.0.0')])).rejects.toThrow(
       /Pixi is 9\.0\.0.*read in 8\.0\.0/,
     );
+  });
+
+  it('says its name in `pnpm dev` too, also when something else of Pixi calls it', async () => {
+    const client = resolve(import.meta.dirname, '../packages/client');
+    const loaded = await loadConfigFromFile({ command: 'serve', mode: 'development' }, join(client, 'vite.config.ts'));
+    const server = await createServer({
+      configFile: false,
+      root: client,
+      cacheDir: join(WORK, 'dev'),
+      logLevel: 'silent',
+      optimizeDeps: { ...loaded!.config.optimizeDeps, include: ['pixi.js'], noDiscovery: true },
+      server: { middlewareMode: true, watch: null, ws: false },
+    });
+    const { file } = server.environments.client.depsOptimizer!.metadata.optimized['pixi.js'];
+    await server.close();
+    const { Container } = (await import(pathToFileURL(file).href)) as {
+      Container: new (options?: object) => { width: number; setSize: (size: number) => void };
+    };
+    const box = new Container();
+    expect(() => (box.width = 10)).toThrow('The build has no getLocalBounds of Pixi');
+    expect(() => box.setSize(1)).toThrow('The build has no getLocalBounds of Pixi');
+    expect(() => new Container({ mask: box })).toThrow('The build has no mask of Pixi');
   });
 
   it('is one that the lint does not let the game name', () => {

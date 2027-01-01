@@ -79,6 +79,8 @@
                   "Graphics",
                   "RenderContainer",
                   "TexturePool",
+                  "getLocalBounds",
+                  "getGlobalBounds",
                   "Filter",
                   "AlphaFilter",
                   "BlendModeFilter",

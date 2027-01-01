@@ -310,6 +310,12 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await page.waitForSelector('.pick.waits');
     const wrong = () =>
       page.evaluate(() => {
+        /** In hundredths of a pixel: what is 44 px high can measure 43.99999. */
+        const boxOf = (el: Element) => {
+          const { left, top, right, bottom, width, height } = el.getBoundingClientRect(),
+            [l, t, r, b, w, h] = [left, top, right, bottom, width, height].map((size) => Number(size.toFixed(2)));
+          return { left: l, top: t, right: r, bottom: b, width: w, height: h };
+        };
         // The longest that there is to say.
         document.querySelector('#touch')!.classList.remove('plain');
         document.querySelector('#hint')!.textContent =
@@ -320,13 +326,13 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
         );
         const boxes = all.map((el) => ({
           name: el.id || el.dataset.zone || el.className || el.textContent,
-          box: el.getBoundingClientRect(),
+          box: boxOf(el),
         }));
         return {
           small: boxes
             .filter(({ name, box }) => name !== 'hint' && (box.width < 44 || box.height < 44))
             .map(({ name }) => name),
-          out: [...boxes, { name: 'clock', box: document.querySelector('#clock')!.getBoundingClientRect() }]
+          out: [...boxes, { name: 'clock', box: boxOf(document.querySelector('#clock')!) }]
             .filter(({ box }) => box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight)
             .map(({ name }) => name),
           over: boxes.flatMap(({ name, box: a }, i) =>

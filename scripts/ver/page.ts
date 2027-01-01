@@ -361,8 +361,16 @@ export function stopPainting(): void {
   document.adoptedStyleSheets.push(still);
 }
 
-/** For pages nobody listens to: every sound is asked for, kept and played as always, but nobody works out its wave. */
+/**
+ * For pages nobody listens to: every sound is asked for, written, kept and played as always, but on one node that does
+ * nothing and without working out its wave. The real ones, several for each blow, were a fourth of the work of a page.
+ */
 export function stopSynthesizing(): void {
+  const param = { value: 0, setValueAtTime: () => param, exponentialRampToValueAtTime: () => param };
+  const nothing = (): void => {};
+  const mute = { gain: param, frequency: param, Q: param, connect: () => mute, start: nothing, stop: nothing };
+  for (const name of ['createGain', 'createOscillator', 'createBufferSource', 'createBiquadFilter'] as const)
+    Object.defineProperty(OfflineAudioContext.prototype, name, { value: () => mute });
   OfflineAudioContext.prototype.startRendering = function () {
     return Promise.resolve(new AudioBuffer({ length: this.length, sampleRate: this.sampleRate }));
   };

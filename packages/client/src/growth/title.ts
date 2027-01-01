@@ -1,6 +1,6 @@
 import { asleepFor } from '../asleep.ts';
 import { carve } from './letters.ts';
-import { CORNER, Living, adorn } from './living.ts';
+import { cornerOf, Living, adorn } from './living.ts';
 import { PALE, PINK, VINE } from './pieces.ts';
 
 /** How large the letters may be, as a part of the window. */
@@ -33,7 +33,7 @@ export class Title {
   }
   private make(word: string): Living | null {
     const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
-    const wide = Math.min(innerWidth * WIDEST, innerWidth - 2 * CORNER);
+    const wide = Math.min(innerWidth * WIDEST, innerWidth - 2 * cornerOf(pixel));
     const wood = { tones: PALE, leaves: VINE, petals: PINK };
     const letters = carve(word, wood, (innerHeight * HIGH) / pixel, wide / pixel);
     return letters && new Living(letters);

@@ -29,6 +29,16 @@ const plain = writer;
 export const writeBy = (how: typeof writer | null): void => void (writer = how ?? plain);
 export const write = (el: Element, text: string): void => writer(el, text);
 
+/** What the styles of the interface are made of: see `:root`, in style.css. */
+const MADE_OF = { '--unit': 1, '--px': 2, 'font-size': 19 } as const;
+/** All of it, that many times larger. With 1, as the styles say. */
+export function enlarge(by: number): void {
+  const { style } = document.documentElement;
+  for (const [name, size] of Object.entries(MADE_OF))
+    if (by > 1) style.setProperty(name, `${size * by}px`);
+    else style.removeProperty(name);
+}
+
 export const OUTDATED = 'Hay una versión nueva del juego. Recarga la página.';
 
 /**

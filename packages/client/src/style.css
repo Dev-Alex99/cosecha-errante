@@ -15,6 +15,8 @@
   --dry: #f0dcae;
   /* How much a pixel of what grows out of the beast takes: see growth/. */
   --px: 2px;
+  /* One of its sizes that is not of a drawing. With these two and the letters, `enlarge` (page.ts) makes it all larger. */
+  --unit: 1px;
   font-family: 'Jersey 15', ui-monospace, monospace;
   font-size: 19px;
   color: var(--paper);
@@ -702,11 +704,11 @@ input[type='range'] {
   color: var(--cream);
   /* The last one, soft, is for the snow, which is nearly as light as the letters. */
   text-shadow:
-    0 2px 0 var(--contour),
-    2px 0 0 var(--contour),
-    -2px 0 0 var(--contour),
-    0 -2px 0 var(--contour),
-    0 0 5px var(--contour);
+    0 calc(2 * var(--unit)) 0 var(--contour),
+    calc(2 * var(--unit)) 0 0 var(--contour),
+    calc(-2 * var(--unit)) 0 0 var(--contour),
+    0 calc(-2 * var(--unit)) 0 var(--contour),
+    0 0 calc(5 * var(--unit)) var(--contour);
 }
 /*
  * The shell is an ellipse as wide and as tall as the screen: what is played with leaves the corners free, and only them.
@@ -768,6 +770,36 @@ input[type='range'] {
   justify-items: end;
   width: min(var(--trip), 100%);
   text-align: right;
+  isolation: isolate;
+}
+#trip > * {
+  grid-column: 1;
+}
+/* Under what is read, whatever there is behind: trees, water or snow. */
+#trip::before {
+  content: '';
+  grid-area: 2 / 1 / 4 / 2;
+  place-self: stretch;
+  z-index: -1;
+  margin: calc(-3 * var(--px)) calc(-5 * var(--px)) calc(-4 * var(--px)) 0;
+  border: 0 solid transparent;
+  border-width: calc(9 * var(--px)) calc(17 * var(--px));
+  border-image: var(--leaf) 9 17 fill / auto / 0 round;
+  image-rendering: pixelated;
+  opacity: 0.8;
+  transition: opacity 0.15s;
+}
+#route {
+  grid-row: 1;
+}
+#stages {
+  grid-row: 2;
+}
+#clock {
+  grid-row: 3;
+}
+#team {
+  grid-row: 4;
 }
 /* The stem comes in from the edge of the screen: 12 of its pixels past the end of the way. */
 #route {
@@ -956,10 +988,10 @@ input[type='range'] {
 }
 #team li::before {
   content: '';
-  width: 11px;
-  height: 11px;
+  width: calc(11 * var(--unit));
+  height: calc(11 * var(--unit));
   background: var(--c);
-  border-radius: 2px;
+  border-radius: calc(2 * var(--unit));
 }
 /* The shape that each one has on their hat and on the ground. */
 #team li[data-mark='0']::before,
@@ -1001,33 +1033,33 @@ input[type='range'] {
   left: calc(-5 * var(--px));
   top: calc(-2 * var(--px));
 }
+/* All of it, in ink, also where a leaf is no longer green: whatever there is behind, its shape is seen. */
+.bar.me i > .shade {
+  left: calc(-8 * var(--px));
+  top: calc(-5 * var(--px));
+  opacity: 0.7;
+}
 .bar.me b {
   position: absolute;
   left: calc((14 + 10.4 * var(--at)) * var(--px));
   bottom: calc(6 * var(--px));
   transform-origin: 15% 90%;
-  transition:
-    transform 0.6s cubic-bezier(0.4, 0, 0.9, 0.6),
-    opacity 0.6s 0.1s;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.9, 0.6);
 }
 .bar.me b:nth-of-type(even) {
   transform-origin: 15% 15%;
   bottom: calc(-5 * var(--px));
 }
-.bar.me b.dry {
+.bar.me b:is(.dry, .off) {
   transform: rotate(calc(35deg - 35deg * var(--left))) scale(calc(0.6 + 0.4 * var(--left)));
 }
-.bar.me b.off {
-  opacity: 0;
-  transform: translate(6px, 34px) rotate(110deg);
-}
-.bar.me b > canvas,
-.bar.me.low b.dry > canvas:nth-child(3) {
+.bar.me b > canvas {
   display: none;
 }
-.bar.me:not(.low) b:not(.dry) > canvas:nth-child(1),
-.bar.me.low b > canvas:nth-child(2),
-.bar.me b.dry > canvas:nth-child(3) {
+.bar.me:not(.low) b:not(.dry, .off) > canvas:nth-child(1),
+.bar.me.low b:not(.off) > canvas:nth-child(2),
+.bar.me:not(.low) b.dry > canvas:nth-child(3),
+.bar.me b.off > canvas:nth-child(3) {
   display: block;
 }
 #beads {
@@ -1062,7 +1094,7 @@ input[type='range'] {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  min-height: 34px;
+  min-height: calc(34 * var(--unit));
   padding: 0.2rem 1.3rem;
   text-shadow: none;
 }
@@ -1092,14 +1124,14 @@ input[type='range'] {
   visibility: hidden;
 }
 #sap canvas {
-  width: 20px;
-  height: 20px;
+  width: calc(20 * var(--unit));
+  height: calc(20 * var(--unit));
   image-rendering: pixelated;
 }
 .bit {
   position: fixed;
-  width: 6px;
-  height: 6px;
+  width: calc(6 * var(--unit));
+  height: calc(6 * var(--unit));
   pointer-events: none;
 }
 #slots {
@@ -1109,9 +1141,9 @@ input[type='range'] {
   gap: 0.5rem;
 }
 .slot {
-  width: 108px;
-  height: 78px;
-  padding: 9px 14px 0;
+  width: calc(108 * var(--unit));
+  height: calc(78 * var(--unit));
+  padding: calc(9 * var(--unit)) calc(14 * var(--unit)) 0;
   display: grid;
   grid-template: 1fr auto / auto 1fr;
   align-items: center;
@@ -1122,15 +1154,15 @@ input[type='range'] {
   border-image-source: var(--leaf-lit);
 }
 .slot > .flower {
-  left: calc(100% - 10px);
-  top: 8px;
+  left: calc(6 * var(--unit));
+  top: calc(5 * var(--unit));
 }
 .slot.none {
   opacity: 0.55;
 }
 .slot canvas:first-child {
-  width: 32px;
-  height: 32px;
+  width: calc(32 * var(--unit));
+  height: calc(32 * var(--unit));
   image-rendering: pixelated;
 }
 .slot b {
@@ -1142,7 +1174,7 @@ input[type='range'] {
 .slot small {
   grid-column: 1 / -1;
   align-self: start;
-  padding-bottom: 8px;
+  padding-bottom: calc(8 * var(--unit));
   line-height: 1;
   white-space: nowrap;
 }
@@ -1162,16 +1194,21 @@ input[type='range'] {
  * at any moment, also over the grass. The alarm is never like this, because it cannot wait.
  */
 #hud .veiled:is(#hint, #banner)::before,
-#hud .veiled :is(#sap, #council, #ready, .slot, button)::before {
+#hud .veiled :is(#sap, #council, #ready, .slot)::before,
+#hud #trip.veiled::before {
   opacity: 0.3;
+}
+/* What is read to choose is long, and whoever reads it has asked for it. */
+#hud .veiled button::before {
+  opacity: 0.8;
 }
 #hud .veiled {
   text-shadow:
-    1px 0 0 var(--contour),
-    -1px 0 0 var(--contour),
-    0 -1px 0 var(--contour),
-    0 2px 0 var(--contour),
-    0 0 4px var(--contour);
+    var(--unit) 0 0 var(--contour),
+    calc(-1 * var(--unit)) 0 0 var(--contour),
+    0 calc(-1 * var(--unit)) 0 var(--contour),
+    0 calc(2 * var(--unit)) 0 var(--contour),
+    0 0 calc(4 * var(--unit)) var(--contour);
 }
 #hud .veiled :is(.slot, #sap, #council, #ready, button) {
   text-shadow: inherit;
@@ -1201,11 +1238,11 @@ input[type='range'] {
 #banner {
   /* Its letters are twice as big as those of the rest. */
   text-shadow:
-    2px 0 0 var(--ink),
-    -2px 0 0 var(--ink),
-    0 -2px 0 var(--ink),
-    0 3px 0 var(--ink),
-    0 0 6px var(--ink);
+    calc(2 * var(--unit)) 0 0 var(--ink),
+    calc(-2 * var(--unit)) 0 0 var(--ink),
+    0 calc(-2 * var(--unit)) 0 var(--ink),
+    0 calc(3 * var(--unit)) 0 var(--ink),
+    0 0 calc(6 * var(--unit)) var(--ink);
   opacity: 0;
   transition: opacity 0.3s;
 }

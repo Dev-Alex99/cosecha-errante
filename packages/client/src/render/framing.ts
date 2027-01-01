@@ -91,6 +91,18 @@ export interface Look {
   home?: boolean;
 }
 
+/** A window of that size, in CSS pixels, has room for the interface as it was designed, where each of its pixels takes two. */
+const DESIGNED = { width: 1280, height: 561 } as const;
+/**
+ * How many times larger than there the interface is: as the world, so that their pixels are of the same size, if it all
+ * fits. In what is smaller, and with fingers, which are always as large, the styles say.
+ */
+export function interfaceScale(width: number, height: number, resolution: number, byTouch = false): number {
+  if (byTouch) return 1;
+  const most = 2 * Math.min(Math.ceil(width) / DESIGNED.width, Math.ceil(height) / DESIGNED.height);
+  return Math.max(1, Math.floor(Math.min(gameScale(width, height, resolution), most) * resolution) / resolution / 2);
+}
+
 /** A part of the world, in its units. */
 export interface Rect {
   left: number;

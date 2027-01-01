@@ -30,7 +30,7 @@ import {
   type Rebuilt,
 } from './journey.ts';
 import type { Growth } from './brush.ts';
-import { CORNER, Living, adorn, isCalm, still } from './living.ts';
+import { cornerOf, Living, adorn, isCalm, still } from './living.ts';
 import { walker } from './pieces.ts';
 
 export type Journey = Pick<RunState, 'lands' | 'stretch' | 'village'>;
@@ -159,7 +159,7 @@ export class JourneyMap {
       { lands, stretch, light } = where;
     const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
     if (lands.length === 0 || light < LASTS + 2 * GOES || (stretch === 0 && isNew())) return false;
-    if (MAP.width * pixel > innerWidth - 2 * CORNER) return false;
+    if (MAP.width * pixel > innerWidth - 2 * cornerOf(pixel)) return false;
     // On a phone it would be over the ruins, and the pause has it too.
     if (isStop(where) && document.body.classList.contains('touch')) return false;
     const stops = isStop(where);

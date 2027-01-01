@@ -3,8 +3,8 @@ import type { Growth } from './brush.ts';
 /** Those that are growing or going back now. Nobody else costs anything in a frame. */
 const moving = new Set<Living>();
 
-/** The pixels of the page that each corner needs for what is read there. */
-export const CORNER = 205;
+/** The pixels of the page that each corner needs for what is read there. `pixel`: how many one of its drawings takes. */
+export const cornerOf = (pixel: number): number => 205 * Math.max(1, pixel / 2);
 
 export const isCalm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

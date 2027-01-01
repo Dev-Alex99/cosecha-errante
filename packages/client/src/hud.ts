@@ -400,6 +400,7 @@ export class Hud {
 
   team(players: readonly RosterEntry[], me: number): void {
     this.roster = players;
+    this.limbs.mine.wear(me);
     this.moved();
     $('#team').replaceChildren(...players.map((one) => teamMate(one, me)));
   }

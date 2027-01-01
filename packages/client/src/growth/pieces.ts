@@ -5,7 +5,7 @@ import { still } from './living.ts';
 // What everything that comes out of the beast is made of: the colours of each thing, its flowers and the leaves on which
 // it is written.
 
-const { chili, corn, heart, hide, leaf, linen, locust, locustWing, pumpkin, root, shell, straw, tick } = RAMPS;
+const { chili, corn, heart, hide, leaf, linen, locust, locustWing, pumpkin, root, shell, snow, straw, tick } = RAMPS;
 
 export const BARK: Tones = root;
 export const VINE: Tones = leaf;
@@ -16,6 +16,13 @@ export const DRY: Tones = [shell[0], shell[1], linen[1], linen[2]];
 export const LIFE: Tones = heart;
 export const FOOD: Tones = corn;
 export const HURT: Tones = [pumpkin[0], pumpkin[1], pumpkin[2], pumpkin[3]];
+/** The colour of each player, as `PLAYER_COLORS`. */
+export const TEAM: readonly Tones[] = [
+  [snow[0], snow[1], snow[2], snow[3]],
+  [straw[1], straw[2], straw[3], straw[4]],
+  [linen[1], linen[3], linen[4], linen[4]],
+  [locust[0], locust[1], locust[2], locust[3]],
+];
 /** A light over a root: all of it is the same. */
 export const lightOf = (color: string): Tones => [color, color, color, color];
 

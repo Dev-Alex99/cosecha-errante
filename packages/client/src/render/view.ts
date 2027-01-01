@@ -35,7 +35,8 @@ import type { Inn } from './village.ts';
 import type { Behind } from './behind.ts';
 import { Lanterns } from './lanterns.ts';
 import { Descent } from './descent.ts';
-import { follow, gameScale, lastSeen, MENU_MIDDLE, menuCenter, menuScale, type Look, type Rect } from './framing.ts';
+import { follow, gameScale, interfaceScale, lastSeen, MENU_MIDDLE, menuCenter, menuScale } from './framing.ts';
+import type { Look, Rect } from './framing.ts';
 import { Fx, rnd } from './fx.ts';
 import { Layers, type Scene } from './layers.ts';
 import { Lights } from './lights.ts';
@@ -43,6 +44,7 @@ import { meadowGround } from './meadow.ts';
 import type { FrameData } from './moment.ts';
 import { Scenery } from './scenery.ts';
 import { soilsOf } from './soils.ts';
+import { enlarge } from '../page.ts';
 import type { Hud } from '../hud.ts';
 import type { Sight } from '../sight.ts';
 
@@ -299,6 +301,7 @@ export class View {
     this.shown = { width: innerWidth, height: innerHeight, ratio: devicePixelRatio, inMenu, byTouch: this.byTouch };
     const resolution = Math.min(devicePixelRatio, 2);
     this.app.renderer.resize(innerWidth, innerHeight, resolution);
+    enlarge(interfaceScale(innerWidth, innerHeight, resolution, this.byTouch));
     this.near = inMenu
       ? menuScale(innerWidth, innerHeight)
       : gameScale(innerWidth, innerHeight, resolution, this.byTouch);

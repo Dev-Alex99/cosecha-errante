@@ -1,9 +1,9 @@
 import { BARN, STRETCHES } from '@ce/shared';
 import { CROP_CARDS } from '../entities/index.ts';
-import { RAMPS } from '../art/palette.ts';
+import { INK, RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point, type Tones } from './brush.ts';
 import { Living, isCalm, pixelsOf, still } from './living.ts';
-import { CREAM, DRY, GOLD, HURT, PINK, RED, VINE, bead, flowerOf, lightOf, moon, walker } from './pieces.ts';
+import { CREAM, DRY, GOLD, HURT, PINK, RED, TEAM, VINE, bead, flowerOf, lightOf, moon, walker } from './pieces.ts';
 
 // Each thing that the interface tells, as something that grows. Nothing here moves by itself in the frames of the game:
 // they are painted when what they say changes, and style.css moves them.
@@ -157,29 +157,67 @@ export class Stretches {
   }
 }
 
-/** The life of whoever plays, in leaves: each one that falls is that much of it, and the last one withers little by little. */
+/** The life of whoever plays, in leaves: each one that is dry is that much less of it, and the last one withers little by little. */
 const LEAVES = 10;
+/** The stalk, in its picture, and where each leaf goes: up and down in turns. See `.bar.me`, in style.css. */
+const STALK: readonly Point[] = [
+  [3, 33],
+  [4, 18],
+  [12, 11],
+  [60, 9],
+  [118, 11],
+];
+const sideOf = (i: number): { y: number; angle: number; top: number } =>
+  i % 2 ? { y: 2, angle: 0.7, top: 8 } : { y: 11, angle: -0.8, top: -3 };
+const LEAF = 11;
+/** How much its shadow goes out of it, and how much larger its picture is at each side. */
+const SHADE = { out: 1.8, more: 3 } as const;
+/** All of it in ink, with every leaf. */
+function shade(): Growth {
+  const { out, more } = SHADE,
+    all = new Growth(120 + 2 * more, 33 + 2 * more),
+    line = lineThrough(STALK.map(([x, y]): Point => [x + more, y + more]));
+  all.root({ line, wide: [2.6, 1.2], tones: VINE });
+  for (let i = 0; i < LEAVES; i++) {
+    const { y, angle, top } = sideOf(i);
+    // The stalk starts 5 to the left and 2 over the place of the leaves.
+    all.leaf(Math.round(14 + 10.4 * i) + 2 + 5 + more, top + y + 2 + more, angle, LEAF, VINE);
+  }
+  const dark = new Growth(all.width, all.height);
+  for (let i = 0; i < all.pixels.length; i++)
+    if (all.pixels[i] !== 0) dark.disc(i % all.width, Math.floor(i / all.width), out, INK);
+  return dark;
+}
 export class LeafBar {
   private readonly leaves: HTMLElement[];
+  private stalk: HTMLElement;
+  private mine = 0;
   private life = 0;
 
   constructor(box: HTMLElement) {
-    const line = lineThrough([
-      [3, 33],
-      [4, 18],
-      [12, 11],
-      [60, 9],
-      [118, 11],
-    ]);
     // Those of whoever is about to fall are red, and the one that withers is dry: style.css shows one of the three.
     this.leaves = Array.from({ length: LEAVES }, (_, i) => {
       const one = document.createElement('b'),
-        [y, angle] = i % 2 ? [2, 0.7] : [11, -0.8];
+        { y, angle } = sideOf(i);
       one.style.setProperty('--at', String(i));
-      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones))));
+      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, LEAF, tones))));
       return one;
     });
-    box.append(still(new Growth(120, 33).root({ line, wide: [2.6, 1.2], tones: VINE })), ...this.leaves);
+    const dark = still(shade());
+    dark.classList.add('shade');
+    this.stalk = this.stalkOf(this.mine);
+    box.append(dark, this.stalk, ...this.leaves);
+  }
+  private stalkOf(player: number): HTMLElement {
+    return still(new Growth(120, 33).root({ line: lineThrough(STALK), wide: [2.6, 1.2], tones: TEAM[player] }));
+  }
+  /** It is that of this player: the stalk is of their colour. */
+  wear(player: number): void {
+    if (player === this.mine || !TEAM[player]) return;
+    this.mine = player;
+    const before = this.stalk;
+    this.stalk = this.stalkOf(player);
+    before.replaceWith(this.stalk);
   }
   /** From 0 to 1. Returns the leaf that has lost something, if any. */
   set(life: number): HTMLElement | null {

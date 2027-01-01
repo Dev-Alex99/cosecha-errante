@@ -34,6 +34,7 @@ import {
   spillText,
   storeText,
 } from '../src/alerts.ts';
+import { hintText } from '../src/hint.ts';
 import './all-cards.ts';
 import { nameWith, unname } from '../src/input.ts';
 
@@ -115,6 +116,30 @@ it('junto a una parcela dice qué hará la tecla allí', () => {
   );
   expect(says(Stage.Ripe, [BARN, 0, 0])).toBe('Cosechar maíz · no cabe');
   unname(thumbs);
+});
+
+it('entre una parcela y un nido, habla de la parcela', () => {
+  const s = {
+    phase: Phase.Playing,
+    night: false,
+    enemies: new Map([[1, { kind: EnemyKind.Nest, state: 'shut', x: 0, y: 10 } as EnemyView]]),
+  };
+  const plots = [{ stage: Stage.Dry, crop: Crop.Corn, frozen: false, wild: false }];
+  const says = (plot: number): string =>
+    hintText({
+      s,
+      farm: { plots, stock: [2, 2, 2] },
+      me: { x: 0, y: 0, downed: false },
+      plot,
+      mouth: null,
+      door: null,
+      crop: Crop.Chili,
+      seeds: USUAL_SEEDS,
+      stats: computeStats([]),
+      shell: { barn: BARN },
+    } as unknown as Parameters<typeof hintText>[0]);
+  expect(says(0)).toBe('E · Regar maíz');
+  expect(says(-1)).toBe('Clic der. · Abrir el nido con chile');
 });
 
 it('junto a un nido cerrado dice qué lo abre, solo de día', () => {

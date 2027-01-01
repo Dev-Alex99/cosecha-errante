@@ -6,7 +6,8 @@
 - Por eso las órdenes se turnan por trozos de unos diez minutos (issue #291). Simulado con las llegadas de ese día: de 49 a 32-37 min de media, y las cortas, de 47 a 23-27. La más larga sale perdiendo, de 52 a 73-84.
 - **Siete máquinas y no ocho.** Cada fusión necesita seis, y ese día la CI esperó máquina 1,2 min de media y hasta diez. Con ocho la simulación daba 29-33 min; con seis, 45-58.
 - **Dos colas de cuatro máquinas,** una para las cortas y otra para las largas: las cortas bajaban a unos 27 min y las largas subían a 80.
-- Las partidas de quien no usa lo que cambia una variante salen idénticas, bit a bit. De 484 casillas de dos órdenes de la cebolla, en 92 eran iguales las 200 partidas, y en 392, ninguna; no hubo intermedias. Eran un 17-18% de lo que costaron, y desde el issue #292 se copian.
+- Las partidas de quien no usa lo que cambia una variante salen idénticas, bit a bit. En dos órdenes de la cebolla eran iguales las 200 partidas de 92 casillas, y ninguna de las otras 392. Costaban un 17-18% de cada orden, y desde el issue #292 se copian.
+- Ese «todas o ninguna» no es una regla. Con `PLAYER.reviveRange=25`, entre 46 y 125 partidas de cada 200 salían iguales en equipo, y en solitario, todas. Por eso se miran 40 repartidas entre las semillas, y no una. En esas casillas cambiaban entre 13 y 31 de las 40.
 - **Parar una casilla al llegar a ±7** ahorraba un 35%, pero se perdían 56 de 185 ▲ y 18 de 62 `*`: esas marcas piden más que un margen del 95%.
 - **Con 100 partidas en lugar de 200** se veían 52 de las 62 `*`; con 50, 43. Ninguna de más en los dos casos: sirve para descartar números, no para elegir uno.
 - Comparar cada partida con la de la misma semilla no estrecha el margen: ganar con unos números y con otros no tiene relación (correlación de 0,00 en 129 casillas).

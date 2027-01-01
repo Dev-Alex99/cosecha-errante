@@ -74,6 +74,10 @@
     gap: max(calc(26 * var(--u)), calc(20 * var(--px)));
   }
 }
+/* By the tree of the end, the difficulty has a circle that says which one is chosen. */
+.pad #lobby.told > #difficulty .pointed b {
+  color: var(--ripe);
+}
 /* What hangs from no root has a small one of its own. */
 .pad :is(.row, #copies, #latest, #villages, dialog:not(.grown, .told)) button.pointed,
 .pad #lobby #anew.pointed,

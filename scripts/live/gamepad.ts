@@ -3,7 +3,19 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { Pad } from '../../packages/client/src/pad/pads.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
-import { BEAST, Biome, EnemyKind, Phase, PLOTS, SAP, Stage } from '../../packages/shared/src/index.ts';
+import {
+  BEAST,
+  Biome,
+  Building,
+  EnemyKind,
+  Guest,
+  MOUTH,
+  Phase,
+  RUINS,
+  PLOTS,
+  SAP,
+  Stage,
+} from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { noGamepad, plugGamepad, unplugGamepad } from '../ver/gamepad.ts';
 import { Live, loaded } from '../ver/live.ts';
@@ -188,6 +200,68 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     }
     await player.tap(Pad.South);
     await expect.poll(() => world.plots[1].stage).not.toBe(Stage.Empty);
+  });
+
+  it('who to go as is chosen with it, and what is thrown from afar asks for a press each time', async ({
+    expect,
+    live,
+    player,
+  }) => {
+    const { page } = live;
+    await live.calm();
+    await player.plug();
+    await player.ready();
+    await player.tap(Pad.Down, Pad.South);
+    await page.waitForSelector('#lobby[open]');
+    const { host } = live.manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!,
+      { world } = host;
+    world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
+    await page.waitForSelector('#guests:not([hidden])');
+    await expect.poll(() => focused(page)).toBe('go');
+    const pointed = (): Promise<string | undefined> =>
+      page.evaluate(() => document.querySelector('#guests .pointed b')?.textContent);
+    const me = world.players.get(0)!;
+    for (let i = 0; i < 5 && (await pointed()) === undefined; i++) await player.tap(Pad.Up);
+    while ((await pointed()) !== 'Como siempre') await player.tap(Pad.Left);
+    await player.tap(Pad.Right, Pad.Right);
+    // To go by is not to choose.
+    expect([await pointed(), me.guest]).toEqual(['El arriero', Guest.Usual]);
+    await player.tap(Pad.South);
+    await expect.poll(() => me.guest).toBe(Guest.Muleteer);
+    // By the other difficulty, which is over the button to leave.
+    await player.tap(Pad.Down, Pad.Down, Pad.Left);
+    expect(await focused(page)).toBe('go');
+    await player.tap(Pad.South);
+    await page.waitForSelector('#lobby:not([open])');
+
+    Object.assign(me.mover, { x: MOUTH.x - 50, y: MOUTH.y + 92 });
+    // Without a nest that may have been born there, which would be told of before.
+    Object.assign(world, { enemies: [], food: 40 });
+    world.stock[me.crop] = 6;
+    await expect.poll(() => text(page, '#hint')).toContain('Lanzar');
+    expect(await signs(page, '#hint')).toEqual(['Botón de abajo']);
+    await player.down(Pad.South);
+    await expect.poll(() => world.stock[me.crop]).toBe(5);
+    // Held down, it goes on with nothing.
+    const { tick } = world;
+    await expect.poll(() => world.tick).toBeGreaterThan(tick + 60);
+    expect(world.stock[me.crop]).toBe(5);
+    await player.up(Pad.South);
+    await player.tap(Pad.South);
+    await expect.poll(() => world.stock[me.crop]).toBe(4);
+    world.hurtBeast(9999);
+    await page.waitForSelector('#lobby.ready');
+    await expect.poll(() => focused(page)).toBe('go');
+    // And for the next one, where there are only words: the one that is pointed is not like the rest.
+    const colours = (of: string): Promise<string[]> =>
+      page.$$eval(`${of} label b`, (all) => [...new Set(all.map((el) => getComputedStyle(el).color))]);
+    await player.tap(Pad.Up);
+    expect(await colours('#difficulty')).toHaveLength(2);
+    expect(await colours('#guests')).toHaveLength(1);
+    await player.tap(Pad.Down, Pad.Down);
+    expect([await pointed(), await colours('#guests')]).toEqual(['La cantora', expect.objectContaining({ length: 2 })]);
+    await player.tap(Pad.South);
+    await expect.poll(() => me.guest).toBe(Guest.Singer);
   });
 
   it('the code of a room is written with it, and its other fields', async ({ expect, live, player }) => {

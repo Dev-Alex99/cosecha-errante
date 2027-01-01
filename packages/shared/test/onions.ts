@@ -1,6 +1,7 @@
 import { Crop, DT, ENEMIES, Shot, TEARS, isInTears, type Enemy, type Player, type World } from '../src/index.ts';
 import { hurts, isBoss } from './bosses.ts';
 import { length } from './ground.ts';
+import { reaches } from './reach.ts';
 import type { Policy } from './strategies.ts';
 
 // What a bot thinks of the tears of an onion.
@@ -29,12 +30,12 @@ export const held = (w: World, foe: Foe): number =>
   !isNew(w, foe) ? 0 : length(foe.e.x, foe.e.y) < 60 ? HELD.atHeart : HELD.usual;
 export const soaked = (w: World, foe: Foe): number =>
   isNew(w, foe) ? hurts(foe.e, TEARS.damage) + TEARS.stings * STAYS : hurts(foe.e, TEARS.damage);
-export const inReach = ({ d }: Foe): boolean => d <= TEARS.range;
+export const inReach = ({ e, d }: Foe): boolean => reaches(Crop.Onion, e, d);
 /** With an onion. Whoever already cries does not cry more. */
 export const canCry =
   (w: World) =>
   ({ e, d }: Foe): boolean =>
-    w.stock[Crop.Onion] > 0 && d <= TEARS.range && e.crying === 0 && !isClouded(w, e);
+    w.stock[Crop.Onion] > 0 && reaches(Crop.Onion, e, d) && e.crying === 0 && !isClouded(w, e);
 /** The boss at which to throw an onion now, if that is what it does and there is one. */
 export const toDrown = (
   w: World,

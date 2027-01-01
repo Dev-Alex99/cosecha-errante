@@ -1,6 +1,7 @@
 import {
   BOMB,
   CORN_SHOT,
+  Crop,
   DT,
   ENEMIES,
   PEBBLE,
@@ -16,6 +17,7 @@ import {
 import { hypot } from '../src/hypot.ts';
 import { hurts, widthOf } from './bosses.ts';
 import { isOpen } from './queen.ts';
+import { reaches } from './reach.ts';
 import { distance, type Point } from './ground.ts';
 
 // How whoever has something of the workshop shoots with it: what is thrown has a wick, and what is fired goes in a row.
@@ -63,9 +65,12 @@ export function throws(w: World, me: Point, foes: readonly Foe[], { wick, bombRa
   // Whoever walks into one that already burns does not need another.
   const free = all.filter(({ at }) => !lying.some((s) => distance(s, at) < bombRadius));
   return all
-    .filter(({ at }) => distance(at, me) <= BOMB.range)
+    .filter(({ foe, at }) => reaches(Crop.Pumpkin, foe.e, distance(at, me)))
     .map(({ at }) => {
-      const hit = free.filter((one) => distance(one.at, at) < bombRadius);
+      // At the feet of whoever is a little too far.
+      const k = Math.min(1, BOMB.range / (distance(at, me) || 1)),
+        falls = { x: me.x + (at.x - me.x) * k, y: me.y + (at.y - me.y) * k };
+      const hit = free.filter((one) => distance(one.at, falls) < bombRadius);
       return {
         at,
         chipped,

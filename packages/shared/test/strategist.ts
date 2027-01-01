@@ -47,6 +47,7 @@ import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, inReach, soaked, toDrown } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
 import { Charges, isInTheWay, outOfWay } from './queen.ts';
+import { reaches, standFor } from './reach.ts';
 import { keepSilent, sing } from './singing.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import type { Policy } from './strategies.ts';
@@ -171,7 +172,8 @@ export class Strategist {
       best = Infinity;
     const flames = this.flames(w);
     for (const { e, d } of foes) {
-      if (isDeaf(e) && !(flames && fearsFire(e) && d < 100) && !(isDry(e) && canCry(w)({ e, d }))) continue;
+      if (isDeaf(e) && !(flames && fearsFire(e) && reaches(Crop.Chili, e, d)) && !(isDry(e) && canCry(w)({ e, d })))
+        continue;
       if (!this.policy.crossfire && isInTheWay(w, p.mover, e, SKILL.aim)) continue;
       const urgency =
         (distance(e, { x: 0, y: 0 }) < 60 ? 70 : 0) + (e.kind === EnemyKind.Locust ? 15 : 0) + urgencyOf(e);
@@ -210,8 +212,9 @@ export class Strategist {
       Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), to)) < halfAngle;
     const crust = this.policy.keepsFlames && w.enemies.find(hasCrust),
       kept = this.policy.keepsFlames ? flamesFor(w) : 0;
+    const burnt = foes.filter(({ e, d }) => reaches(Crop.Chili, e, d));
     /** Slow fire goes to whoever does not burn yet, as soon as they are within reach. The usual one, to the nearest danger. */
-    const lights = flameDamage < CHILI_CONE.damage ? foes.filter(({ e, d }) => d < CHILI_CONE.range && !e.embers) : [];
+    const lights = flameDamage < CHILI_CONE.damage ? burnt.filter(({ e }) => !e.embers) : [];
     const total = (crop: CropKind, hit: readonly Foe[], most: (foe: Foe) => number): number =>
       sum(hit.map((foe) => Math.min(foe.e.hp, most(foe)) + savedFrom(foe.e, crop)));
 
@@ -237,9 +240,7 @@ export class Strategist {
         at,
         damage: total(
           Crop.Chili,
-          foes.filter(
-            ({ e, d }) => d < CHILI_CONE.range && ahead(e, CHILI_CONE.halfAngle, Math.atan2(at.y - me.y, at.x - me.x)),
-          ),
+          burnt.filter(({ e }) => ahead(e, CHILI_CONE.halfAngle, Math.atan2(at.y - me.y, at.x - me.x))),
           ({ e }) => hurts(e, flameDamage) + fire(e),
         ),
       })),
@@ -335,9 +336,7 @@ export class Strategist {
   /** Whoever is closest gets the cold crust of the Rescoldo red hot. */
   private heat(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
     const cold = this.flames(w) && foes.find(({ e }) => isCold(e));
-    // The rest stop a little further than their flame gets, and wait for it to come closer.
-    const stop = CHILI_CONE.range + (this.policy.keepsFlames ? -6 : 10);
-    return cold ? nearest(w, cold.e) === p && !go(p.mover, cold.e, stop, input) : false;
+    return cold ? nearest(w, cold.e) === p && !go(p.mover, cold.e, standFor(Crop.Chili, cold.e), input) : false;
   }
 
   private charge(me: Point, foes: readonly Foe[], input: PlayerInput): boolean {

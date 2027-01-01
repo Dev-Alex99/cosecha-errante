@@ -47,6 +47,12 @@ const ATTACKS: readonly [ServerName, string][] = [
 ];
 const visitorOf = (url: string): string => `visita-${url.replace(/\W+/g, '-')}`;
 
+const SITE = 'https://game.example';
+/** The picture that a chat would show of the page that the server gives, and how the server answers if asked for it. */
+const PREVIEW = `const at = 'http://127.0.0.1:8787/';
+const image = /og:image" content="([^"]+)/.exec(await (await fetch(at)).text())?.[1] ?? '';
+console.log(image, image && (await fetch(at + image.split('/').at(-1))).headers.get('content-type'));`;
+
 const HEALTH = `fetch('http://127.0.0.1:8787/health').then((r) => r.text()).then(console.log)`;
 
 const started = performance.now();
@@ -200,7 +206,14 @@ async function main(): Promise<void> {
   const strict = ['--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges'];
   const chain = [...strict, '--env', 'ADDRESS_HEADER=X-Forwarded-For', '--volume', `${VOLUME}:/app/villages`];
   await start('cadena', chain, NAME);
-  const only = ['--env', 'ADDRESS_HEADER=X-Real-IP', '--env', `PROXY_ADDRESSES=${proxy}`];
+  const only = [
+    '--env',
+    'ADDRESS_HEADER=X-Real-IP',
+    '--env',
+    `PROXY_ADDRESSES=${proxy}`,
+    '--env',
+    `PUBLIC_ORIGIN=${SITE}`,
+  ];
   await start('cabecera', [...strict, ...only], NAME);
   await start('sin-configurar', strict, NAME);
   for (const name of Object.keys(SERVERS) as ServerName[]) {
@@ -209,6 +222,15 @@ async function main(): Promise<void> {
     check(health === '{"ok":true,"rooms":0}', `/health respondió ${health}`);
   }
   done('/health responde, sin permisos de más y con el disco de solo lectura');
+
+  for (const [name, expected] of [
+    ['cabecera', `${SITE}/preview.png image/png`],
+    ['sin-configurar', ''],
+  ] as const) {
+    const seen = await docker('exec', containerOf(name), 'node', '--input-type=module', '-e', PREVIEW);
+    check(seen === expected, `${name}: la vista previa del enlace es «${seen}» y no «${expected}»`);
+  }
+  done('un chat encuentra la imagen del enlace si el servidor sabe su dirección, y ninguna etiqueta si no');
 
   for (const [server, url] of ATTACKS) {
     const { opened, refused } = await greedy(visitorOf(url), url);

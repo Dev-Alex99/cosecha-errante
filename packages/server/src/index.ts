@@ -4,6 +4,7 @@ import { addressReader } from './address.ts';
 import { createGameServer } from './http.ts';
 import { logLine } from './log.ts';
 import { parseOrigins } from './origins.ts';
+import { parseSite } from './preview.ts';
 import { codeVersion, recordingSaver } from './recordings.ts';
 import { RoomManager, startClock } from './rooms.ts';
 import { villagesIn } from './villages.ts';
@@ -22,6 +23,8 @@ const RECORDINGS_DIR = resolve(process.env.RECORDINGS_DIR || resolve(import.meta
 const { ADDRESS_HEADER = '', PROXY_ADDRESSES = '' } = process.env;
 /** Where else the game is hosted, if the page does not come from this server. */
 const ALLOWED_ORIGINS = parseOrigins(process.env.ALLOWED_ORIGINS ?? '');
+/** Where people find the game. What a visitor says in its request is never believed for this. */
+const PUBLIC_ORIGIN = parseSite(process.env.PUBLIC_ORIGIN ?? '');
 /** A client that never answers must not hold up a deploy. */
 const STOP_LIMIT_MS = 2000;
 
@@ -32,6 +35,7 @@ const manager = new RoomManager(Date.now, logLine, recordingSaver(RECORDINGS_DIR
 const server = createGameServer(manager, resolve(import.meta.dirname, '../../client/dist'), {
   addressOf: addressReader(ADDRESS_HEADER, PROXY_ADDRESSES, logLine),
   allowedOrigins: ALLOWED_ORIGINS,
+  site: PUBLIC_ORIGIN,
 });
 
 startClock(() => {

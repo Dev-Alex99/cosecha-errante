@@ -4,6 +4,7 @@ import type { AddressOf } from './address.ts';
 import { Connection } from './connection.ts';
 import { addressKey } from './limits.ts';
 import { mayConnect } from './origins.ts';
+import { pageOf } from './preview.ts';
 import type { RoomManager } from './rooms.ts';
 import { serveFile } from './static.ts';
 
@@ -22,14 +23,17 @@ export interface ServerOptions {
   addressOf?: AddressOf;
   /** Pages of other sites that may play here. By default, only the one this server gives. */
   allowedOrigins?: ReadonlySet<string>;
+  /** Where people find the game, for what a chat shows of its link. Without it, a chat has no picture to show. */
+  site?: string;
 }
 
 /** Serves the client build in `dist` and connects each WebSocket to the rooms. The caller listens and keeps time. */
 export function createGameServer(
   manager: Rooms,
   dist: string,
-  { addressOf = (req) => req.socket.remoteAddress ?? '', allowedOrigins = new Set() }: ServerOptions = {},
+  { addressOf = (req) => req.socket.remoteAddress ?? '', allowedOrigins = new Set(), site = '' }: ServerOptions = {},
 ): GameServer {
+  const page = pageOf(dist, site);
   const http = createServer((req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') {
       res.writeHead(405).end();
@@ -49,7 +53,7 @@ export function createGameServer(
       return;
     }
 
-    serveFile(req, res, dist, path);
+    serveFile(req, res, dist, path, page);
   });
 
   const wss = new WebSocketServer({

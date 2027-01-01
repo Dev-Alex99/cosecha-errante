@@ -183,6 +183,13 @@ it.concurrent('takes the address of the player from where the environment says, 
   expect(child.exitCode).toBe(1);
 });
 
+it.concurrent('does not start with a wrong address of its own site', async (test) => {
+  const { child, next } = start(test, 0, [], { PUBLIC_ORIGIN: 'http://game.example' });
+  expect(await next()).toMatchObject({ event: 'error', message: expect.stringContaining('PUBLIC_ORIGIN') });
+  if (child.exitCode === null) await once(child, 'exit');
+  expect(child.exitCode).toBe(1);
+});
+
 it.concurrent('of a test whose process is killed, ends too', async (test) => {
   const { child, next } = start(test, 0);
   expect(await next()).toMatchObject({ event: 'start' });

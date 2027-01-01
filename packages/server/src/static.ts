@@ -2,6 +2,7 @@ import { createReadStream, statSync } from 'node:fs';
 import type { IncomingMessage, OutgoingHttpHeaders, ServerResponse } from 'node:http';
 import { extname, join, normalize, relative, sep } from 'node:path';
 import { pipeline } from 'node:stream';
+import type { Page } from './preview.ts';
 
 const MIME: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -62,8 +63,17 @@ export function parseRange(header: string | undefined, size: number): [number, n
   return Number(from) < size ? [Number(from), Math.min(to ? Number(to) : Infinity, size - 1)] : null;
 }
 
-/** Answers with a file of `dist`, or 404. `path` is the one of the request, already decoded. */
-export function serveFile(req: IncomingMessage, res: ServerResponse, dist: string, path: string): void {
+/**
+ * Answers with a file of `dist`, or 404. `path` is the one of the request, already decoded. `page`: what is given instead
+ * of index.html, if it is not as it was built.
+ */
+export function serveFile(
+  req: IncomingMessage,
+  res: ServerResponse,
+  dist: string,
+  path: string,
+  page: Page | null = null,
+): void {
   const file = normalize(join(dist, path === '/' ? 'index.html' : path));
   // Decoding can bring back any `..`, so what counts is where the path ends up. Everything below hangs from this check.
   const size = file.startsWith(dist + sep) ? sizeOf(file) : null;
@@ -77,16 +87,24 @@ export function serveFile(req: IncomingMessage, res: ServerResponse, dist: strin
     'cache-control': HASHED.test(relative(dist, file)) ? 'public, max-age=31536000, immutable' : 'no-cache',
     'x-content-type-options': 'nosniff',
   };
-  const send = (status: number, from: string, length: number, range?: { start: number; end: number }): void => {
+  const send = (
+    status: number,
+    from: string | Buffer,
+    length: number,
+    range?: { start: number; end: number },
+  ): void => {
     res.writeHead(status, { ...headers, 'content-length': length });
     if (req.method === 'HEAD') res.end();
+    else if (typeof from !== 'string') res.end(from);
     // Closes the file if the player leaves halfway, and cuts the answer if the file cannot be read.
     else pipeline(createReadStream(from, range), res, () => {});
   };
 
+  const made = file === join(dist, 'index.html') ? page : null;
   const variants = ENCODINGS.flatMap(([encoding, extension]) => {
-    const length = sizeOf(file + extension);
-    return length === null ? [] : [{ encoding, from: file + extension, length }];
+    const from = made?.[encoding] ?? file + extension,
+      length = typeof from === 'string' ? sizeOf(from) : from.length;
+    return length === null ? [] : [{ encoding, from, length }];
   });
   if (variants.length > 0) {
     headers.vary = 'accept-encoding';
@@ -96,7 +114,8 @@ export function serveFile(req: IncomingMessage, res: ServerResponse, dist: strin
       .filter(({ q }) => q > 0)
       .toSorted((a, b) => b.q - a.q);
     if (best) headers['content-encoding'] = best.encoding;
-    send(200, best?.from ?? file, best?.length ?? size);
+    const plain = made?.plain;
+    send(200, best?.from ?? plain ?? file, best?.length ?? plain?.length ?? size);
     return;
   }
 

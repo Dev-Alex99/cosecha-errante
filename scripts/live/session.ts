@@ -166,6 +166,21 @@ together('a real browser', { timeout: 60_000 }, () => {
     expect(await live.noticeAfterKeys()).toBe(text);
   });
 
+  it('what a test leaves the page doing ends before it closes, and is told if it goes wrong', async ({ expect }) => {
+    const other = new Live(opened.browser, dist),
+      ends: string[] = [];
+    await other.open();
+    other.meanwhile(async (page) => {
+      await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
+      ends.push('whole');
+      // As a request that comes while it closes.
+      other.meanwhile(async () => ends.push('late'));
+    });
+    other.meanwhile((page) => page.evaluate(() => Promise.reject(new Error('mine'))));
+    await expect(other.close()).rejects.toThrow('mine');
+    expect(ends).toEqual(['whole']);
+  });
+
   // Firefox still gives a hidden page a frame after 1, 2, 4, 8... seconds.
   it('alone and with the tab hidden, the game waits, still connected, and goes on', async ({ expect, live }) => {
     const { context, page, server } = live;

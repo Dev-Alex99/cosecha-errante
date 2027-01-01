@@ -53,6 +53,9 @@ export class Live {
   private readonly friends: WebSocket[] = [];
   private readonly wires = new Set<{ near: Socket; far: Socket; mute: boolean }>();
   private down = false;
+  private isClosing = false;
+  private readonly errands: Promise<void>[] = [];
+  private readonly wrongs: unknown[] = [];
   private readonly proxy = createServer((near) => {
     if (this.down) {
       near.destroy();
@@ -105,7 +108,27 @@ export class Live {
     await loaded(this.page);
   }
 
+  /**
+   * Does something in the page that the test does not wait for, such as when a request comes. What goes wrong with it makes
+   * the test fail when it ends; but the page does not close halfway through, and then nothing starts.
+   */
+  meanwhile(errand: (page: Page) => Promise<unknown>): void {
+    if (!this.isClosing)
+      this.errands.push(
+        errand(this.page).then(
+          () => {},
+          (error) => void this.wrongs.push(error),
+        ),
+      );
+  }
+
   async close(): Promise<void> {
+    this.isClosing = true;
+    await Promise.all(this.errands);
+    await this.shut();
+    if (this.wrongs.length > 0) throw this.wrongs[0];
+  }
+  private async shut(): Promise<void> {
     await this.context?.close();
     for (const f of this.friends) f.close();
     this.stopClock();

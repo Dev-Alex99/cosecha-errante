@@ -229,8 +229,7 @@ it('hay un sitio para cada cultivo que lleva la bestia, con su tecla, y al que s
   const { hud, w, see } = table();
   const slots = (): Fake[] => at('#slots').children;
   const atHome = slots()[Crop.Chili];
-  const said = (tag: string): string[] =>
-    slots().map(({ children }) => children.find((one) => one.tag === tag)!.textContent);
+  const said = (tag: string): string[] => slots().map((one) => one.children.find((el) => el.tag === tag)!.textContent);
   expect(said('small')).toEqual(['1 · Ráfaga', '2 · Llamarada', '3 · Bomba']);
   see(() => Object.assign(w, { seeds: [Crop.Pumpkin, Crop.Corn], stock: storeOf(6, 3, 1) }), Crop.Corn);
   expect([said('small'), said('b')]).toEqual([

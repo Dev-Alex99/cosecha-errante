@@ -65,3 +65,6 @@ export const outOf = (s: Point, me: Point): Point => ({
   x: me.x + (me.x - s.x) * 0.6,
   y: me.y + (Math.abs(s.y) > 90 ? -Math.sign(s.y) : me.y < s.y ? -1 : 1) * 60,
 });
+
+/** The two of the Rescoldo whose blow has a safe place inside. */
+export const isRing = (state: string): boolean => state === 'second' || state === 'third';

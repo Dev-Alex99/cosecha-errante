@@ -92,6 +92,18 @@ describe('dar de comer desde lejos', () => {
     expect(heard.find(({ cue }) => cue === 'toss')!.x).toBeGreaterThan(AFAR.x + 20);
   });
 
+  it('lo que el servidor no hizo no llega a la boca', () => {
+    const { w, controls, deliver, shown } = sit(Guest.Muleteer, AFAR);
+    w.stock.fill(0);
+    controls.buttons = Btn.Interact;
+    deliver(1);
+    expect(shown).toContain(TOSS);
+    controls.buttons = 0;
+    deliver(TILL_BITE + 30);
+    expect(cues()).not.toContain('feed');
+    expect(hushed).toContain(heard.find(({ cue }) => cue === 'toss')!.maker);
+  });
+
   it('la fruta acaba en la boca, salga de donde salga', () => {
     const ends = [AFAR, { x: 120, y: -90 }].map(({ x, y }) => {
       let end = { x: 0, y: 0 };
@@ -185,6 +197,12 @@ describe('cantar', () => {
     expect(see(0.1)).toEqual([]);
   });
 
+  it.each([{ deed: Deed.Plant }, { downed: true }, { absent: true }])('no las hay de quien está con %o', (is) => {
+    const { see, player } = floor();
+    Object.assign(player, is);
+    expect(see(ROUND.fades)).toEqual([]);
+  });
+
   it('para quien no quiere movimiento, están quietas', () => {
     const { see } = floor(true);
     const places = (notes: Sprite[]) => notes.map(({ x, y }) => [x, y]);
@@ -237,6 +255,43 @@ describe('elegir con quién se va', () => {
     guests[0] = Guest.Muleteer;
     show();
     expect(checked()).toEqual([false, false, true]);
+  });
+
+  it('elegir se pide, y hasta que el servidor no lo dice sigue marcado el de antes', () => {
+    const { show, all, asked, guests } = room(Guest.Usual);
+    show();
+    const radios = all('input') as unknown as (Fake & HTMLInputElement)[];
+    radios[2].checked = true;
+    radios[2].listeners.get('change')!();
+    expect(asked).toEqual([Guest.Muleteer]);
+    expect(radios.map(({ checked }) => checked)).toEqual([true, false, false]);
+    guests[0] = Guest.Muleteer;
+    show();
+    expect(radios.map(({ checked }) => checked)).toEqual([false, false, true]);
+  });
+
+  it('no está donde no hay a quién llevar, ni para quien aún no tiene sitio', () => {
+    const { box, show } = room(Guest.Usual);
+    const isHidden = (): unknown => (box as unknown as HTMLElement).hidden;
+    show(-1);
+    expect(isHidden()).toBe(true);
+    show();
+    expect(isHidden()).toBe(false);
+    expect(box.children.some(({ tag }) => tag === 'label')).toBe(true);
+  });
+
+  it('mira otra vez hasta que han llegado los dibujos, y cada quien se ve de su color', () => {
+    const { show, all } = room(Guest.Usual);
+    show();
+    const { painted } = all('canvas')[0];
+    expect(painted).toHaveLength(1);
+    show();
+    expect(painted, 'nothing has changed').toHaveLength(1);
+    vi.advanceTimersByTime(1000);
+    expect(painted.length).toBeGreaterThan(1);
+    const before = painted.length;
+    show(1);
+    expect(painted).toHaveLength(before + 1);
   });
 
   it('dice lo que da y lo que quita cada uno, y en una línea, lo del elegido', () => {

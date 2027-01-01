@@ -11,6 +11,7 @@ import {
   DAY_TICKS,
   Difficulty,
   GameHost,
+  Guest,
   Keeper,
   Leg,
   NIGHT_TICKS,
@@ -138,6 +139,22 @@ describe('a journey that waits at the village', () => {
     for (let i = 0; i < left; i++) host.step();
     expect(host.world).toMatchObject({ leg: Leg.Road, stretch: 2, day: before.day + 1 });
     expect(host.world.enemies.length).toBeGreaterThan(0);
+  });
+
+  it('each one goes on as whoever they were, and those of before there was an inn, as always', () => {
+    const { world: before } = atTheVillage();
+    before.players.get(1)!.guest = Guest.Singer;
+    const { world } = back(before, [0, 1]);
+    expect([...world.players.values()].map(({ guest }) => guest)).toEqual([Guest.Usual, Guest.Singer]);
+    const old = JSON.parse(JSON.stringify(savedOf(before))) as {
+      journey: { players: { guest?: number }[]; past: { days: { falls?: number }[] } };
+    };
+    for (const one of old.journey.players) delete one.guest;
+    for (const day of old.journey.past.days) delete day.falls;
+    const { journey } = readSaved(old)!;
+    expect(journey!.players.map(({ guest }) => guest)).toEqual([Guest.Usual, Guest.Usual]);
+    expect(journey!.past.days.length).toBeGreaterThan(0);
+    expect(journey!.past.days.some((day) => 'falls' in day)).toBe(false);
   });
 
   it('goes through the same lands', () => {

@@ -36,5 +36,5 @@ export function stepSong(w: World, p: Player): void {
   if (!heard) {
     hush(w, p);
     p.still = SONG.after - 1;
-  } else if (p.deed !== Deed.Sing || (p.still - SONG.after) % SONG.verse === 0) w.begin(p, Deed.Sing);
+  } else if ((p.still - SONG.after) % SONG.verse === 0) w.begin(p, Deed.Sing);
 }

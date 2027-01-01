@@ -141,6 +141,16 @@ describe('la cantora', () => {
     expect(w.players.get(0)!.deed).toBe(Deed.Sing);
   });
 
+  it('calla si ya no queda nadie a quien cantar', () => {
+    const w = playing(singer(1));
+    plant(w, 1, Stage.Growing);
+    run(w, SONG.after + 20);
+    expect(w.players.get(0)!.deed).toBe(Deed.Sing);
+    plant(w, 1, Stage.Empty);
+    run(w, 1);
+    expect(w.players.get(0)!.deed).toBe(Deed.None);
+  });
+
   it('quien no es ella no canta por estar quieto', () => {
     const w = playing({ guest: Guest.Muleteer, ...PLOTS[1] }, { guest: Guest.Usual, ...PLOTS[1] });
     plant(w, 1, Stage.Growing);

@@ -6,6 +6,7 @@ import {
   Deed,
   EnemyKind,
   Ev,
+  Guest,
   Stage,
   USUAL_SEEDS,
   World,
@@ -95,4 +96,13 @@ it('de unos cultivos entre los que hay alguno que no conoce, llegan los de siemp
     other: Seeds = [Crop.Pumpkin, Crop.Chili, Crop.Corn];
   expect(onlyKnownRun({ ...run, seeds: other }).seeds).toEqual(other);
   expect(onlyKnownRun({ ...run, seeds: [Crop.Corn, 9 as CropKind, Crop.Chili] }).seeds).toEqual(USUAL_SEEDS);
+});
+
+it('quien va con alguien que no conoce va como siempre', () => {
+  const w = new World(1);
+  for (const id of [0, 1]) w.addPlayer(id);
+  const run = runState(w, 0);
+  Object.assign(run.players[0], { guest: 99 });
+  Object.assign(run.players[1], { guest: Guest.Singer });
+  expect(onlyKnownRun(run).players.map(({ guest }) => guest)).toEqual([Guest.Usual, Guest.Singer]);
 });

@@ -1,35 +1,15 @@
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { LIVE_PARTS } from './files.mjs';
 
 /**
- * The game as people have it, with the real clock (scripts/ver/live.ts). Nearly all that these tests take is waiting, and
- * only the tests of one file wait at the same time. The longest first, or one of them would be left alone at the end.
+ * The game as people have it, with the real clock (scripts/ver/live.ts). Most of what these tests take is waiting, and only
+ * the tests of one file wait at the same time.
  */
-const PARTS = [
-  'screen',
-  'session',
-  'moments',
-  'packs',
-  'code',
-  'lost-code',
-  'entering',
-  'menus',
-  'entrance',
-  'epilogue',
-  'first-screen',
-  'arriving',
-  'room',
-  'pages',
-  'choices',
-  'village',
-  'gamepad',
-  'dawn',
-  'ending',
-];
-for (const name of PARTS) await import(`./live/${name}.ts`);
+for (const name of LIVE_PARTS.live) await import(`./live/${name}.ts`);
 
-it('leaves none of its parts out: Vitest only looks for *.test.ts', () => {
+it('leaves none of its parts out, here or in live-menu.test.ts: Vitest only looks for *.test.ts', () => {
   const files = readdirSync(join(import.meta.dirname, 'live')).map((file) => file.replace(/\.ts$/, ''));
-  expect(PARTS.toSorted()).toEqual(files.toSorted());
+  expect(Object.values(LIVE_PARTS).flat().toSorted()).toEqual(files.toSorted());
 });

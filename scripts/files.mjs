@@ -7,9 +7,33 @@ export const TEST_FILES = ['packages/*/test/**/*.test.ts', 'scripts/**/*.test.ts
  * Those that open the game in a browser, with sharedBrowser (scripts/ver/shared.ts), in the order they run (order.ts). The
  * longest first. `luz` paints the most: in CI it takes the whole processor, and `live` waits for the real clock.
  */
-export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'luz', 'ver', 'late-drawings'].map(
+export const BROWSER_TESTS = ['live', 'medir', 'sound', 'contra', 'live-menu', 'luz', 'ver', 'late-drawings'].map(
   (name) => `scripts/${name}.test.ts`,
 );
+
+/**
+ * The files of scripts/live/, by the test that runs them: all of those of one wait for the real clock at the same time.
+ * `live-menu` has what happens from opening the page until a game starts. The longest first, or one of them would be left
+ * alone at the end.
+ */
+export const LIVE_PARTS = {
+  live: [
+    'screen',
+    'session',
+    'moments',
+    'packs',
+    'code',
+    'lost-code',
+    'menus',
+    'epilogue',
+    'choices',
+    'village',
+    'gamepad',
+    'dawn',
+    'ending',
+  ],
+  'live-menu': ['entrance', 'entering', 'first-screen', 'arriving', 'room', 'pages'],
+};
 
 const SKIPPED = new Set(['node_modules', 'dist', 'docs/auditorias']);
 

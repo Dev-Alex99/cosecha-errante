@@ -16,6 +16,8 @@ export class Grown {
   private readonly placed: (room: Room) => void;
   private isOn = false;
   private fitted = '';
+  /** The window in which it was decided how much room things take. */
+  private sized = '';
   private isDrawn = true;
   /** Whatever moves something of what is written moves what grows around it. */
   private readonly watch = new ResizeObserver(() => this.fit());
@@ -38,7 +40,7 @@ export class Grown {
   /** It goes back to the beast. The dialog is a window again. */
   hide(): void {
     this.isOn = false;
-    this.fitted = '';
+    this.fitted = this.sized = '';
     this.isDrawn = true;
     this.watch.disconnect();
     this.roots.leave();
@@ -49,8 +51,13 @@ export class Grown {
     const { box } = this;
     if (!this.isOn || !this.isDrawn || !box.checkVisibility()) return;
     // What does not fit is said in less room: what is pressed is always on the screen.
-    box.classList.remove('tight');
-    box.classList.toggle('tight', box.scrollHeight > box.clientHeight);
+    const size = `${innerWidth} ${innerHeight}`;
+    // What came late is under the rest, which does not move for it: the page is only longer.
+    if (size !== this.sized || !box.classList.contains('late')) {
+      box.classList.remove('tight');
+      box.classList.toggle('tight', box.scrollHeight > box.clientHeight);
+    }
+    this.sized = size;
     const { opens, ...page } = this.look(),
       room = measure({ box, ...page });
     const again = this.fitted !== '',

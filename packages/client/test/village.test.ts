@@ -231,7 +231,7 @@ describe('el pueblo que se ve', () => {
   });
 
   it('lo que pide cada obra espera a que se vayan las letras grandes, y sale obra a obra, de izquierda a derecha', () => {
-    const { village, layers } = standing(),
+    const { village, layers, draw } = standing(),
       step = (dt: number, ahead = 0): void => village.draw(dt, RUINS, ahead, false);
     /** Across, the middle of what each building asks for, and how much of it is seen. */
     const asks = (): { at: number; alpha: number }[] =>
@@ -263,6 +263,11 @@ describe('el pueblo que se ve', () => {
     expect(asks()).toHaveLength(40);
     village.titled = true;
     step(0.1);
+    expect(asks()).toEqual([]);
+    // And at the next village they wait again.
+    village.titled = false;
+    draw(null);
+    for (let i = 0; i < 20; i++) step(0.1, 300 - i * 10);
     expect(asks()).toEqual([]);
   });
 

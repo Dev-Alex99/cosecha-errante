@@ -39,7 +39,10 @@ export interface Policy {
   quenches: boolean;
   /** The same for that of the ice, and melts what it freezes. */
   melts: boolean;
-  /** Shoots while there is a boss. If not, from when it comes the team only looks after the farm and the beast. */
+  /**
+   * Shoots while there is a boss. If not, from when it comes the team only looks after the farm and the beast, and makes
+   * it cry if it `drowns`.
+   */
   fights: boolean;
   /** Shoots chilli. If not, it is only food. */
   flames: boolean;
@@ -254,6 +257,8 @@ export const STRATEGIES = {
     gives: 'sobs',
   },
   ahogaJefes: { seeds: NO_PUMPKIN, drowns: true },
+  // `noDispara`, but for the tears: whether they win on their own.
+  soloLlora: { seeds: NO_PUMPKIN, drowns: true, fights: false },
   medio: { uncoordinated: 'shares' },
   aLoMismo: { uncoordinated: 'same' },
 } as const satisfies Record<string, Strategy>;

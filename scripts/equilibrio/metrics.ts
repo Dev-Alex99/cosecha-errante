@@ -70,6 +70,7 @@ export const METRICS = {
     read: (r) => r.hunt && r.hunt.plants * 100,
     unit: '% de su vida que le quitan las plantas despiertas',
   },
+  reinaLagrimas: { read: (r) => r.hunt && r.hunt.tears * 100, unit: '% de su vida que le quitan las lágrimas' },
   reinaPiedras: { read: (r) => r.hunt && r.hunt.sling * 100, unit: '% de su vida que le quitan las piedras' },
   reinaCome: { read: (r) => r.hunt?.eaten ?? null, unit: 'plantas que se come parada' },
   reinaSuelta: { read: (r) => r.hunt?.dropped ?? null, unit: 'veces que se la hace soltar una planta' },

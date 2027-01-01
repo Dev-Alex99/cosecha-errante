@@ -236,18 +236,26 @@ export class Village {
     this.neighbours = new Neighbours(scene, inn ? [...NEIGHBOURS, inn.lives] : NEIGHBOURS);
   }
 
+  /** It takes the place of that one, where the beast is the same as it was and so is what has been said. */
+  follow({ rest, clear, isReached }: Village): void {
+    Object.assign(this.rest, rest);
+    this.clear = clear;
+    this.isReached = isReached;
+  }
+
   /** `ahead`: units of land until the beast is beside it. */
   draw(dt: number, village: Rebuilt | null, ahead: number, isNew: boolean): void {
     const { scene, stance, rest } = this;
     this.isBeside = village !== null && Math.abs(ahead) < 1;
     if (!village || ahead > SEEN) {
       if (this.isSeen) this.hide();
+      this.isReached = false;
       return;
     }
     const anew = isNew || !this.isSeen;
     // Whoever has just come in finds it all there, unless they have still to be told where they are.
     if (isNew) this.clear = Infinity;
-    this.isReached = isNew || this.isBeside || (this.isReached && this.isSeen);
+    this.isReached ||= isNew || this.isBeside;
     this.clear = this.titled || !this.isReached ? 0 : this.clear + dt;
     this.isSeen = true;
     stance.time = scene.time;

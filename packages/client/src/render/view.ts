@@ -279,7 +279,7 @@ export class View {
     const before = beast.village;
     before?.hide();
     beast.village = new Village(this.scene, beast.valley, inn);
-    Object.assign(beast.village.rest, before?.rest);
+    if (before) beast.village.follow(before);
   }
 
   private fit(inMenu: boolean): void {

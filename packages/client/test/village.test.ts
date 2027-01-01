@@ -179,7 +179,7 @@ describe('el pueblo que se ve', () => {
         (s): s is Sprite => s instanceof Sprite && s.visible && boards.includes(s.texture),
       );
     };
-    return { village, draw, drawn, counts, sign, layers };
+    return { village, draw, drawn, counts, sign, layers, scene };
   }
 
   it('un cartel en el borde dice hacia dónde está, solo si se puede ir y no se ve', () => {
@@ -269,6 +269,19 @@ describe('el pueblo que se ve', () => {
     draw(null);
     for (let i = 0; i < 20; i++) step(0.1, 300 - i * 10);
     expect(asks()).toEqual([]);
+  });
+
+  it('si la posada llega con el pueblo ya puesto, lo que piden las obras sigue donde estaba', () => {
+    const { village, counts, scene, layers } = standing();
+    for (let i = 0; i < 20; i++) village.draw(0.1, RUINS, 0, false);
+    const all = counts();
+    expect(all).toHaveLength(20);
+    const late = new Village(scene, layers.land, INN);
+    village.hide();
+    expect(counts()).toEqual([]);
+    late.follow(village);
+    late.draw(0.1, RUINS, -3, false);
+    expect(counts()).toEqual(all);
   });
 
   it('quien llega cuando la bestia aún baja los encuentra ya puestos, y no se quitan después', () => {

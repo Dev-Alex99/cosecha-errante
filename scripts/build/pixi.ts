@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
@@ -142,20 +143,9 @@ const HOLLOW: typeof INSTEAD = Object.fromEntries(
 /** The one in which somebody read who calls each of those methods. */
 const READ = '8.24.0';
 
-/**
- * Leaves those files out of the build. If another version of Pixi no longer has one of them, the build says so, and also if
- * it is not the version that was read: something new may call what is left out.
- */
-export function onlyWebGL(instead = { ...INSTEAD, ...HOLLOW }, read = READ): Plugin {
-  const left = new Set<string>();
+/** Gives those files in the place of the ones of Pixi. `left` loses each one that it gives. */
+function swap(instead: typeof INSTEAD, read: string, left?: Set<string>): Required<Pick<Plugin, 'resolveId' | 'load'>> {
   return {
-    name: 'only-webgl',
-    apply: 'build',
-    enforce: 'pre',
-    buildStart() {
-      left.clear();
-      for (const file of Object.keys(instead)) left.add(file);
-    },
     resolveId: (id) => (id === LEFT_OUT ? `\0${id}` : null),
     load(id) {
       if (id === `\0${LEFT_OUT}`) return SAYS;
@@ -179,9 +169,27 @@ export function onlyWebGL(instead = { ...INSTEAD, ...HOLLOW }, read = READ): Plu
         if (code === was)
           this.error(`Pixi has changed ${file}: look again at what to take out of it in scripts/build/pixi.ts.`);
       }
-      left.delete(file);
+      left?.delete(file);
       return { code, moduleSideEffects: file.endsWith('init.mjs') };
     },
+  };
+}
+
+/**
+ * Leaves those files out of the build. If another version of Pixi no longer has one of them, the build says so, and also if
+ * it is not the version that was read: something new may call what is left out.
+ */
+export function onlyWebGL(instead = { ...INSTEAD, ...HOLLOW }, read = READ): Plugin {
+  const left = new Set<string>();
+  return {
+    name: 'only-webgl',
+    apply: 'build',
+    enforce: 'pre',
+    buildStart() {
+      left.clear();
+      for (const file of Object.keys(instead)) left.add(file);
+    },
+    ...swap(instead, read, left),
     buildEnd(error) {
       if (!error && left.size > 0)
         this.error(
@@ -190,3 +198,15 @@ export function onlyWebGL(instead = { ...INSTEAD, ...HOLLOW }, read = READ): Plu
     },
   };
 }
+
+/**
+ * For `pnpm dev`, whose Pixi is whole: what the game never gets to says its name there too, so that nobody finds out in the
+ * build. Vite keeps Pixi ready from one day to the next, and only looks at the name to know if it is another one.
+ */
+export const sameInDev = () => ({
+  name: `pixi-in-dev-${createHash('sha256')
+    .update(JSON.stringify([UNREACHABLE, SAYS, hollow.toString()]))
+    .digest('hex')
+    .slice(0, 8)}`,
+  ...swap(HOLLOW, READ),
+});

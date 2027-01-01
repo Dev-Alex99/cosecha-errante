@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { packDrawings } from '../../scripts/arte/dev.ts';
 import { codeParts } from '../../scripts/build/parts.ts';
-import { onlyWebGL } from '../../scripts/build/pixi.ts';
+import { onlyWebGL, sameInDev } from '../../scripts/build/pixi.ts';
 import { devPorts } from '../../scripts/dev-ports.mjs';
 import { precompress } from '../../scripts/precompress.ts';
 
@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
       strictPort: true,
       proxy: { '/ws': { target: `ws://127.0.0.1:${ports.server}`, ws: true } },
     },
+    optimizeDeps: { rolldownOptions: { plugins: [sameInDev()] } },
     build: {
       target: 'es2023',
       assetsInlineLimit: 0,

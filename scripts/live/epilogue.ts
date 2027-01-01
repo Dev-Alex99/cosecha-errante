@@ -161,13 +161,13 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
     const { page } = live;
     const world = await far(live, 0);
     world.village = { v: 1, relics: [], works: { [Building.Granary]: { level: 2, given: [], relic: false } } };
-    // The beast of the game goes on walking under the scene, and there nobody sees it.
+    // The beast of the game goes on walking under the scene, and there nobody sees it. Once it is over, it is heard again.
     const steps = await page.evaluateHandle(() => {
       const all: number[] = [],
         player = window.__ce!.sound!.player,
         play = player.play.bind(player);
       player.play = (...cue) => {
-        if (cue[0] === 'beastStep') all.push(performance.now());
+        if (cue[0] === 'beastStep' && document.querySelector('#epilogue:not([inert])')) all.push(performance.now());
         play(...cue);
       };
       return all;
@@ -177,7 +177,7 @@ describe.concurrent('how a journey ends', { timeout: 60_000 }, () => {
     expect(world.phase).toBe(Phase.Won);
     expect(await words(page)).toEqual(['Las colinas no nacen.', 'Llegan.']);
     await expect.poll(() => read(page)).toEqual(TREE);
-    expect(await steps.evaluate((all) => all.filter((at) => at > window.last.since))).toEqual([]);
+    expect(await steps.jsonValue()).toEqual([]);
     expect(await page.$eval('#lobby', (el) => el.classList.contains('won'))).toBe(true);
   });
 

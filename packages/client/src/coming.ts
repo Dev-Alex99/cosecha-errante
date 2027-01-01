@@ -1,4 +1,16 @@
-import { Boss, Crop, Leg, isLastNight, waiting, type BossKind, type CropKind, type Snapshot } from '@ce/shared';
+import {
+  BIOMES,
+  Boss,
+  Crop,
+  Leg,
+  isLastNight,
+  isLastStretch,
+  waiting,
+  type BossKind,
+  type CropKind,
+  type RunState,
+  type Snapshot,
+} from '@ce/shared';
 import type { LaterPack } from './art/drawing.ts';
 
 // When each part of the code and each pack of drawings is asked for. Of those of a stretch of the journey, nothing
@@ -111,13 +123,16 @@ function thingsOf(
   isLast: boolean,
   seeds: readonly CropKind[],
   crafts: boolean,
+  raised: boolean,
 ): Things {
-  const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])];
+  const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])],
+    // The hill has what the group has raised. Whoever has come back in the last stretch has not been in the village.
+    told = [...(isLast && raised ? [{ code: [], drawings: OF_THE_VILLAGE.drawings }] : []), OF_THE_END];
   const all = {
     road: [OF_THE_ROAD],
-    close: [OF_THE_ROAD, ...end, OF_THE_END],
+    close: [OF_THE_ROAD, ...end, ...told],
     // After the last one there is no village.
-    pass: [...end, OF_THE_ROAD, ...(isLast ? [] : [OF_THE_VILLAGE]), OF_THE_END],
+    pass: [...end, OF_THE_ROAD, ...(isLast ? [] : [OF_THE_VILLAGE]), ...told],
     // The light of the pass goes on over the shell while the beast goes down.
     village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD, OF_THE_END],
   }[chapter];
@@ -144,9 +159,19 @@ export class Coming {
     this.told = '';
   }
 
+  /** With each snapshot, and with what is known of the journey. */
+  follow(
+    s: Pick<Snapshot, 'leg' | 'progress'>,
+    run: Pick<RunState, 'biome' | 'stretch' | 'seeds' | 'village'>,
+    crafts: boolean,
+  ): void {
+    const raised = Object.values(run.village.works).some(({ level }) => level > 0);
+    this.step(s, BIOMES[run.biome].boss, isLastStretch(run), run.seeds, crafts, raised);
+  }
+
   /**
-   * With each snapshot. `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `crafts`: the workshop
-   * stands.
+   * `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `crafts`: the workshop
+   * stands. `raised`: something does, whatever it is.
    */
   step(
     s: Pick<Snapshot, 'leg' | 'progress'>,
@@ -154,11 +179,12 @@ export class Coming {
     isLast: boolean,
     seeds: readonly CropKind[],
     crafts = false,
+    raised = crafts,
   ): void {
     const chapter = chapterOf(s),
-      now = `${chapter} ${boss} ${isLast} ${seeds.join()} ${crafts}`;
+      now = `${chapter} ${boss} ${isLast} ${seeds.join()} ${crafts} ${raised}`;
     if (now === this.told) return;
     this.told = now;
-    this.ask(thingsOf(chapter, boss, isLast, seeds, crafts));
+    this.ask(thingsOf(chapter, boss, isLast, seeds, crafts, raised));
   }
 }

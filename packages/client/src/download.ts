@@ -74,6 +74,14 @@ export class Later<T extends string> {
     return this.running ?? Promise.resolve();
   }
 
+  /** Nobody needs those any more, whatever else is wanted, which goes on. By the end, none of them is on its way. */
+  drop(names: readonly T[]): Promise<void> {
+    return this.want(this.wanted.filter((name) => !names.includes(name)));
+  }
+  isWanted(name: T): boolean {
+    return this.wanted.includes(name);
+  }
+
   /** Those, or what was already wanted, a limited number of times more for what was given up. */
   load(names: readonly T[] = this.wanted): Promise<void> {
     for (const one of this.missing.values()) if (one.failures > RETRIES.length) one.failures = 0;

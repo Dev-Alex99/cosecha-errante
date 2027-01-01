@@ -1,8 +1,6 @@
 import {
-  BIOMES,
   Leg,
   Phase,
-  isLastStretch,
   type ClientMessage,
   type ErrorReason,
   type RosterEntry,
@@ -253,7 +251,7 @@ export function openSession(menu: Menu) {
       showChoices();
     };
     next.onStep = (s, turns) => {
-      if (known) coming.step(s, BIOMES[known.biome].boss, isLastStretch(known), known.seeds, next.shell.crafts > 0);
+      if (known) coming.follow(s, known, next.shell.crafts > 0);
       if (turns) askAgain();
     };
     next.onRun = (now) => {
@@ -363,15 +361,14 @@ export function openSession(menu: Menu) {
       add(part);
       addSounds(when, part.made);
     };
-  const addLate = (when: Made[0], part: Code['onion' | 'ember' | 'hunger']): void => {
+  const addLate = (part: Code['onion' | 'ember' | 'hunger']): void => {
     if ('outlines' in part) view.addOnion(part);
     addCards(part.cards);
-    addSounds(when, part.made);
   };
   /** What each part of the code is for, when it arrives. */
   const parts = codeLater({
     outlines: ({ plainClips }) => view.assets.paintPlain(plainClips),
-    onion: (part) => addLate('game', part),
+    onion: withSounds('game', addLate),
     sound({ startSound, StateSounds, showVolumes }) {
       sound = startSound();
       sound.library.later.onGone = menu.onGone;
@@ -434,8 +431,8 @@ export function openSession(menu: Menu) {
       view.addFury(part);
       for (const [when, theirs] of part.made) addSounds(when, theirs);
     },
-    ember: (part) => addLate('ember', part),
-    hunger: (part) => addLate('hunger', part),
+    ember: withSounds('ember', addLate),
+    hunger: withSounds('hunger', addLate),
     guide: ({ startGuide }) => startGuide({ view, controls, addSounds, game: () => game }),
   });
   parts.onGone = menu.onGone;

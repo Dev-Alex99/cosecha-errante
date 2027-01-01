@@ -59,6 +59,30 @@ describe('lo que se descarga ya empezada la partida', () => {
     await loaded;
   };
 
+  it('lo que ya no hace falta se deja de pedir, y lo demás sigue', async () => {
+    const all = later('a', 'b', 'c');
+    failures = { a: 1 };
+    void all.want(['a', 'b']);
+    void all.drop(['a', 'c']);
+    await vi.runAllTimersAsync();
+    expect(asked).toEqual(['a', 'b']);
+    expect(['a', 'b', 'c'].map((name) => all.isWanted(name))).toEqual([false, true, false]);
+  });
+
+  it('quien deja de pedir lo que ya viene de camino sabe cuándo ha llegado, para soltarlo', async () => {
+    let arrive = (): void => {};
+    const all = new Later(['a'], () => new Promise((resolve) => (arrive = resolve)));
+    void all.want(['a']);
+    await vi.advanceTimersByTimeAsync(0);
+    let isOver = false;
+    void all.drop(['a']).then(() => (isOver = true));
+    await vi.advanceTimersByTimeAsync(10);
+    expect(isOver).toBe(false);
+    arrive();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(isOver).toBe(true);
+  });
+
   it('llega de uno en uno y en su orden, aunque se pida dos veces', async () => {
     let arrive = (): void => {};
     const all = new Later(['a', 'b'], (name) => {

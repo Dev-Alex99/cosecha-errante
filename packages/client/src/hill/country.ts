@@ -38,6 +38,8 @@ export interface Land {
    * melts into `under` before the line where it would be seen twice.
    */
   winds: readonly number[];
+  /** Of one that goes back: the row where nothing of it is left but what is under it. Without it, its last one. */
+  ends?: number;
   strip: ClipName;
   /** The one that stayed there, and where it is when the shot starts. */
   far: ClipName | null;
@@ -375,7 +377,7 @@ export class Country {
     this.lay(gone, window, melts);
     // Its feet are in the grass.
     kit.row(this.blades, land.blades ? kit.frame('blades.row') : null, GROUND, 1, gone, left, right);
-    const ends = melts ? DEEP : DEEP * 2;
+    const ends = melts ? (land.ends ?? DEEP) : DEEP * 2;
     if (melts) this.melt(sinks, 'weave.high', SINKS, ends, window);
     else for (const s of sinks) s.visible = false;
     deep.position.set(left - 12, ends);

@@ -7,5 +7,5 @@ export const tightCob: UpgradeDef = {
   family: 'weapon',
   crop: Crop.Corn,
   crafted: 2,
-  stats: { kernelDamage: 1.25, kernelSpread: 0.1, kernelLife: 4 / 3 },
+  stats: { kernelDamage: 1.18, kernelSpread: 0.1, kernelLife: 4 / 3 },
 };

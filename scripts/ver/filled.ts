@@ -1,7 +1,7 @@
 import { clockText } from '../../packages/client/src/alerts.ts';
 import type { Hand } from '../../packages/client/src/cards.ts';
 import type { Standing } from '../../packages/client/src/upgrades.ts';
-import { UPGRADE_CARDS } from '../../packages/client/src/entities/gifts.ts';
+import { UPGRADE_CARDS, type OfferedId } from '../../packages/client/src/entities/gifts.ts';
 import { ENEMY_CARDS } from '../../packages/client/src/entities/index.ts';
 import { handsOf } from '../../packages/client/src/hands.ts';
 import '../../packages/client/test/all-cards.ts';
@@ -63,6 +63,12 @@ export const LONGEST_HANDS = hands.map(({ key, title, cards }) => ({
     .toSorted((a, b) => b.text.length - a.text.length)
     .slice(0, 3),
 }));
+
+/** Three upgrades that say as much as any, offered together. */
+export const LONGEST_OFFER = Object.values(Upgrade)
+  .filter((id) => id in UPGRADE_CARDS && id !== Upgrade.Trial)
+  .toSorted((a, b) => UPGRADE_CARDS[b as OfferedId].text.length - UPGRADE_CARDS[a as OfferedId].text.length)
+  .slice(0, 3);
 
 /** The longest that each part can say, with a full team. Of the cards, what is given. */
 export const fillScreen = (store: string, hand: (typeof LONGEST_HANDS)[number]): void => {

@@ -38,6 +38,7 @@ it('la vida del jefe y lo que se dice en los bordes, desde que llega su parte', 
   w.start();
   const see = (): void => hud.update(decodeSnapshot(encodeSnapshot(w)), 0, Crop.Corn, '', false, 10);
   const done: string[] = [];
+  let looks = 0;
   const Reign = class {
     see(_: unknown, word: string): void {
       done.push(`see ${word}`);
@@ -55,6 +56,12 @@ it('la vida del jefe y lo que se dice en los bordes, desde que llega su parte', 
     }
     begin(): void {
       done.push('begin edges');
+    }
+    look(): void {
+      looks++;
+    }
+    hold(on: boolean): void {
+      done.push(`hold ${on}`);
     }
   };
   const isLow = (): boolean[] => {
@@ -75,6 +82,14 @@ it('la vida del jefe y lo que se dice en los bordes, desde que llega su parte', 
   see();
   expect(isLow()).toEqual([true, true, true]);
   expect(done).toEqual(['warn 1', 'see ', 'begin reign', 'begin edges', 'step', 'see ']);
+  hud.hold(true);
+  hud.hold(false);
+  expect(done.slice(-2)).toEqual(['hold true', 'hold false']);
+  // Each time that something of the interface has another place, and not in every frame.
+  looks = 0;
+  hud.moved();
+  hud.clear({} as never, {} as never);
+  expect(looks).toBe(1);
   w.enemies = [];
   see();
   expect(isLow()).toEqual([true, false, false]);

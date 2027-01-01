@@ -39,12 +39,15 @@ const LASTS = (LAST_NIGHT.warns * 1000) / TICK_RATE,
 const OTHERS =
   '#beast, #trip, #bane.on, #alarm:not(:empty), #notice:not(:empty), #mine > *, #slots, #hint:not(:empty), #cards, #title.show > canvas, #lesson.on, #touch .round';
 
+const isOver = (left: number, top: number, { width, height }: Size, others: readonly Box[]): boolean =>
+  others.some((o) => left < o.right && left + width > o.left && top < o.bottom && top + height > o.top);
+
 const within = (n: number, low: number, high: number): number => Math.max(low, Math.min(high, n));
 
 /**
  * Its upper left corner: beside its edge, as near as there is room to where it points to. From the edges of the sides it
  * does not move away while there is room in them, which the buttons for the fingers may not leave; from the other two it
- * does, before it points to somewhere else.
+ * does, before it points to somewhere else. Null if there is no room for it anywhere.
  */
 export function settle(
   to: { x: number; y: number },
@@ -52,7 +55,7 @@ export function settle(
   side: Side,
   others: readonly Box[],
   view: Size,
-): { left: number; top: number } {
+): { left: number; top: number } | null {
   const ends = { x: view.width - width - MARGIN, y: view.height - height - MARGIN },
     x = within(to.x - width / 2, MARGIN, ends.x),
     y = within(to.y - height / 2, MARGIN, ends.y),
@@ -63,16 +66,13 @@ export function settle(
     };
   const lefts = [first.left, ...others.flatMap((o) => [o.left - width - MARGIN, o.right + MARGIN])],
     tops = [first.top, ...others.flatMap((o) => [o.top - height - MARGIN, o.bottom + MARGIN])];
-  let best = first,
+  let best: typeof first | null = null,
     least = Infinity;
   for (const left of lefts)
     for (const top of tops) {
       const far = (isFlat ? view.height : 2) * Math.abs(left - first.left) + Math.abs(top - first.top);
       if (far >= least || left < MARGIN || left > ends.x || top < MARGIN || top > ends.y) continue;
-      const isOver = others.some(
-        (o) => left < o.right && left + width > o.left && top < o.bottom && top + height > o.top,
-      );
-      if (isOver) continue;
+      if (isOver(left, top, { width, height }, others)) continue;
       least = far;
       best = { left, top };
     }
@@ -130,6 +130,8 @@ interface Shown {
 export class Edges {
   private shown: Shown[] = [];
   private looked = -Infinity;
+  /** When the game stopped, or 0. */
+  private held = 0;
   /** What there is to read, and how high it is. */
   private foot = 0;
   private text = '';
@@ -137,9 +139,12 @@ export class Edges {
   private room = '';
   private readonly box = document.createElement('div');
   private readonly banner: HTMLElement;
+  /** What there is to read has gone to another place. */
+  private readonly moved: () => void;
 
-  constructor(hud: HTMLElement, banner: HTMLElement) {
+  constructor(hud: HTMLElement, banner: HTMLElement, moved: () => void) {
     this.banner = banner;
+    this.moved = moved;
     this.box.id = 'fronts';
     this.box.role = 'status';
     hud.append(this.box);
@@ -164,7 +169,20 @@ export class Edges {
       this.shown.push({ front, el, size: el.getBoundingClientRect(), until: now + LASTS, isPlaced: false });
       mark('front', el);
     }
+    this.look();
+  }
+
+  /** Something around has another size or says something else: it does not wait for the next look. */
+  look(): void {
     this.looked = -Infinity;
+  }
+
+  /** The game stops, or goes on: what comes takes as much longer. */
+  hold(on: boolean): void {
+    if (on === this.held > 0) return;
+    const now = performance.now();
+    if (!on) for (const one of this.shown) one.until += now - this.held;
+    this.held = on ? now : 0;
   }
 
   /** In every frame, once it is known where the screen is. It looks around now and then, and its styles do the rest. */
@@ -174,18 +192,22 @@ export class Edges {
     const isLow = banner.classList.contains('low') && banner.classList.contains('show');
     if (!isLow) this.text = '';
     if (this.shown.length === 0 && !isLow) return;
-    if (now - this.looked < LOOKS && (!isLow || banner.textContent === this.text)) return;
+    if (now - this.looked < LOOKS) return;
     this.looked = now;
     this.drop(({ until }) => now >= until);
     const others: Box[] = Array.from(document.querySelectorAll(OTHERS), (el) => el.getBoundingClientRect()).filter(
       ({ width }) => width > 0,
     );
-    if (isLow) others.push(this.lay(others));
+    if (isLow) {
+      const at = this.lay(others);
+      if (at) others.push(at);
+    }
     const view = { width: innerWidth, height: innerHeight };
     for (const one of this.shown) {
       const { front, el, size } = one;
       const to = { x: (front.x - x) * scale, y: (front.y - y) * scale },
-        { left, top } = settle(to, size, front.side, others, view);
+        // With no room for it, over whatever there is: it warns of a danger.
+        { left, top } = settle(to, size, front.side, others, view) ?? settle(to, size, front.side, [], view)!;
       el.classList.toggle('slides', one.isPlaced);
       one.isPlaced = true;
       el.style.translate = `${Math.round(left)}px ${Math.round(top)}px`;
@@ -217,8 +239,11 @@ export class Edges {
     banner.style.setProperty('--said', `${Math.ceil(said.getBoundingClientRect().width) + 1}px`);
   }
 
-  /** At the foot, over whatever there is there. While it says the same it only goes up. */
-  private lay(others: readonly Box[]): Box {
+  /**
+   * At the foot, over whatever there is there. While it says the same it only goes up, unless there is something there. Where there is no room for it, as
+   * with the cards open in a low window, it goes back to where it is said without a boss, and null.
+   */
+  private lay(others: readonly Box[]): Box | null {
     this.trim();
     const { banner } = this,
       { left, width, height } = banner.getBoundingClientRect(),
@@ -228,10 +253,21 @@ export class Edges {
         .filter((one) => one.left - MARGIN < left + width && one.right + MARGIN > left)
         .map(({ top, bottom }) => ({ left: -Infinity, top, right: Infinity, bottom })),
       at = settle({ x: left + width / 2, y: innerHeight }, { width, height }, 'down', under, view);
-    const foot = Math.round(innerHeight - at.top - height);
-    this.foot = banner.textContent === this.text ? Math.max(this.foot, foot) : foot;
+    if (!at) {
+      banner.classList.remove('low');
+      this.moved();
+      return null;
+    }
+    const before = this.foot,
+      isSame = banner.textContent === this.text,
+      foot = Math.round(innerHeight - at.top - height);
+    const stays = isSame && before > foot && !isOver(left, innerHeight - before - height, { width, height }, others);
+    this.foot = stays ? before : foot;
     this.text = banner.textContent;
-    banner.style.setProperty('--foot', `${this.foot}px`);
+    if (!isSame || this.foot !== before) {
+      banner.style.setProperty('--foot', `${this.foot}px`);
+      this.moved();
+    }
     const bottom = innerHeight - this.foot;
     return { left, right: left + width, top: bottom - height, bottom };
   }

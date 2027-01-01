@@ -29,7 +29,7 @@ describe('dónde se pone un aviso del borde', () => {
     for (const side of ['left', 'right', 'up', 'down'] as Side[])
       for (const x of [-100, 0, 300, 500, 800, 1200])
         for (const y of [-100, 0, 300, 590, 800]) {
-          const at = settle({ x, y }, leaf, side, all, view);
+          const at = settle({ x, y }, leaf, side, all, view)!;
           expect(all.filter((one) => isOver(at, one))).toEqual([]);
           expect([at.left >= 0, at.left + leaf.width <= 1000, at.top >= 0, at.top + leaf.height <= 600]).toEqual(
             Array(4).fill(true),
@@ -38,6 +38,10 @@ describe('dónde se pone un aviso del borde', () => {
           expect({ left: 8, right: 832, up: at.left, down: at.left }[side]).toBe(at.left);
         }
   });
+});
+
+it('si no cabe en ningún sitio, lo dice', () => {
+  expect(settle({ x: 500, y: 0 }, leaf, 'up', [box(0, 0, 1000, 600)], view)).toBeNull();
 });
 
 it('si su borde está lleno, al lado de lo que lo llena', () => {
@@ -66,6 +70,7 @@ describe('lo que se dice en los bordes', () => {
   /** How many times it looks at what there is around. */
   let looks: number;
   let hud: Fake, banner: Fake, wide: number;
+  const moves = vi.fn<() => void>();
   const sized = (width: number, height: number, left = 0, top = 0): Fake => {
     const one = new Fake();
     Object.assign(one, {
@@ -107,7 +112,7 @@ describe('lo que se dice en los bordes', () => {
     vi.unstubAllGlobals();
   });
   const table = () => {
-    const edges = new Edges(hud as unknown as HTMLElement, banner as unknown as HTMLElement);
+    const edges = new Edges(hud as unknown as HTMLElement, banner as unknown as HTMLElement, moves);
     const fronts = (): Fake[] => hud.children[0].children;
     const step = (scenery: object = empty): void => edges.step(scenery as Scenery, sight);
     return { edges, fronts, step };
@@ -276,13 +281,14 @@ describe('lo que se dice en los bordes', () => {
   });
 
   it('mira otra vez en cuanto hay otra cosa que leer', () => {
-    const { step } = table();
+    const { edges, step } = table();
     for (const name of ['show', 'low']) banner.classList.add(name);
     banner.textContent = 'Las piedras rebotan';
     step();
     step();
     expect(looks).toBe(1);
     banner.textContent = 'Otra cosa';
+    edges.look();
     step();
     expect(looks).toBe(2);
   });
@@ -343,5 +349,58 @@ describe('lo que se dice en los bordes', () => {
       [1, 1, 5, 1],
     ]);
     drawn = [];
+  });
+
+  it('si al pie no cabe sin tapar lo que hay, lo que hay que leer vuelve a su sitio de siempre', () => {
+    const { step } = table();
+    for (const name of ['show', 'low']) banner.classList.add(name);
+    banner.textContent = 'Las piedras rebotan';
+    moves.mockClear();
+    step();
+    expect([banner.classList.contains('low'), moves.mock.calls.length]).toEqual([true, 1]);
+    // The cards open, and above them there is who plays and the alarm.
+    others = [sized(400, 400, 300, 320), sized(700, 290, 300)];
+    vi.advanceTimersByTime(200);
+    step();
+    expect([banner.classList.contains('low'), moves.mock.calls.length]).toEqual([false, 2]);
+    expect(banner.classList.contains('show')).toBe(true);
+  });
+
+  it('no se queda arriba si ahora hay algo allí', () => {
+    const { step } = table();
+    const foot = (): string | undefined => {
+      vi.advanceTimersByTime(200);
+      step();
+      return banner.values.get('--foot');
+    };
+    for (const name of ['show', 'low']) banner.classList.add(name);
+    banner.textContent = 'Las piedras rebotan';
+    others = [sized(400, 200, 440, 520)];
+    expect(foot()).toBe('208px');
+    others = [];
+    expect(foot()).toBe('208px');
+    // The alarm comes out there.
+    others = [sized(300, 40, 500, 480)];
+    expect(foot()).toBe('8px');
+  });
+
+  it('la pausa no gasta el tiempo de las hojas', () => {
+    const { edges, fronts, step } = table();
+    edges.warn([right]);
+    step();
+    edges.hold(false);
+    vi.advanceTimersByTime(1000);
+    edges.hold(true);
+    vi.advanceTimersByTime(5000);
+    edges.hold(true);
+    edges.hold(false);
+    step();
+    expect(fronts()).toHaveLength(1);
+    vi.advanceTimersByTime(1400);
+    step();
+    expect(fronts()).toHaveLength(1);
+    vi.advanceTimersByTime(200);
+    step();
+    expect(fronts()).toHaveLength(0);
   });
 });

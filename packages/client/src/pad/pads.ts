@@ -138,8 +138,9 @@ export class Pads {
   }
 }
 
-/** What is not a number is a stick at rest. */
+/** Some go a hair past their end. What is farther, or is not a number, is no stick at all. */
+const PAST = 1.1;
 const axisOf = (axes: readonly number[], i: number): number => {
   const at = axes[i];
-  return at >= -1 && at <= 1 ? at : 0;
+  return Math.abs(at) <= PAST ? Math.max(-1, Math.min(1, at)) : 0;
 };

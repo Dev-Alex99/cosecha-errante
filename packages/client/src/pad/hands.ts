@@ -61,6 +61,19 @@ export class Hands {
     this.tapped = this.held = 0;
   }
 
+  /** Somebody takes it who was playing with something else: it aims where they look until they say otherwise. */
+  forget(): void {
+    this.x = this.y = 0;
+    this.far = FAR;
+    this.hasAimed = false;
+  }
+  /** Where the player looks, which is where they shoot before anybody has touched a stick. */
+  face(angle: number): void {
+    if (this.aims) return;
+    this.x = Math.cos(angle);
+    this.y = Math.sin(angle);
+  }
+
   /** It knows where to. */
   get aims(): boolean {
     return this.x !== 0 || this.y !== 0;

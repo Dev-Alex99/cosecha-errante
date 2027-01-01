@@ -1,10 +1,13 @@
 import type { Page } from 'puppeteer-core';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import { Pad } from '../../packages/client/src/pad/pads.ts';
-import { PLOTS, Stage, SAP, EnemyKind } from '../../packages/shared/src/index.ts';
+import type { View } from '../../packages/client/src/render/view.ts';
+import { BEAST, Biome, EnemyKind, Phase, PLOTS, SAP, Stage } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { noGamepad, plugGamepad, unplugGamepad } from '../ver/gamepad.ts';
 import { Live, loaded } from '../ver/live.ts';
+import { PATIENCE } from '../ver/scene.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The whole game with a gamepad and nothing else. It is not a real one: see wiki/environment/never-tested.md. */
@@ -96,7 +99,7 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     await player.ready();
     await expect.poll(() => focused(page)).toBe('solo');
     expect(await page.$eval('#solo', (el) => el.classList.contains('pointed'))).toBe(true);
-    expect(await page.$eval('#padFoot', (el) => el.checkVisibility())).toBe(true);
+    expect(await page.$eval('#padFoot', (el) => el.matches(':popover-open'))).toBe(true);
     await player.tap(Pad.Down);
     expect(await focused(page)).toBe('create');
     await player.tap(Pad.South);
@@ -280,6 +283,48 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     await expect.poll(tells).toBe(false);
   });
 
+  it('how a journey ends is skipped with any button, which does not start another one', async ({
+    expect,
+    live,
+    player,
+  }) => {
+    const { page } = live;
+    const { world } = await live.play(0);
+    Object.assign(world, { route: Biome.Ice, biome: Biome.Ice, distance: BEAST.journey * 0.6 });
+    await player.plug();
+    await player.ready();
+    await page.waitForFunction(() => {
+      const { epilogue, assets } = window.__ce!.view as unknown as View;
+      return epilogue && assets.clip('sleeper.ice').layers.body && assets.clip('colossus.shell').layers.body;
+    }, PATIENCE);
+    // It does not get to its end by itself.
+    await page.evaluate(() => {
+      const view = window.__ce!.view as unknown as View,
+        { tellLast } = view.epilogue!;
+      const waits = (scene: ReturnType<typeof tellLast>): void => {
+        if (!scene || !document.querySelector('#epilogue')) return;
+        scene.time = Math.min(scene.time, 1);
+        requestAnimationFrame(() => waits(scene));
+      };
+      view.epilogue = {
+        tellLast(...what) {
+          const scene = tellLast(...what);
+          waits(scene);
+          return scene;
+        },
+      };
+    });
+    world.hurtBeast(9999, EnemyKind.Tick);
+    await page.waitForSelector('#epilogue', PATIENCE);
+    // Whoever was still fighting has had time to see it.
+    await sleep(800);
+    // The one below would also press what skips it. And nothing is written over the picture.
+    expect(await page.$eval('#padFoot', (el) => el.matches(':popover-open'))).toBe(false);
+    await player.tap(Pad.East);
+    await page.waitForSelector('#lobby.told');
+    expect(world.phase).toBe(Phase.Lost);
+  });
+
   it('one that the browser does not know breaks nothing, and it is said', async ({ expect, live, player }) => {
     const { page } = live;
     await player.plug('Some pad (Vendor: 0079 Product: 0006)', '');
@@ -290,5 +335,59 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     expect(await page.$('body.pad')).toBeNull();
     await page.click('#solo');
     await expect.poll(live.tick).toBeGreaterThan(5);
+  });
+
+  it('the pages that come after it are whole, and in a low window its foot covers nothing of them', async ({
+    expect,
+    onTestFinished,
+  }) => {
+    const live = new Live(opened.browser, dist),
+      errors: unknown[] = [];
+    onTestFinished(() => live.close());
+    let give: (() => void) | null = null;
+    live.meet((path, _, goOn) => (path.startsWith('/assets/pages-') ? (give = goOn) : goOn()));
+    await live.open(async (page) => {
+      page.on('pageerror', (error) => errors.push(error));
+      await page.evaluateOnNewDocument(noGamepad);
+    }, true);
+    const { page } = live,
+      player = new Player(page);
+    await player.plug();
+    await player.ready();
+    await expect.poll(() => give !== null, { timeout: 20_000 }).toBe(true);
+    give!();
+    await page.waitForFunction(
+      () =>
+        window.__ce!.parts!.length > 2 &&
+        !(window.__ce!.parts!.at(-1) as unknown as { missing: Map<string, unknown> }).missing.has('pages'),
+    );
+    await page.focus('#openKeys');
+    await player.tap(Pad.South);
+    await page.waitForSelector('#keys.grown[open]');
+    expect(await signs(page, '#keys .onPad > div:first-child')).toEqual(['Palanca izquierda']);
+    expect(await page.$eval('#keys dt[data-keys]', (el) => el.querySelectorAll('kbd').length)).toBe(4);
+    const foot = (): Promise<boolean> => page.$eval('#padFoot', (el) => el.checkVisibility());
+    expect(await foot()).toBe(false);
+    await page.setViewport({ width: 960, height: 540 });
+    expect(await foot()).toBe(true);
+    expect(errors).toEqual([]);
+  });
+
+  it('if its code does not come, it is said, and it is asked for again when it may', async ({
+    expect,
+    live,
+    player,
+  }) => {
+    const { page } = live;
+    await live.play(0);
+    let isGone = true;
+    live.meet((path, answer, give) =>
+      isGone && path.startsWith('/assets/gamepad-') ? void answer.writeHead(404).end() : give(),
+    );
+    await player.plug();
+    await expect.poll(() => text(page, '#banner')).toContain('Hay una versión nueva del juego');
+    isGone = false;
+    await page.evaluate(() => dispatchEvent(new Event('online')));
+    await player.ready();
   });
 });

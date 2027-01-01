@@ -197,6 +197,12 @@
   border-image: var(--leaf) 9 17 fill / auto / 0 round;
   image-rendering: pixelated;
 }
+/* In a low window what there is to press gets down to there. What a wheel does, nobody would guess. */
+@media (max-height: 480px) {
+  body:not(:has(.wheel)) #padFoot {
+    display: none;
+  }
+}
 /* Nobody chooses a crop meanwhile, and that is where the foot goes. */
 .pad #hud:has(~ :is(#pause, #volume)[open]) #slots {
   visibility: hidden;

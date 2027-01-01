@@ -109,7 +109,8 @@ class Leaf {
 
 /** Returns what makes one of them grow, once it is open. `make` comes with the room, which does the same. */
 export function growPages(make: typeof Grown): (dialog: HTMLDialogElement) => void {
-  for (const keys of document.querySelectorAll<HTMLElement>('#keys dt')) {
+  // Those of a gamepad, if it has come first, are already written.
+  for (const keys of document.querySelectorAll<HTMLElement>('#keys dt[data-keys]')) {
     const names = keys.dataset.keys!.split(' ').map((action) => keyOf(action as Action));
     // There is one for each crop.
     const each = names.length > 1 ? names : names[0].split(/ (?=\d)/);

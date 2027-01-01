@@ -217,6 +217,7 @@ view.later.onGone = noticeNewVersion;
  */
 function askAgain(): void {
   void solo.load();
+  if (woken) void pad.hurry();
   void session?.parts.load();
   void view.later.load();
   void view.countries?.load();
@@ -374,9 +375,11 @@ let woken: Gamepad | null = null;
 const pad = codeLater({
   gamepad: ({ startPads }) => startPads({ view, prologue, session: () => session, woken: woken! }),
 });
+pad.onGone = noticeNewVersion;
+// Somebody has it in their hands, and nothing of what they press does anything until then.
 addEventListener('gamepadconnected', (e) => {
   woken ??= e.gamepad;
-  void pad.load();
+  void pad.hurry();
 });
 
 let scene: Code['entrance'] | null = null;

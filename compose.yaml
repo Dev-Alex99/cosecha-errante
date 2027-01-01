@@ -8,6 +8,7 @@ services:
     environment:
       ADDRESS_HEADER: ${ADDRESS_HEADER:-X-Forwarded-For}
       PROXY_ADDRESSES: ${PROXY_ADDRESSES:-}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
     # What the groups have rebuilt. It is not lost with the container: docs/PUBLICAR.md says how to copy it.
     volumes: ['villages:/app/villages']
     # Only the proxy reaches it.

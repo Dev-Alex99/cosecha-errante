@@ -31,6 +31,7 @@ CI publica en `ghcr.io/dev-alex99/cosecha-errante` la imagen de cada commit de `
 | `PORT`, `LISTEN_HOST` | Puerto (8787) e interfaz (todas) |
 | `ADDRESS_HEADER` | Con un proxy delante, la cabecera en la que escribe la dirección del jugador. Vacía por defecto: cuenta la conexión |
 | `PROXY_ADDRESSES` | Desde dónde se conecta el proxy, separado por comas: `10.0.3.2, 192.0.2.0/24`. Por defecto, cualquier red privada |
+| `PUBLIC_ORIGIN` | Dónde encuentra el juego la gente: `https://juego.example`. Con ella, [el enlace lleva una imagen](#el-enlace-en-un-chat) en los chats. Vacía por defecto |
 | `ALLOWED_ORIGINS` | Páginas de otros dominios que pueden conectarse, separadas por comas: `https://juegos.example`. Vacía por defecto |
 | `VILLAGES_DIR` | Carpeta donde se guardan los pueblos. En la imagen, `/app/villages`. Vacía, no se guarda ninguno |
 | `RECORDINGS_DIR`, `CODE_VERSION` | Dónde se guardan las salas que fallan, y de qué versión son. En la imagen, `CODE_VERSION` se pasa al construirla |
@@ -59,6 +60,17 @@ node packages/server/test/visitor.ts wss://partidas.example/ws <esa cabecera>
 ```
 
 Déjalo abierto y crea una sala desde otra red, como la del móvil: si dice que hay demasiadas, todos cuentan como uno. El registro también avisa con una línea `warning` si la cabecera no llega, si parece haber un proxy sin configurar o si alguien entra sin pasar por él.
+
+## El enlace en un chat
+
+Quien pega el enlace del juego, o una invitación, ve el título y la descripción de la página. Para que salga también una imagen hace falta su dirección completa, y el servidor solo la sabe si se la dices: `PUBLIC_ORIGIN=https://juego.example`.
+
+- **Solo `https://` y el dominio,** con su puerto si no es el normal: sin carpeta ni barra final. En una subcarpeta la imagen no se encontraría; ahí, déjala vacía.
+- **Nunca sale de la petición:** la cabecera `Host` la escribe quien pregunta.
+- **Sin ella** la página sale como se compiló, sin ninguna de esas etiquetas. También si la página la sirve otro sitio en lugar de este servidor.
+- **Compruébalo** con `curl -s https://juego.example/ | grep -o 'og:image" content="[^"]*'`, y abre la dirección que diga. Los chats recuerdan un tiempo lo que vieron: un enlace que ya se había pegado puede tardar en cambiar.
+
+La imagen es `packages/client/public/preview.png`, y las etiquetas las pone `packages/server/src/preview.ts`, con el título y la descripción de `index.html`.
 
 ## Límites
 

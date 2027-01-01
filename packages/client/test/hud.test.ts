@@ -19,7 +19,7 @@ import {
   Phase,
 } from '@ce/shared';
 import { SCREEN_CARDS, type ScreenCard, type ScreenMoment } from '../src/entities/screen.ts';
-import { CONTENT_NEWS, SAP_NEWS, offerText, storeText } from '../src/alerts.ts';
+import { CONTENT_NEWS, SAP_NEWS, bittenText, offerText, storeText } from '../src/alerts.ts';
 import { Pixels, element, hudOn, painted } from './interface.ts';
 import type { Standing } from '../src/upgrades.ts';
 
@@ -247,6 +247,33 @@ it('lo que se explica en plena pelea deja ver lo que tiene detrás, también cua
   banner.getBoundingClientRect = () => ({ left: 0, top: 0, right: 160, bottom: 20 }) as DOMRect;
   hud.banner('Las plantas despiertas dejan savia al morir');
   expect(veiled()).toBe(true);
+});
+
+it('terminar una obra la deja ver, y no es un mordisco; en otro momento de la partida no muerde nadie', () => {
+  const { hud, w, see } = table();
+  const cross = vi.fn<() => boolean>(() => true);
+  hud.says.map = { see() {}, hide() {}, drop() {}, isOut: false, cross } as unknown as typeof hud.says.map;
+  w.enemies = [];
+  hud.banner('Etapa 1 de 3', 1, '', true);
+  vi.advanceTimersByTime(2000);
+  expect(see(() => hud.tell(Ev.Built))).toEqual([]);
+  expect(cross).not.toHaveBeenCalled();
+  see(() => (w.tick += sec(4)));
+  expect(cross).toHaveBeenCalledTimes(1);
+  const far = { x: 200, y: 0 };
+  const said = ([Phase.Playing, Phase.Lost] as const).map((phase) => bittenText({ phase, tick: 9 }, far, 8));
+  expect(said).toEqual(['¡Muerden el corazón!', '']);
+});
+
+it('con una planta camino del corazón no se dice nada que pueda esperar', () => {
+  const { hud, w, see } = table();
+  const banner = document.querySelector('#banner')!;
+  hud.says.untold = CONTENT_NEWS;
+  w.enemies = [];
+  see(() => (w.spawnEnemy(EnemyKind.Corn, 20, 0)!.state = 'loose'));
+  expect([banner.textContent, hud.says.untold, hud.advise(SAP_NEWS)]).toEqual(['', CONTENT_NEWS, false]);
+  see(() => (w.enemies = []));
+  expect(banner.textContent).toBe(CONTENT_NEWS);
 });
 
 it('un mordisco al corazón hace temblar su vida, y se dice a quien está lejos mientras dura', () => {

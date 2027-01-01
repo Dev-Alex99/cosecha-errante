@@ -249,9 +249,9 @@ describe('una obra que se levanta', () => {
 
   it('mientras cae lo último ya no pide nada, y al quedar entera lo celebra una vez', () => {
     const s = open();
-    // Those of the granary: the seedhouse is well below it, and the lookout, far to its right.
+    // Those of the granary: the seedhouse is well below it, and the others, to its right.
     const asks = (): number =>
-      s.layers.signs.children.filter(({ visible, x, y }) => visible && x < DOOR.x + 100 && y < DOOR.y).length;
+      s.layers.signs.children.filter(({ visible, x, y }) => visible && x < DOOR.x + 60 && y < DOOR.y).length;
     s.play(having(0, [3, 2, 1]), DT);
     expect(asks()).toBeGreaterThan(0);
     s.play(having(1), DT);

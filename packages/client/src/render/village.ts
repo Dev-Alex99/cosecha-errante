@@ -107,8 +107,7 @@ class House {
   private part = 0;
   /** Seconds since somebody handed something over. */
   private idle = Infinity;
-  private readonly raising: Raising | null;
-  private readonly figure: Figure;
+  private readonly raising: Raising;
   private readonly sign: Figure;
   readonly wants: Wants;
   private readonly scene: Scene;
@@ -120,8 +119,7 @@ class House {
     this.id = id;
     this.card = card;
     const nothing = scene.assets.sprite('px');
-    this.raising = card.raised && new Raising(scene, card.stages, card.raised);
-    this.figure = new Figure(scene.layers, nothing);
+    this.raising = new Raising(scene, card.stages, card.raised ?? []);
     this.sign = new Figure(scene.layers, nothing);
     this.wants = new Wants(scene, id);
   }
@@ -132,8 +130,7 @@ class House {
   }
 
   hide(): void {
-    this.raising?.hide();
-    this.figure.hide();
+    this.raising.hide();
     this.sign.hide();
     this.wants.draw(null, 0, 0);
   }
@@ -141,23 +138,18 @@ class House {
   /** `lit`: how much its light shines, from 0 to 1. True when a level has just been finished. */
   draw(dt: number, village: Rebuilt, ahead: number, stance: Stance, lit: number, anew: boolean): boolean {
     const { assets, lights } = this.scene,
-      { stages, sign, light } = this.card,
+      { sign, light, raised } = this.card,
       { raising } = this,
-      { level } = worksOf(village, this.id),
-      part = partOf(village, this.id),
+      // As if nothing had been done, until how it is done comes.
+      level = raised ? worksOf(village, this.id).level : 0,
+      part = raised ? partOf(village, this.id) : 0,
       x = this.card.at.x + ahead,
       { y } = this.card.at;
     this.idle = anew ? Infinity : level + part === this.part ? this.idle + dt : 0;
     this.part = level + part;
-    let isDone = false;
-    if (raising) {
-      isDone = raising.draw(dt, level, part, x, y, stance, anew);
-      this.level = raising.level;
-      if (isDone) inWood.done(this.scene.fx, x, y);
-    } else {
-      pose(assets, this.figure, stages[0], x, y, stance);
-      this.figure.depth = y;
-    }
+    const isDone = raising.draw(dt, level, part, x, y, stance, anew);
+    this.level = raising.level;
+    if (isDone) inWood.done(this.scene.fx, x, y);
     if (this.level > 0) {
       this.sign.hide();
       if (light && lit > 0) lights.add(x, y, light, 1, lit);
@@ -165,7 +157,7 @@ class House {
       pose(assets, this.sign, sign.clip, sign.at.x + ahead, sign.at.y, stance);
       this.sign.depth = sign.at.y;
     }
-    this.wants.draw(raising && !raising.ends ? village : null, x, y - (raising?.top ?? 0));
+    this.wants.draw(raised && !raising.ends ? village : null, x, y - raising.top);
     return isDone;
   }
 }

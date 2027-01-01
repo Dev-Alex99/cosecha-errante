@@ -18,7 +18,7 @@ export interface BuildingCard {
   at: Place;
   /** What is seen of it with each level, from none. With more than there are, the last one. */
   stages: readonly Clip[];
-  /** Which of its pieces change with each level: see `PIECE`. Null if nobody can rebuild it yet. */
+  /** Which of its pieces change with each level: see `PIECE`. Null while how it is done has not come. */
   raised: Maps | null;
   /** From its first level on, once it gets dark. */
   light: Light | null;
@@ -26,14 +26,6 @@ export interface BuildingCard {
   sign: { clip: Clip; at: Place };
 }
 
-/** Nobody can rebuild it yet, or how it is done comes later. */
-const ruin = (name: 'seedhouse' | 'inn', at: Place, sign: Place): BuildingCard => ({
-  at,
-  stages: [play(`${name}.ruin`)],
-  raised: null,
-  light: null,
-  sign: { clip: play(`sign.${name}`), at: sign },
-});
 /** `up`: from where whoever hands something over stands to the foot of its front. */
 const foot = (id: BuildingId, up: number): Place => ({ x: BUILDINGS[id].at.x, y: BUILDINGS[id].at.y - up });
 
@@ -62,7 +54,13 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
     sign: { clip: play('sign.workshop'), at: { x: 808, y: 26 } },
   },
   // The rest of it is `INN` (inn.ts), and does not come with the village.
-  [Building.Inn]: ruin('inn', foot(Building.Inn, 14), { x: 672, y: -32 }),
+  [Building.Inn]: {
+    at: foot(Building.Inn, 14),
+    stages: [play('inn.ruin')],
+    raised: null,
+    light: null,
+    sign: { clip: play('sign.inn'), at: { x: 672, y: -32 } },
+  },
   [Building.Lookout]: {
     at: { x: 964, y: 6 },
     stages: [play('lookout.ruin'), play('lookout.first')],

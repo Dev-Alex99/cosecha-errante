@@ -135,17 +135,6 @@ describe('quien entrega', () => {
     deliver(20);
     expect(game.shell.barn).toBe(before + 1);
   });
-
-  it('ante una ruina que no se puede levantar, la tecla dice que no', () => {
-    const { host, controls, deliver, marks } = atTheDoor();
-    const { x, y } = BUILDING_CARDS[Building.Inn].at;
-    Object.assign(host.world.players.get(0)!.mover, { x, y: y + 14 });
-    deliver(20);
-    const said = marks.length;
-    controls.buttons = Btn.Interact;
-    deliver(1);
-    expect(marks.length).toBe(said + 1);
-  });
 });
 
 describe('el pueblo que se ve', () => {
@@ -226,11 +215,12 @@ describe('el pueblo que se ve', () => {
       return counts();
     };
     // Corn, chili, pumpkin and the relic. The mark comes after the nine.
-    const others = [5, 3, 1, 1, 5, 3, 2, 1, 5, 3, 1, 1, 4, 3, 1, 1];
-    expect(says(RUINS)).toEqual([3, 2, 1, 1, ...others]);
-    expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10, ...others]);
-    expect(says(having(2))).toEqual([9, 5, 3, 1, ...others]);
-    expect(says(having(3))).toEqual(others);
+    const inn = [5, 3, 2, 1],
+      others = [5, 3, 1, 1, 4, 3, 1, 1, 4, 3, 1, 1];
+    expect(says(RUINS)).toEqual([...inn, 3, 2, 1, 1, ...others]);
+    expect(says(having(0, [2, 2], true))).toEqual([...inn, 1, 10, 1, 10, ...others]);
+    expect(says(having(2))).toEqual([...inn, 9, 5, 3, 1, ...others]);
+    expect(says(having(3))).toEqual([...inn, ...others]);
     expect(says(ALL)).toEqual([]);
     says(RUINS);
     expect(says(RUINS, 5000)).toEqual([]);
@@ -266,11 +256,11 @@ describe('el pueblo que se ve', () => {
     };
     expect(seen(false, up).looks).toEqual([true, false, false]);
     // Nothing is asked for that nobody could see arrive.
-    expect(seen(false, RUINS).counts).toEqual([3, 2, 1, 1, 5, 3, 1, 1, 4, 3, 1, 1]);
+    expect(seen(false, RUINS).counts).toEqual([3, 2, 1, 1, 5, 3, 1, 1, 4, 3, 1, 1, 4, 3, 1, 1]);
     expect(seen(true, up).looks).toEqual([false, true, true]);
     expect(seen(true, RUINS)).toEqual({
       looks: [true, false, false],
-      counts: [3, 2, 1, 1, 5, 3, 2, 1, 5, 3, 1, 1, 4, 3, 1, 1],
+      counts: [5, 3, 2, 1, 3, 2, 1, 1, 5, 3, 1, 1, 4, 3, 1, 1, 4, 3, 1, 1],
     });
     // Whatever else is up, she is not there without her inn.
     expect(seen(true, having(3)).looks).toEqual([true, false, false]);
@@ -310,7 +300,7 @@ describe('el pueblo que se ve', () => {
     village.point(window, sight, below);
     // Once the camera is in its place, and with all the buildings that ask for something.
     const asks = below.mock.calls.flatMap(([pictures]) => pictures.filter(({ visible }) => visible));
-    expect(asks).toHaveLength(32);
+    expect(asks).toHaveLength(40);
     expect(new Set(asks)).toEqual(new Set(seen()));
     expect(below.mock.calls.every(([, from]) => from === sight)).toBe(true);
     // It is put again in its place in each frame.

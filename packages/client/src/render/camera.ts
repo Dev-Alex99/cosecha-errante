@@ -31,9 +31,10 @@ export class Outing {
   private stays: number = AWAY.stays;
   private time = Infinity;
 
-  start(atPass = false): void {
+  /** `there`: it is already far, as nobody has seen it go. */
+  start(atPass = false, there = false): void {
     this.stays = atPass ? AT_A_PASS : AWAY.stays;
-    this.time = 0;
+    this.time = there ? AWAY.out : 0;
   }
 
   /**

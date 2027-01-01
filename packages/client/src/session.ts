@@ -399,6 +399,7 @@ export function openSession(menu: Menu) {
     yard: (part) => view.addYard(part),
     waking: (part) => view.addWaking(part),
     vigil: (part) => view.addVigil(part),
+    eye: (part) => view.addEye(part),
     gear: (part) => view.addGear(part),
     crafts: (part) => view.addCrafts(part),
     twilight: (part) => view.addTwilight(part),

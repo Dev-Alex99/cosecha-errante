@@ -7,7 +7,7 @@ import { leaveOut, play, silence, toggleMute } from '../sound/audio.ts';
 import { Arrives } from './arrives.ts';
 import { Falls } from './falls.ts';
 import { peopleOf } from './last.ts';
-import { lastBeat } from './heart.ts';
+import { SHINES, firstLight, lastBeat, type Beat } from './heart.ts';
 import { FALLS, SCRIPTS, type Script, type TellLast } from './script.ts';
 
 export { OF_THE_HILL as made } from '../sound/entrance.ts';
@@ -19,6 +19,8 @@ const LEAVES = 350;
 /** Seconds in which the bars come, and in which it goes into the light or the dark of the tree. */
 const OPENS = 0.5,
   SHUTS = 0.45;
+/** Without movement, seconds in which the game gives way to the first picture. */
+const SOFTENS = 0.6;
 /** Of each still picture, seconds in which it comes out of the dark and goes back to it. */
 const FADES = 0.4;
 
@@ -57,8 +59,8 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
 
   const since = performance.now(),
     gone = new AbortController();
-  let heart: ReturnType<typeof lastBeat> | null = null,
-    time = 0,
+  let heart: Beat | null = null,
+    time = calm ? -SOFTENS : won ? -SHINES : 0,
     before = since,
     cue = 0,
     asked = 0;
@@ -88,6 +90,10 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
   const tell = (dt: number): boolean => {
     time += dt;
     curtain.step(dt);
+    if (calm && time < 0) {
+      curtain.cover(ease(time, -SOFTENS, 0));
+      return true;
+    }
     const still = calm ? stillAt(script, time) : null;
     if (calm ? !still : time >= script.lasts) return false;
     const now = still?.time ?? time;
@@ -95,14 +101,15 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
       if (!calm) play(script.cues[cue][1], { maker: makerOf(cue) });
     curtain.say(wordsAt(script, now));
     curtain.frame(ease(time, 0, OPENS));
-    if (heart && now < FALLS.seen) {
+    if (heart && now < (won ? 0 : FALLS.seen)) {
       heart.draw(now);
       return true;
     }
     heart?.close();
     heart = null;
     view.show(last.root);
-    const opens = won || still ? 0 : 1 - ease(time, FALLS.seen, FALLS.seen + SHUTS);
+    const from = won ? 0 : FALLS.seen,
+      opens = still ? 0 : 1 - ease(time, from, from + SHUTS);
     curtain.cover(still ? still.dark : Math.max(opens, ease(time, script.lasts - SHUTS, script.lasts)));
     last.draw(now, innerWidth, innerHeight);
     return true;
@@ -169,7 +176,7 @@ export const tellLast: TellLast = (view, box, { won, ...ended }, over) => {
 
   try {
     // From above, where it was being played. Whoever has asked for less movement goes straight to the two pictures.
-    if (!won && !calm) heart = lastBeat(view, curtain.el);
+    if (!calm) heart = (won ? firstLight : lastBeat)(view, curtain.el);
     // The beast of the game goes on walking under this one, which may already be lying down.
     leaveOut('beastStep');
     tell(0);

@@ -24,6 +24,7 @@ import type * as TwilightPart from '../parts/twilight.ts';
 import type { INN as TheInn } from '../entities/inn.ts';
 import type { Songs as SongsOfAll } from './songs.ts';
 import type * as GearPart from '../parts/gear.ts';
+import type * as EyePart from '../parts/eye.ts';
 import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as YardPart from '../parts/yard.ts';
@@ -66,6 +67,8 @@ export class View {
   private hidden = 0;
   /** What is seen, which is not where the camera is while everything shakes. The same object every time. */
   private readonly seen = { x: 0, y: 0, width: 0, height: 0 };
+  /** What is seen of the night that is not played, from the village to the next land. */
+  private eye: InstanceType<typeof EyePart.BigEye> | null = null;
   private readonly calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   private readonly descent = new Descent(this.calm);
   /** Whether there was already a room, and not only the menu. */
@@ -228,6 +231,10 @@ export class View {
   addVigil({ Vigil }: typeof VigilPart): void {
     this.cast?.addVigil(new Vigil(this.scene));
   }
+  /** Without it, or for whoever asks for calm, what is dark only fades away. */
+  addEye({ BigEye }: typeof EyePart): void {
+    if (!this.calm) this.eye = new BigEye();
+  }
   addBosses({ Behind, Bosses }: typeof BossPart): void {
     this.behind = new Behind({
       sources: this.sources,
@@ -376,7 +383,7 @@ export class View {
     // Everybody wakes up already there, and sees it whole.
     if (this.beast.wakes) {
       play(NEW_LAND.sound);
-      if (!this.calm) this.outing?.start();
+      if (!this.calm) this.outing?.start(false, true);
     }
     // A scene has its own garden, unless it ends in this one.
     const yard = this.look && !this.look.home ? null : this.yard,
@@ -396,6 +403,7 @@ export class View {
     this.sight.y = -y;
     this.sight.scale = this.scale;
     this.beast.village?.point(window, this.sight, this.below);
+    this.eye?.step(dt, this.beast.awake);
     this.twilight?.draw(dt, f && f.b, this.scenery.cardAt(0), -x, -y, w, h);
     lights.end(-x, -y, w, h);
     // After the light, so that the night does not hide what there is to pick up.
@@ -462,7 +470,7 @@ export class View {
       }
     }
     // While everybody slept, the village was left behind.
-    const k = this.beast.wakes ? 1 : 1 - Math.exp(-dt * follows);
+    const k = this.beast.isDark ? 1 : 1 - Math.exp(-dt * follows);
     this.descent.move(this.frame, tx, ty, k);
     if (this.look) {
       this.frame.x = this.look.x;

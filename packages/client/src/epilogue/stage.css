@@ -40,6 +40,17 @@ body:has(#lobby.filmed[open]) #hud {
     rgb(15 10 36 / var(--rim, 0)) var(--wide)
   );
 }
+/* It gets there: the light comes out of it, in steps. */
+#epilogue i.light {
+  background: radial-gradient(
+    circle at var(--x) var(--y),
+    rgb(var(--shut)) calc(var(--wide) * 0.62),
+    rgb(var(--shut) / 0.72) calc(var(--wide) * 0.62) calc(var(--wide) * 0.76),
+    rgb(var(--shut) / 0.42) calc(var(--wide) * 0.76) calc(var(--wide) * 0.89),
+    rgb(var(--shut) / 0.18) calc(var(--wide) * 0.89) var(--wide),
+    rgb(var(--shut) / 0) var(--wide)
+  );
+}
 /* Into the light in which the tree is told when it gets there, and into the dark when it does not. */
 #epilogue.won {
   --shut: 254 236 186;

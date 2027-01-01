@@ -2,7 +2,7 @@ import { OF_THE_SCENE, WITH_THE_SCENE } from '../coming.ts';
 import { isKey, keyName } from '../input.ts';
 import type * as PlayPart from '../parts/play.ts';
 import type * as SoloPart from '../parts/solo.ts';
-import { Curtain } from '../hill/curtain.ts';
+import { Curtain, sprout } from '../hill/curtain.ts';
 import type { Film } from '../prologue.ts';
 import type { View } from '../render/view.ts';
 import type { Session } from '../session.ts';
@@ -36,6 +36,7 @@ class Stage extends Curtain implements Page {
     const { loud } = this;
     loud.className = 'loud';
     loud.textContent = `Con sonido (${keyName('mute')})`;
+    sprout(loud);
     this.skip.before(loud);
     // Without a gesture the browser does not let anything sound, and whoever looks does not know.
     loud.hidden = (navigator.userActivation?.hasBeenActive ?? false) && !isMuted();

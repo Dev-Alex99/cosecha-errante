@@ -16,7 +16,8 @@ import {
   storeOf,
 } from '@ce/shared';
 import { SETS_OFF, biomeNews } from '../src/alerts.ts';
-import { RESTS_NEWS } from '../src/entities/pass.ts';
+import { sleepFor } from '../src/asleep.ts';
+import { NEXT, RESTS_NEWS } from '../src/entities/pass.ts';
 import { RunNews } from '../src/run-news.ts';
 import { table } from './table.ts';
 
@@ -47,6 +48,25 @@ describe('lo que dice el servidor de la travesía', () => {
     village: RUINS,
     tale: null,
     players: [],
+  });
+
+  it('qué tierra es no se dice hasta que se ha podido leer qué día es, tarden lo que tarden en abrir los ojos', () => {
+    const waits = (asleep: number): number => {
+      sleepFor(asleep);
+      const all = new RunNews();
+      all.begin({ tick: 1, day: 4, night: false, clock: 0, leg: Leg.Road });
+      for (const run of [news(0), { ...news(0), stretch: 1, biome: Biome.Volcano }]) {
+        all.add(run);
+        all.date(1);
+        all.next(2);
+      }
+      sleepFor(0);
+      for (let i = 1; i < 100; i++) if (all.headline(0.1, false)) return i / 10;
+      return Infinity;
+    };
+    vi.stubGlobal('document', { querySelector: () => ({ checkVisibility: () => true }) });
+    expect(waits(0)).toBeCloseTo(NEXT, 0);
+    expect(waits(1000) - waits(0)).toBeCloseTo(1, 0);
   });
 
   it('se ve cuando la pantalla llega a ese momento, con lo demás que pasó entonces', () => {

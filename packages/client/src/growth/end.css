@@ -18,7 +18,7 @@
 }
 /* It is lost at night, and there it stays. */
 #lobby.told::backdrop {
-  background: radial-gradient(ellipse 70% 75% at 50% 55%, rgb(29 21 56 / 0.72), rgb(15 10 36 / 0.93));
+  background: radial-gradient(ellipse 70% 75% at 50% 55%, rgb(24 17 50 / 0.9), rgb(15 10 36 / 0.97));
 }
 /* And there is only a journey that gets there by day: so much light that the farm is only guessed, and written in ink. */
 #lobby.told.won {
@@ -212,6 +212,10 @@ body:has(#lobby.told[open]) #hud {
 }
 #lobby.told:not(.ready) > :is(.row, #difficulty) {
   opacity: 0.4;
+}
+/* In ink on the light, what fades is not read: there, only the flowers say it. */
+#lobby.told.won:not(.ready) > :is(.row, #difficulty) {
+  opacity: 1;
 }
 #lobby.told:not(.ready) :is(button, label) {
   pointer-events: none;

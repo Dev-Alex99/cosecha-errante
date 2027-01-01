@@ -52,6 +52,7 @@ export const CODE_NAMES = [
   'hunger',
   'village',
   'vigil',
+  'eye',
   'gear',
   'crafts',
   'guests',
@@ -110,7 +111,7 @@ export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
 export const OF_THE_CHOICE: Things = { code: ['seeds'], drawings: [] };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
 /** With those of the inn comes how it is raised: it goes first, for the village to be built once. Without it, its ruin is seen. */
-export const OF_THE_VILLAGE: Things = { code: ['guests', 'village', 'vigil'], drawings: ['village'] };
+export const OF_THE_VILLAGE: Things = { code: ['guests', 'village', 'vigil', 'eye'], drawings: ['village'] };
 /**
  * What tells how the journey ends. After the first night, and after everything else: whoever gets to the end before it
  * comes goes straight to the tree.

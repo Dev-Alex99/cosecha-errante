@@ -118,7 +118,7 @@ export class Beast {
   leaves = false;
   wakes = false;
   /** Seconds since it woke up. */
-  private awake = Infinity;
+  awake = Infinity;
   private readonly way = new Way();
   /** How open its flowers are, from 0 to 1. */
   private glad = 0;
@@ -166,6 +166,11 @@ export class Beast {
   /** They have just opened their eyes in another land, and there is still something to see. */
   get isNew(): boolean {
     return this.awake < LOOKED;
+  }
+
+  /** They have just woken up, and it is still dark. */
+  get isDark(): boolean {
+    return this.awake < DARK;
   }
 
   react(reaction: Reaction): void {

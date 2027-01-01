@@ -1,3 +1,6 @@
+import { Growth, lineThrough } from '../growth/brush.ts';
+import { still } from '../growth/living.ts';
+import { PINK, VINE, flowerOf } from '../growth/pieces.ts';
 import style from './curtain.css?inline';
 
 // Once for all the scenes.
@@ -8,6 +11,21 @@ document.adoptedStyleSheets.push(sheet);
 /** Seconds without moving the mouse after which what can be pressed hides less of the picture. */
 const CALMS = 3;
 
+/** What can be pressed hangs from the bar, as in the menus: a stalk with its bud, and the flower once it is chosen. */
+export function sprout(button: HTMLElement): void {
+  const line = lineThrough([
+    [3, 0],
+    [3, 9],
+    [6, 15],
+    [13, 17],
+  ]);
+  const stalk = new Growth(18, 22).root({ line, wide: [2, 1.3], tones: VINE }).leaf(4, 10, 0.1, 7, VINE),
+    flower = still(flowerOf(7, PINK, 7));
+  stalk.flower(13, 17, 3, { petals: 4, tones: PINK, heart: PINK[1] });
+  flower.classList.add('flower');
+  button.append(still(stalk), flower);
+}
+
 /** What goes over the picture of a scene: the bars, the words, the dark and what skips it. */
 export class Curtain {
   readonly el = document.createElement('div');
@@ -15,6 +33,8 @@ export class Curtain {
   protected readonly skip = document.createElement('button');
   /** Since the mouse moved. */
   private still = 0;
+  /** How large a pixel of what grows is. */
+  private px = 0;
   private readonly said: Record<string, number> = {};
 
   constructor(id: string, place: HTMLElement) {
@@ -26,6 +46,7 @@ export class Curtain {
     words.role = 'status';
     skip.type = 'button';
     skip.textContent = 'Saltar';
+    sprout(skip);
     el.append(words, skip);
     place.append(el);
     el.addEventListener('pointermove', () => {
@@ -34,6 +55,8 @@ export class Curtain {
   }
 
   step(dt: number): void {
+    const px = Math.max(1, Math.round(Math.min(innerWidth / 640, innerHeight / 360) * 2) / 2);
+    if (px !== this.px) this.el.style.setProperty('--px', `${(this.px = px)}px`);
     this.still += dt;
     const isCalm = this.still > CALMS;
     if (isCalm !== this.el.classList.contains('calm')) this.el.classList.toggle('calm', isCalm);

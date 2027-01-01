@@ -1,3 +1,4 @@
+import { asleepFor } from '../asleep.ts';
 import { carve } from './letters.ts';
 import { CORNER, Living, adorn } from './living.ts';
 import { PALE, PINK, VINE } from './pieces.ts';
@@ -27,7 +28,7 @@ export class Title {
     this.shown = { word, room, living };
     this.box.replaceChildren(living.el);
     this.box.classList.add('show');
-    living.turn(true, again ? 0.01 : GROWS);
+    living.turn(true, again ? 0.01 : GROWS, again ? 0 : asleepFor() / 1000);
     return true;
   }
   private make(word: string): Living | null {

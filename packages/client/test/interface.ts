@@ -42,6 +42,7 @@ export function element() {
     }),
     toDataURL: () => '',
     animate() {},
+    checkVisibility: () => true,
   };
 }
 

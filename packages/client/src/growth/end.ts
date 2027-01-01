@@ -15,7 +15,7 @@ import { hamletOf, landOf, queenOf } from './apart.ts';
 import { carve } from './letters.ts';
 import { Living, adorn, isCalm, still } from './living.ts';
 import type { Pieces } from './map.ts';
-import { BARK, BLUE, DRY, GOLD, PINK, RED, VINE, flowerOf, walker } from './pieces.ts';
+import { BARK, BLUE, GOLD, PALE, PINK, RED, VINE, flowerOf, walker } from './pieces.ts';
 import { portrait } from './portrait.ts';
 
 /** Seconds that the tree takes to come out. */
@@ -294,7 +294,7 @@ export class Ending {
 
     if (!won) grow(crown.growth, crown.x, crown.y, moments.last, 0.12);
 
-    const wood = { tones: won ? BARK : DRY, leaves: VINE, petals: PINK };
+    const wood = { tones: won ? BARK : PALE, leaves: VINE, petals: PINK };
     // Of a room where only one was left, it is said to one, also for whoever hears it.
     const name = won ? (solo ? '¡Llegaste!' : '¡Llegaron!') : 'La bestia cayó';
     this.box.querySelector('h2')!.textContent = name;
@@ -344,10 +344,16 @@ export class Ending {
       const flower = flowerOf(15, PETALS[id], 8);
       grow(flower, x - flower.width / 2, y - flower.height / 2, from, 0.1);
       adorn(() => {
-        const who = portrait(this.view.assets, won ? 'player.cheer' : 'player.grieve', 1, PLAYER_COLORS[id]);
+        const who = portrait(
+          this.view.assets,
+          won ? 'player.cheer' : 'player.grieve',
+          1,
+          PLAYER_COLORS[id],
+          solo ? undefined : BUST,
+        );
         who.className = 'grown said';
         set(who, { w: who.width, h: who.height, after: `${from * GROWS}s` });
-        this.put(who, x - who.width / 2, y + 12 - who.height);
+        this.put(who, x - who.width / 2, y + (solo ? 12 : 10) - who.height);
       });
       // Whoever has that number now may be somebody else.
       const mine = (!gone && players.find((one) => one.id === id)?.upgrades) || [];
@@ -411,5 +417,7 @@ export class Ending {
 }
 type Grow = (growth: Growth, x: number, y: number, from: number, lasts: number) => Living;
 type Say = (name: string, x: number, y: number, from: number, ...inside: (string | Node)[]) => HTMLElement;
+/** As much of each one as fits over the next one, from the top of their hat or of their hands. */
+const BUST = 25;
 /** Of the flower of each player, as they wear. */
 const PETALS = [BLUE, GOLD, RAMPS.linen.slice(1), RAMPS.locust] as const;

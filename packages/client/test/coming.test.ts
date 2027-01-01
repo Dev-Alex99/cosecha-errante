@@ -86,7 +86,14 @@ describe('lo que se pide según por dónde va la bestia', () => {
       const { code, drawings } = at(leg, 1, EmberColossus)!;
       expect(code.slice(0, 3)).toEqual(['pass', 'boss', 'ember']);
       expect(drawings.slice(0, 3)).toEqual(['pass', 'ember', 'molten']);
-      expect([...code.slice(-4), drawings.at(-3)]).toEqual(['guests', 'village', 'vigil', 'epilogue', 'village']);
+      expect([...code.slice(-5), drawings.at(-3)]).toEqual([
+        'guests',
+        'village',
+        'vigil',
+        'eye',
+        'epilogue',
+        'village',
+      ]);
     },
   );
 

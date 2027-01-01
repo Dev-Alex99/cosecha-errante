@@ -43,18 +43,53 @@
 /* Over the picture and not beside what is read, which on a small screen takes all of its bar. */
 .curtain button {
   position: absolute;
-  top: calc(12vh + 0.7rem);
-  right: 0.9rem;
+  top: 12vh;
+  right: 1.4rem;
   z-index: 1;
-  padding: 0.35rem 0.9rem;
+  /* As much as a finger needs: what is under what is read counts too. */
+  min-width: 44px;
+  min-height: 44px;
+  padding: calc(9 * var(--px)) 0 0.35rem calc(22 * var(--px));
+  background: none;
+  box-shadow: none;
+  color: var(--cream);
   font-size: max(1.25rem, 3.6vh);
+  line-height: 1.1;
+  /* All around, and one more below: it has to be read over a cloud and over the light. */
+  text-shadow:
+    0 calc(-1 * var(--px)) 0 var(--contour),
+    var(--px) 0 0 var(--contour),
+    calc(-1 * var(--px)) 0 0 var(--contour),
+    var(--px) calc(-1 * var(--px)) 0 var(--contour),
+    calc(-1 * var(--px)) calc(-1 * var(--px)) 0 var(--contour),
+    var(--px) var(--px) 0 var(--contour),
+    calc(-1 * var(--px)) var(--px) 0 var(--contour),
+    0 calc(2 * var(--px)) 0 var(--contour),
+    var(--px) calc(2 * var(--px)) 0 var(--contour),
+    calc(-1 * var(--px)) calc(2 * var(--px)) 0 var(--contour);
   transition: opacity 0.4s;
+}
+.curtain button:is(:hover, :focus-visible) {
+  color: var(--ripe);
+}
+.curtain button canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.curtain button .flower {
+  top: calc(9 * var(--px));
+  left: calc(5 * var(--px));
+  opacity: 0;
+}
+.curtain button:is(:hover, :focus-visible) .flower {
+  opacity: 1;
 }
 /* For whoever only looks. They are still there, and can be read. */
 .curtain.calm:not(:has(:focus-visible)) button {
-  opacity: 0.55;
+  opacity: 0.92;
 }
 .curtain .loud {
   right: auto;
-  left: 0.9rem;
+  left: 1.4rem;
 }

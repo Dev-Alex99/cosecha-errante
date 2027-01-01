@@ -92,6 +92,20 @@
 #lobby.tight #guests {
   margin-top: calc(8 * var(--u));
 }
+/* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
+#lobby:not(.grown) .row {
+  --edge: 1.6rem;
+  position: sticky;
+  bottom: calc(-1 * var(--edge));
+  margin-bottom: calc(-1 * var(--edge));
+  padding: 0.3rem 0 var(--edge);
+  background: var(--panel);
+}
+@media (max-height: 480px) {
+  #lobby:not(.grown) .row {
+    --edge: 0.8rem;
+  }
+}
 /* In a low window, one line for them, with what it asks, and another for what the chosen one does. */
 @media (max-height: 600px) {
   #guests,

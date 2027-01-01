@@ -99,13 +99,13 @@ describe('what the workshop makes', () => {
     expect(new Set(all.flat())).toEqual(new Set(usual));
   });
 
-  it('stops being offered to whoever has as many as anybody can', () => {
-    const most = CRAFTED.filter((id) => id !== Upgrade.WildSeed).slice(0, SAP.crafted),
+  it('stops being offered to whoever has one', () => {
+    const most = [SlowFire],
       crafted = (has: readonly UpgradeId[]): UpgradeId[] =>
         offers(2, has)
           .flat()
           .filter((id) => CRAFTED.includes(id));
-    expect(crafted(most.slice(1))).not.toEqual([]);
+    expect(crafted([])).not.toEqual([]);
     expect(crafted(most)).toEqual([]);
     // Nor to whoever had more from before, and they still have something to choose from.
     expect(crafted([...most, Upgrade.WildSeed])).toEqual([]);

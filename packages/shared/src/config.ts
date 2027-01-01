@@ -314,10 +314,9 @@ export const AWAKENED = {
 } as const;
 /**
  * Each awakened plant that dies leaves one, for the whole team. With each of these amounts since the start, everybody
- * takes one upgrade more, out of `choices`. Nobody is offered more than `crafted` of those that the workshop makes: each
- * one is a mark of whoever has it, and a team shares them out.
+ * takes one upgrade more, out of `choices`.
  */
-export const SAP = { opens: [2, 5, 9], choices: 3, crafted: 1 } as const;
+export const SAP = { opens: [2, 5, 9], choices: 3 } as const;
 /**
  * What the team chooses at each dawn, out of `choices`. `open`: ticks they have since then, unless all of them have
  * already said which one.

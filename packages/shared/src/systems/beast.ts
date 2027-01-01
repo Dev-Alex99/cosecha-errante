@@ -8,7 +8,7 @@ import type { World } from '../world.ts';
 export const isContent = (food: number, was: boolean): boolean => food > (was ? BEAST.contentUntil : BEAST.content);
 
 /** What a crop does to it besides feeding it, times how seasoned it is. */
-export function feel(w: World, crop: CropKind, spice = 1): void {
+export function feel(w: World, crop: CropKind, spice: number): void {
   const { haste = 0, heal = 0 } = CROPS[crop].effect ?? {};
   w.haste = Math.min(BEAST.hasteMax, w.haste + haste * spice);
   const healed = Math.min(BEAST.hp, w.beastHp + heal * spice);

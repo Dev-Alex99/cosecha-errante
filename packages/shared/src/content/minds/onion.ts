@@ -3,6 +3,7 @@ import type { Enemy, Projectile } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import { TEARS, Weeps, isInTears, weepsOf } from '../crops/onion.ts';
 import { Shot } from '../ids.ts';
+import { lie } from './lie.ts';
 
 /** What is left of the speed of a boss. */
 export const bossPace = ({ crying, wept }: Pick<Enemy, 'crying' | 'wept'>): number =>
@@ -39,8 +40,7 @@ export function breakOpen(w: World, s: Projectile): void {
       dy = e.y - s.y;
     if (isInTears(s, e, w.defOf(e).radius)) w.hurtEnemy(e, s.damage, dx, dy, 0, s.owner);
   }
-  const { tearTicks: life } = w.statsOf(s.owner);
-  w.launch({ kind: Shot.Tears, owner: s.owner, x: s.x, y: s.y, vx: 0, vy: 0, life, damage: 0, hits: 1 });
+  lie(w, Shot.Tears, s, w.statsOf(s.owner).tearTicks, 0, s.owner);
 }
 
 export function makeWeep(w: World, s: Projectile): void {

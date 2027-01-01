@@ -3,6 +3,7 @@ import { hypot } from '../../hypot.ts';
 import type { World } from '../../world.ts';
 import { BOMB } from '../crops/pumpkin.ts';
 import { Shot } from '../ids.ts';
+import { lie } from './lie.ts';
 
 export function burst(w: World, s: Projectile): void {
   const { bombRadius } = w.statsOf(s.owner);
@@ -15,6 +16,5 @@ export function burst(w: World, s: Projectile): void {
 }
 
 /** One with a wick does nothing where it falls until that burns out. */
-export function lightWick(w: World, { owner, x, y, damage }: Projectile): void {
-  w.launch({ kind: Shot.Wick, owner, x, y, vx: 0, vy: 0, life: w.statsOf(owner).wick, damage, hits: 1 });
-}
+export const lightWick = (w: World, s: Projectile): void =>
+  lie(w, Shot.Wick, s, w.statsOf(s.owner).wick, s.damage, s.owner);

@@ -1,5 +1,5 @@
 import type { Container, Sprite } from 'pixi.js';
-import { BUILDINGS, Building, asked, isCrop, worksOf, type BuildingId, type Village as Rebuilt } from '@ce/shared';
+import { BUILDINGS, Building, Crop, asked, worksOf, type BuildingId, type Village as Rebuilt } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { RAMPS, colour } from '../art/palette.ts';
 import {
@@ -26,6 +26,8 @@ import type { View } from './view.ts';
 import { Walkway } from './walkway.ts';
 import type { Sight } from '../sight.ts';
 
+const KINDS = Object.values(Crop);
+
 /** Further than this from where it stops, nothing of it is on any screen. */
 const SEEN = 900;
 
@@ -43,9 +45,7 @@ export function partOf(village: Rebuilt, id: BuildingId): number {
   if (!next) return 0;
   let all = RELIC_WEIGHS,
     done = relic ? RELIC_WEIGHS : 0;
-  for (const key in next.needs) {
-    const crop = Number(key);
-    if (!isCrop(crop)) continue;
+  for (const crop of KINDS) {
     const { needs, has } = asked(village, id, crop);
     all += needs;
     done += Math.min(needs, has);
@@ -69,18 +69,16 @@ class Wants {
   draw(village: Rebuilt | null, x: number, y: number): void {
     const { id } = this;
     for (const one of this.sprites) one.visible = false;
-    const next = village && BUILDINGS[id].levels[worksOf(village, id).level];
-    if (!village || !next) return;
-    let all = 1;
-    for (const key in next.needs) all += Number(isCrop(Number(key)));
+    if (!village || !BUILDINGS[id].levels[worksOf(village, id).level]) return;
     const top = Math.round(y - WANTS.up);
-    let at = Math.round(x - ((all - 1) * WANTS.apart) / 2),
+    let at = x,
       i = 0;
-    for (const key in next.needs) {
-      const crop = Number(key);
-      const board = isCrop(crop) && WANTS.crops[crop];
-      if (!board) continue;
-      const { needs, has } = asked(village, id, crop);
+    for (const crop of KINDS) if (asked(village, id, crop).needs) at -= WANTS.apart / 2;
+    at = Math.round(at);
+    for (const crop of KINDS) {
+      const { needs, has } = asked(village, id, crop),
+        board = WANTS.crops[crop];
+      if (!needs || !board) continue;
       this.put(i++, board, needs - has, at, top);
       at += WANTS.apart;
     }

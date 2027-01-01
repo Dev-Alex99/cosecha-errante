@@ -67,28 +67,28 @@ export class Player {
     await this.tap(Pad.Select);
     await this.page.waitForSelector('body.pad');
   }
-  async down(...buttons: number[]): Promise<void> {
-    await this.hold(buttons, 1);
+  down(...buttons: number[]): Promise<void> {
+    return this.hold(buttons, [1]);
   }
-  async up(...buttons: number[]): Promise<void> {
-    await this.hold(buttons, 0);
+  up(...buttons: number[]): Promise<void> {
+    return this.hold(buttons, [0]);
   }
-  private hold(buttons: number[], value: number): Promise<void> {
+  /** One after another, each for as little as it can be: on a busy machine, letting go in another call comes so late that it repeats itself. */
+  async tap(...buttons: number[]): Promise<void> {
+    for (const button of buttons) await this.hold([button], [1, 0]);
+  }
+  private hold(buttons: number[], values: number[]): Promise<void> {
     return this.page.evaluate(
-      async (buttons, value) => {
-        for (const b of buttons) window.fake!.buttons[b] = { value, pressed: value > 0 };
-        // Until the game has looked at it, and has done what it says.
-        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+      async (buttons, values) => {
+        for (const value of values) {
+          for (const b of buttons) window.fake!.buttons[b] = { value, pressed: value > 0 };
+          // Until the game has looked at it, and has done what it says.
+          for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
+        }
       },
       buttons,
-      value,
+      values,
     );
-  }
-  async tap(...buttons: number[]): Promise<void> {
-    for (const button of buttons) {
-      await this.down(button);
-      await this.up(button);
-    }
   }
   sticks(lx: number, ly: number, rx = 0, ry = 0): Promise<void> {
     return this.page.evaluate((axes) => void (window.fake!.axes = axes), [lx, ly, rx, ry]);

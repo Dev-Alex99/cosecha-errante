@@ -36,6 +36,7 @@ export class El {
   rect: Rect = [0, 0, 0, 0];
   children: El[] = [];
   parent: El | null = null;
+  autofocus = false;
   readonly dataset: Record<string, string> = {};
   readonly style = { setProperty() {} };
   /** What has been pressed, typed or written in it, in order. */
@@ -55,12 +56,15 @@ export class El {
 
   constructor(
     tag = 'div',
-    has: Partial<Pick<El, 'id' | 'type' | 'value' | 'rect' | 'hidden'>> = {},
+    has: Partial<Pick<El, 'id' | 'type' | 'value' | 'rect' | 'hidden' | 'autofocus'>> = {},
     inside: El[] = [],
   ) {
     this.tag = tag;
     Object.assign(this, has);
     this.append(...inside);
+  }
+  get parentElement(): El | null {
+    return this.parent;
   }
   has(attribute: string): boolean {
     return Boolean((this as unknown as Record<string, unknown>)[attribute]);

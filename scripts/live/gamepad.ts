@@ -229,7 +229,7 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     await player.tap(Pad.South);
     await expect.poll(() => me.guest).toBe(Guest.Muleteer);
     // By the other difficulty, which is over the button to leave.
-    await player.tap(Pad.Down, Pad.Down, Pad.Left);
+    await player.tap(Pad.Down, Pad.Down);
     expect(await focused(page)).toBe('go');
     await player.tap(Pad.South);
     await page.waitForSelector('#lobby:not([open])');

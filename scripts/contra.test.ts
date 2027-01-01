@@ -13,6 +13,7 @@ import { closePart, openPart } from './share/parts.ts';
 import { contra, showStill } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
 import { parseContest } from './ver/options.ts';
+import { stopSynthesizing } from './ver/page.ts';
 import { sharedBrowser, sharedClient } from './ver/shared.ts';
 import { asNew, type Report } from './ver/verdict.ts';
 
@@ -234,10 +235,18 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
       const opened = await sharedBrowser();
       const { browser } = opened;
       const counting = {
-        createBrowserContext() {
+        async createBrowserContext() {
           // Two for each time they play.
           if (++windows === 3) again?.(index);
-          return browser.createBrowserContext();
+          const tabs = await browser.createBrowserContext();
+          return {
+            /** Nobody listens to it: the sounds are compared as always, and only their waves are not worked out. */
+            async newPage() {
+              const page = await tabs.newPage();
+              await page.evaluateOnNewDocument(stopSynthesizing);
+              return page;
+            },
+          };
         },
       } as unknown as Browser;
       return { ...opened, browser: counting };
@@ -255,107 +264,114 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     }
   }
 
-  it.concurrent('shows the first frame that changes both times, by one pixel, and not what only happens once', async ({
-    expect,
-  }) => {
-    const argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'];
-    const part = await play(
-      'pixel',
-      `<script>(${dirty.toString()})(3, 4)</script><style>#hud { opacity: 0.9 }</style>`,
-      {
-        argv: [...argv, '--parte', '1/1'],
-        again: (index) => writeFileSync(index, readFileSync(index, 'utf8').replace('(3, 4)', '(4, 5)')),
-      },
-    );
-    // On a machine of CI. What it saw is told by whoever joins the parts, who has nothing else.
-    expect(part).toEqual({ ok: true, text: 'parte 1 de 1: 1 escenario' });
-    const parts = join(OUT, 'pixel-partes');
-    const contest = parseContest([...argv, '--contra', 'HEAD', '--juntar', parts])!;
-    const { ok, text } = await contra(contest, { out: join(OUT, 'pixel') });
-    expect(text).toContain('granja · desde el cuadro 4, a los 0.1 s · cambian 1 de 6 cuadros');
-    expect(text).toContain('1 píxel entre 5,232 y 5,232; el que más, 1 de 255');
-    expect(text).toContain('la partida va igual');
-    expect(text).toContain('DISTINTO  granja · la interfaz, a los 0.1 s');
-    expect(text).toContain('DISTINTO en 1 de 1 escenario');
-    for (const file of ['distinto.png', 'interfaz.png', 'base.png', 'aqui.png'])
-      expect(existsSync(join(OUT, 'pixel/granja', file))).toBe(true);
-    expect(ok).toBe(false);
+  // One group after the other: eight pages opening at once had each test wait for the rest, near its limit in CI.
+  describe('whose pictures are compared', () => {
+    it.concurrent('shows the first frame that changes both times, by one pixel, and not what only happens once', async ({
+      expect,
+    }) => {
+      const argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'];
+      const part = await play(
+        'pixel',
+        `<script>(${dirty.toString()})(3, 4)</script><style>#hud { opacity: 0.9 }</style>`,
+        {
+          argv: [...argv, '--parte', '1/1'],
+          again: (index) => writeFileSync(index, readFileSync(index, 'utf8').replace('(3, 4)', '(4, 5)')),
+        },
+      );
+      // On a machine of CI. What it saw is told by whoever joins the parts, who has nothing else.
+      expect(part).toEqual({ ok: true, text: 'parte 1 de 1: 1 escenario' });
+      const parts = join(OUT, 'pixel-partes');
+      const contest = parseContest([...argv, '--contra', 'HEAD', '--juntar', parts])!;
+      const { ok, text } = await contra(contest, { out: join(OUT, 'pixel') });
+      expect(text).toContain('granja · desde el cuadro 4, a los 0.1 s · cambian 1 de 6 cuadros');
+      expect(text).toContain('1 píxel entre 5,232 y 5,232; el que más, 1 de 255');
+      expect(text).toContain('la partida va igual');
+      expect(text).toContain('DISTINTO  granja · la interfaz, a los 0.1 s');
+      expect(text).toContain('DISTINTO en 1 de 1 escenario');
+      for (const file of ['distinto.png', 'interfaz.png', 'base.png', 'aqui.png'])
+        expect(existsSync(join(OUT, 'pixel/granja', file))).toBe(true);
+      expect(ok).toBe(false);
+    });
+
+    it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async ({
+      expect,
+    }) => {
+      // A scale that is not a whole number looks at the very edges of the atlas, which is what `INSIDE` is for. Without a
+      // graphics card they are looked up too roughly for any margin, but there it is seen if something is not `crisp`.
+      const size = process.env.CI ? '640x360' : '1000x560';
+      const argv = ['enemigos', '--tam', size, '--pasos', 'disparar:100 captura'];
+      const { ok, text } = await play('moved', '', { argv, prepare: (base) => useDrawings(base, moved) });
+      expect(text).toContain('IGUAL en 1 escenario');
+      expect(ok).toBe(true);
+    });
   });
 
-  it.concurrent('the copy of the interface that is photographed changes nothing in the game', async ({ expect }) => {
-    const opened = await sharedBrowser();
-    try {
-      const page = await opened.tabs.newPage();
-      await page.setContent('<p><input type="radio" name="one" checked><input type="radio" name="one"></p>');
-      await page.evaluate(() => Object.assign(window, { __ver: { shown: () => Promise.resolve() } }));
-      const chosen = () => page.$$eval('input', (all) => all.map(({ checked }) => checked));
-      await page.evaluate(showStill);
-      expect(await chosen()).toEqual([true, false, true, false]);
-      await page.evaluate(() => document.dispatchEvent(new Event('still-seen')));
-      expect(await chosen()).toEqual([true, false]);
-    } finally {
-      await opened.close();
-    }
-  });
+  describe('of which only what they say counts', () => {
+    it.concurrent('the copy of the interface that is photographed changes nothing in the game', async ({ expect }) => {
+      const opened = await sharedBrowser();
+      try {
+        const page = await opened.tabs.newPage();
+        await page.setContent('<p><input type="radio" name="one" checked><input type="radio" name="one"></p>');
+        await page.evaluate(() => Object.assign(window, { __ver: { shown: () => Promise.resolve() } }));
+        const chosen = () => page.$$eval('input', (all) => all.map(({ checked }) => checked));
+        await page.evaluate(showStill);
+        expect(await chosen()).toEqual([true, false, true, false]);
+        await page.evaluate(() => document.dispatchEvent(new Event('still-seen')));
+        expect(await chosen()).toEqual([true, false]);
+      } finally {
+        await opened.close();
+      }
+    });
 
-  it.concurrent('what beats before or after an element is photographed as it is, and stays so', async ({ expect }) => {
-    const opened = await sharedBrowser();
-    try {
-      const page = await opened.tabs.newPage();
-      await page.setContent(`<style>
+    it.concurrent('what beats before or after an element is photographed as it is, and stays so', async ({
+      expect,
+    }) => {
+      const opened = await sharedBrowser();
+      try {
+        const page = await opened.tabs.newPage();
+        await page.setContent(`<style>
         p::before, p::after { content: ''; opacity: 0; animation: beat 1s infinite linear }
         p::after { animation-duration: 2s }
         @keyframes beat { to { opacity: 1 } }
       </style><p></p>`);
-      await page.evaluate(() => {
-        Object.assign(window, { __ver: { shown: () => Promise.resolve() } });
-        for (const one of document.getAnimations()) {
-          one.pause();
-          one.currentTime = 500;
-        }
-      });
-      await page.evaluate(showStill);
-      const copy = await page.evaluate(() => {
-        const el = document.querySelectorAll('p')[1];
-        const moving = document.getAnimations().filter(({ effect }) => (effect as KeyframeEffect).target === el);
-        return [...['::before', '::after'].map((part) => getComputedStyle(el, part).opacity), moving.length];
-      });
-      expect(copy).toEqual(['0.5', '0.25', 0]);
-      await page.evaluate(() => document.dispatchEvent(new Event('still-seen')));
-      expect(await page.evaluate(() => document.head.querySelectorAll('style').length)).toBe(1);
-    } finally {
-      await opened.close();
-    }
-  });
+        await page.evaluate(() => {
+          Object.assign(window, { __ver: { shown: () => Promise.resolve() } });
+          for (const one of document.getAnimations()) {
+            one.pause();
+            one.currentTime = 500;
+          }
+        });
+        await page.evaluate(showStill);
+        const copy = await page.evaluate(() => {
+          const el = document.querySelectorAll('p')[1];
+          const moving = document.getAnimations().filter(({ effect }) => (effect as KeyframeEffect).target === el);
+          return [...['::before', '::after'].map((part) => getComputedStyle(el, part).opacity), moving.length];
+        });
+        expect(copy).toEqual(['0.5', '0.25', 0]);
+        await page.evaluate(() => document.dispatchEvent(new Event('still-seen')));
+        expect(await page.evaluate(() => document.head.querySelectorAll('style').length)).toBe(1);
+      } finally {
+        await opened.close();
+      }
+    });
 
-  it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async ({
-    expect,
-  }) => {
-    // A scale that is not a whole number looks at the very edges of the atlas, which is what `INSIDE` is for. Without a
-    // graphics card they are looked up too roughly for any margin, but there it is seen if something is not `crisp`.
-    const size = process.env.CI ? '640x360' : '1000x560';
-    const argv = ['enemigos', '--tam', size, '--pasos', 'disparar:100 captura'];
-    const { ok, text } = await play('moved', '', { argv, prepare: (base) => useDrawings(base, moved) });
-    expect(text).toContain('IGUAL en 1 escenario');
-    expect(ok).toBe(true);
-  });
+    it.concurrent('when a version fails, says which one and does not wait for it', async ({ expect }) => {
+      const { ok, text } = await play('broken', '<script>console.error("roto")</script>');
+      expect(text).toContain('FALLO     granja · base: roto');
+      expect(text).toContain('FALLO: sin comparar 1 de 1 escenario');
+      expect(ok).toBe(false);
+    });
 
-  it.concurrent('when a version fails, says which one and does not wait for it', async ({ expect }) => {
-    const { ok, text } = await play('broken', '<script>console.error("roto")</script>');
-    expect(text).toContain('FALLO     granja · base: roto');
-    expect(text).toContain('FALLO: sin comparar 1 de 1 escenario');
-    expect(ok).toBe(false);
-  });
-
-  it.concurrent('what the base does not have is new, and it is not wrong that the base cannot play it', async ({
-    expect,
-  }) => {
-    const { ok, text } = await play('new', '<script>console.error("roto")</script>', { scenarios: {} });
-    expect(text.split('\n')).toEqual([
-      'NUEVO     granja · la base no lo tiene; si juega el de esta copia, falla: roto',
-      'sin contar 1 escenario que la base no tiene',
-    ]);
-    expect(ok).toBe(true);
+    it.concurrent('what the base does not have is new, and it is not wrong that the base cannot play it', async ({
+      expect,
+    }) => {
+      const { ok, text } = await play('new', '<script>console.error("roto")</script>', { scenarios: {} });
+      expect(text.split('\n')).toEqual([
+        'NUEVO     granja · la base no lo tiene; si juega el de esta copia, falla: roto',
+        'sin contar 1 escenario que la base no tiene',
+      ]);
+      expect(ok).toBe(true);
+    });
   });
 });
 

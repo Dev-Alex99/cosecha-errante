@@ -1,5 +1,5 @@
 import { Container, type Sprite, type Texture, type TilingSprite } from 'pixi.js';
-import { Biome, Leg, TICK_RATE } from '@ce/shared';
+import { Biome, Leg, TICK_RATE, type BiomeId } from '@ce/shared';
 import { LIP, SHELL_H, SHELL_W } from '../art/land.ts';
 import type { BiomeCard } from '../entities/biomes/biome.ts';
 import { FOREST } from '../entities/land.ts';
@@ -84,6 +84,11 @@ export class Scenery {
   /** The border between two of them is somewhere near. */
   get crosses(): boolean {
     return this.lands?.crossing.crosses ?? false;
+  }
+
+  /** That border is the one of that biome, which is coming in. */
+  goesInto(biome: BiomeId): boolean {
+    return this.crosses && this.lands?.crossing.ahead === biome;
   }
 
   /** What there is at that point of the world. None on the meadow. */

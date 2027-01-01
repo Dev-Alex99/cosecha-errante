@@ -37,9 +37,9 @@ export const ice: BiomeCard = {
     shell: `
       float when = fract(uTime * 0.35 + cloud(at + 17.0).b * 7.0);
       return color.r > 0.72 && cloud(at).b > 0.985 && when < 0.16 ? vec3(1.0) : color;`,
-    // Snow that the wind drags along the floor.
+    // Snow that the wind drags along the floor. Without it, it lies there and goes with the land.
     veil: `
-      float gone = uScroll * 5.0 + uTime * 62.0;
+      float gone = uScroll * mix(1.0, 5.0, uWind) + uTime * 62.0;
       float edge = drift(gone, 0.31, vec2(0.22, 2.6));
       if (edge < 0.0 || cloud(floor(vWorld + vec2(gone, 0.0)) * vec2(0.5, 1.0)).b < 0.62) return vec4(0.0);
       float alpha = 0.5 * mix(1.0, 0.35, uDark) * (over ? 1.0 - uDark : 1.0);

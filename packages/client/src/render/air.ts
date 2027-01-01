@@ -15,6 +15,8 @@ const OUT = 24;
 const MAX_LIGHTS = 7;
 /** The light of a flake moves this many units at once. */
 const STEADY = 4;
+/** What is left of the pace of the wind for whoever asked for less motion. */
+const CALM = 0.03;
 /** Around the line of the border, where the flakes of both are mixed. */
 const MIXED = 160;
 
@@ -58,7 +60,8 @@ export class Air {
 
   /** `tint`: what is left of the colour of what does not shine. */
   draw(crossing: Crossing, tint: number, left: number, top: number, w: number, h: number): void {
-    const { time } = this.scene;
+    const { calm } = this.scene,
+      time = this.scene.time * (calm ? CALM : 1);
     if (this.dull.tint !== tint) this.dull.tint = tint;
     // The wind does not always blow the same.
     const t = time + Math.sin(time * 0.43) * 0.7 + Math.sin(time * 1.1) * 0.12;
@@ -76,8 +79,9 @@ export class Air {
   private drawSwarm(swarm: Swarm, crossing: Crossing, t: number, left: number, top: number, w: number, h: number) {
     const { flake, homes, phases, sprites } = swarm,
       { near, vx, vy, sway, beat, day, night, blinks } = flake;
-    const { assets, lights, time } = this.scene,
+    const { assets, lights, calm } = this.scene,
       { dark } = lights;
+    const time = this.scene.time * (calm ? CALM : 1);
     const { layers, timeline } = assets.clip(flake.clip);
     const frames = layers.body ?? layers.glow,
       ticks = Math.floor(time * TICK_RATE);

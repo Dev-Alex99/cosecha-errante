@@ -109,7 +109,7 @@ export class Lands {
   /** Those of the game, which it brings as the beast gets to each one. */
   static async open(scene: Scene, scenery: Scenery, renderer: Renderer): Promise<Countries> {
     const countries = Countries.for(scene.assets, renderer, { load: loadPack, paint: paintApart });
-    scenery.lands = new Lands(scene, scenery, countries, await Terrain.make(renderer, countries.clouds));
+    scenery.lands = new Lands(scene, scenery, countries, await Terrain.make(renderer, countries.clouds, scene.calm));
     return countries;
   }
 

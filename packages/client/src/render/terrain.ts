@@ -29,13 +29,13 @@ export class Terrain {
   /** The part of the world that each one covers. The shell never changes. */
   private readonly screen = new Float32Array(4);
 
-  /** Null if this card or its driver do not accept them all. */
-  static async make(renderer: Renderer, clouds: TextureSource): Promise<Terrain | null> {
+  /** Null if this card or its driver do not accept them all. `calm`: for whoever asked for less motion. */
+  static async make(renderer: Renderer, clouds: TextureSource, calm: boolean): Promise<Terrain | null> {
     const programs = Object.entries(PROGRAMS).map(([name, write]) =>
       GlProgram.from({ vertex: VERTEX, fragment: write(BIOME_CARDS), name }),
     );
     if (!(await compileApart(renderer, programs))) return null;
-    const terrain = new Terrain(programs, clouds);
+    const terrain = new Terrain(programs, clouds, calm);
     await introduce(
       renderer,
       Object.values(terrain.planes).flatMap(({ shader }) => shader ?? []),
@@ -46,12 +46,13 @@ export class Terrain {
   /** What every surface has, and what stands for the pictures of the meadow. */
   private readonly clouds: TextureSource;
 
-  private constructor(programs: readonly GlProgram[], clouds: TextureSource) {
+  private constructor(programs: readonly GlProgram[], clouds: TextureSource, calm: boolean) {
     this.clouds = clouds;
     const shared = new UniformGroup({
       uNow: { value: this.now, type: 'vec4<f32>' },
       uKinds: { value: this.kinds, type: 'vec2<i32>' },
       uForest: { value: this.forest, type: 'vec2<f32>' },
+      uWind: { value: calm ? 0 : 1, type: 'f32' },
       uTrodden: { value: this.trodden, type: 'vec4<f32>' },
     });
     const everywhere = new Float32Array([-SHELL_W / 2, -(SHELL_H - LIP) / 2, SHELL_W, SHELL_H]);

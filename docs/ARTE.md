@@ -247,6 +247,7 @@ Un bioma son tres archivos con su nombre, su ambiente y su línea en cada regist
 - **Lo que se queda quieto va en el suelo pintado,** y no cuesta nada al dibujar. Lo que se mueve en él son cuatro funciones cortas en GLSL (`Surfaces`): añadir otra capa a la escena cuesta una llamada de dibujo, y quedan dos.
 - **La luz de la noche** (`sky`) la decide `pnpm luz <bioma>`: las brasas y la aurora son bonitas hasta que no se ve la garrapata.
 - **De noche vuela menos sobre el caparazón,** que es donde se pelea.
+- **Quien pide menos movimiento** lo ve todo casi quieto y solo nota pasar el terreno. En GLSL, `uTime` ya vale 0 para él; lo que corra más que el terreno (`uScroll`) se frena con `uWind`.
 - **Un suelo claro** (`bright`) pone a los jugadores una línea de tinta alrededor de su color mientras es de día.
 - **Míralo** de día, al anochecer y de noche con `pnpm ver granja --bioma hielo`, y el paso con `--pasos "bioma:volcan rafaga:12:1500:todo"`. Jugando, `pnpm dev` y `?bioma=bosque,hielo&cada=40` en la dirección, solo.
 - **Mide** con `pnpm medir biomas` y `pnpm luz <bioma>`.

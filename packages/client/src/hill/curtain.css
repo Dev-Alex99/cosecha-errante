@@ -87,7 +87,7 @@
 }
 /* For whoever only looks. They are still there, and can be read. */
 .curtain.calm:not(:has(:focus-visible)) button {
-  opacity: 0.92;
+  opacity: 0.55;
 }
 .curtain .loud {
   right: auto;

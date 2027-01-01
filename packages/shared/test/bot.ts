@@ -45,7 +45,10 @@ interface Mind {
   plot: number;
 }
 
-/** Ticks between two looks at the farm: in the middle, whatever they were going for may be done already. */
+/**
+ * Ticks between two looks at the farm, give or take a third: in the middle, whatever they were going for may be done
+ * already. Always the same, they would fall in step with the plants, and then all the games are lost or won together.
+ */
 const LOOK = sec(1.5);
 /** After doing something themselves they look for the next thing sooner. */
 const NEXT = sec(0.5);
@@ -60,14 +63,23 @@ const NEXT = sec(0.5);
  */
 export class Beginners {
   private readonly minds = new Map<number, Mind>();
+  private readonly random: () => number;
+
+  constructor(random: () => number) {
+    this.random = random;
+  }
 
   input(w: World, p: Player, seq: number): PlayerInput {
     let mind = this.minds.get(p.id);
     // Each one looks at their own moment.
-    if (!mind) this.minds.set(p.id, (mind = { next: w.tick + p.id * 13, hungry: 0, siege: false, plot: -1 }));
+    if (!mind)
+      this.minds.set(
+        p.id,
+        (mind = { next: w.tick + Math.floor(this.random() * LOOK), hungry: 0, siege: false, plot: -1 }),
+      );
     if (w.tick >= mind.next) {
       const units = w.stock.reduce((a, b) => a + b);
-      mind.next = w.tick + LOOK;
+      mind.next = w.tick + Math.round(LOOK * (2 / 3 + (this.random() * 2) / 3));
       const fed = isTaken(w, p, MOUTH.x, MOUTH.y, MOUTH.r);
       mind.hungry = fed ? 0 : w.food < 20 && units > 0 ? 2 : w.food < BEAST.foodMax - 30 && units > 2 ? 1 : 0;
       mind.siege = isBitten(w);

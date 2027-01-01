@@ -139,7 +139,7 @@ interface Bots {
 function playersOf(strategy: Strategy, seed: number): Bots {
   if (!strategy.uncoordinated) return new Team({ ...ADAPTIVE, ...strategy }, seed);
   const any = seeded(seed * 17 + 3);
-  const beginners = strategy.uncoordinated === 'same' ? new Beginners() : null;
+  const beginners = strategy.uncoordinated === 'same' ? new Beginners(seeded(seed * 23 + 5)) : null;
   return {
     input: (w, p, seq) => beginners?.input(w, p, seq) ?? botInput(w, p, seq, 22),
     // They have no plan: any of them.

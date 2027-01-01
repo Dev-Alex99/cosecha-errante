@@ -21,6 +21,7 @@ const COPIED = [
   'scripts/files.mjs',
   'scripts/typecheck.mjs',
   'scripts/check-files.mjs',
+  'scripts/lint/concurrent.mjs',
 ];
 // tsc rejects a project without files.
 const PLACEHOLDERS = ['shared/src', 'shared/test', 'server/src', 'client/src'].map((d) => `packages/${d}/ok.ts`);
@@ -87,6 +88,11 @@ describe('lint rejects', () => {
   const shared = 'packages/shared/src/bad.ts';
   const client = 'packages/client/src/bad.ts';
   const server = 'packages/server/src/bad.ts';
+
+  const tests = 'packages/server/test/bad.test.ts';
+  const GLOBAL = "import { describe, expect, it } from 'vitest';\n",
+    USE = 'expect(1).toBe(1)',
+    OWN = 'own-expect';
 
   const CASES = [
     ['Math.random in shared', shared, 'export const x = Math.random();', 'no-restricted-properties'],
@@ -165,6 +171,33 @@ describe('lint rejects', () => {
       'export const first = ({ body }: { body?: number[] }) => body![0];',
       'no-non-null-assertion',
     ],
+    ['the expect of any test in one of several at once', tests, `${GLOBAL}it.concurrent('a', () => ${USE});`, OWN],
+    ['the same for each case', tests, `${GLOBAL}it.concurrent.each([1])('%i', { retry: 1 }, () => ${USE});`, OWN],
+    ['the same by an option', tests, `${GLOBAL}it('a', { concurrent: true }, () => ${USE});`, OWN],
+    [
+      'the same in a group, in what its tests call',
+      tests,
+      `${GLOBAL}const deep = () => ${USE};\nfunction look() { deep(); }\ndescribe.concurrent('a', () => { it('b', look); });`,
+      OWN,
+    ],
+    [
+      'the same under another name',
+      tests,
+      `${GLOBAL}const some = process.argv ? describe.concurrent : describe;\nsome('a', () => { it('b', () => ${USE}); });`,
+      OWN,
+    ],
+    [
+      'the end of any test',
+      tests,
+      "import { it, onTestFinished } from 'vitest';\nit.concurrent('a', () => onTestFinished(() => {}));",
+      OWN,
+    ],
+    [
+      'the expect of any test in what the tests that open the game share',
+      'scripts/ver/bad.ts',
+      `${GLOBAL}export const look = () => ${USE};`,
+      'no-restricted-imports',
+    ],
     ['files over the size cap', client, 'export {};\n'.repeat(501), 'max-lines'],
   ] as const;
   /** Where each case is written: they all go through one run, because starting the tool takes longer than its work. */
@@ -182,6 +215,14 @@ describe('lint rejects', () => {
 
   it('an import cycle in shared', () => {
     expect(check('oxlint', shared, "export * from './bad.ts';")).toContain('no-cycle');
+  });
+
+  it('nothing in a test that uses its own expect, nor in those that run one after another', () => {
+    const code = `${GLOBAL}const look = () => ${USE};
+      it('a', look);
+      it.concurrent('b', ({ expect }) => ${USE});
+      describe('c', () => { it.for([1])('%i', { concurrent: false }, () => { look(); ${USE}; }); });`;
+    expect(check('oxlint', tests, code)).toBe('ok');
   });
 
   it('nothing in ordinary code', () => {

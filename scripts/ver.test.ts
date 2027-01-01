@@ -128,7 +128,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
   afterAll(() => rmSync(OUT, { recursive: true, force: true }));
 
   // All at once: each one waits for its page or its browser, and time in the game is moved by hand.
-  it.concurrent('the same command gives the same pictures and state, and leaves nothing running', async () => {
+  it.concurrent('the same command gives the same pictures and state, and leaves nothing running', async ({
+    expect,
+  }) => {
     const steps = 'mover:d rafaga:3:50 mover:alto usar:3 captura';
     // As if the machine were busy with something else: what a click sets in motion goes on meanwhile, and must not be seen.
     const slowly: Lab['open'] = async () => {
@@ -177,7 +179,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
     ]);
   });
 
-  it.concurrent('writes down each sound when it plays, and a burst follows an enemy until after its death', async () => {
+  it.concurrent('writes down each sound when it plays, and a burst follows an enemy until after its death', async ({
+    expect,
+  }) => {
     const scenario: Scenario = {
       ...SCENARIOS.granja,
       setUp: (w) => {
@@ -207,7 +211,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(kill).toBe(hit);
   });
 
-  it.concurrent('nothing moves in a page that nobody watches, not even what CSS adds to an element', async () => {
+  it.concurrent('nothing moves in a page that nobody watches, not even what CSS adds to an element', async ({
+    expect,
+  }) => {
     const opened = await sharedBrowser();
     try {
       const page = await unwatched(await opened.tabs.newPage());
@@ -222,7 +228,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it.concurrent('what a message sets in motion goes the same whether it comes before its frame or during it', async () => {
+  it.concurrent('what a message sets in motion goes the same whether it comes before its frame or during it', async ({
+    expect,
+  }) => {
     const opened = await sharedBrowser();
     try {
       const page = await opened.tabs.newPage();
@@ -242,7 +250,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it.concurrent('does not give a picture that needs a texture from a frame it did not paint', async () => {
+  it.concurrent('does not give a picture that needs a texture from a frame it did not paint', async ({ expect }) => {
     const opened = await sharedBrowser();
     try {
       const page = await opened.tabs.newPage();
@@ -283,7 +291,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it.concurrent('gives the picture if that texture is no longer used, as that of the lights by day', async () => {
+  it.concurrent('gives the picture if that texture is no longer used, as that of the lights by day', async ({
+    expect,
+  }) => {
     const opened = await sharedBrowser();
     try {
       const page = await opened.tabs.newPage();
@@ -328,7 +338,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it.concurrent('can be asked for after the sun comes up', async () => {
+  it.concurrent('can be asked for after the sun comes up', async ({ expect }) => {
     // Only the last frame of a step is painted, and by then nobody looks at that of the lights.
     const { ok, text } = await play('dawn', 'esperar:4000 captura', {
       scenario: SCENARIOS.amanecer,
@@ -338,7 +348,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(ok).toBe(true);
   });
 
-  it.concurrent('fails on a console error', async () => {
+  it.concurrent('fails on a console error', async ({ expect }) => {
     const broken = join(OUT, 'dist-console');
     cpSync(dist, broken, { recursive: true });
     const index = join(broken, 'index.html');
@@ -352,7 +362,9 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(text).toContain('consola.log (1 errores)');
   });
 
-  it.concurrent('a biome arrives without waiting for the graphics card to read what it has drawn', async () => {
+  it.concurrent('a biome arrives without waiting for the graphics card to read what it has drawn', async ({
+    expect,
+  }) => {
     const spied = join(OUT, 'dist-reads');
     cpSync(dist, spied, { recursive: true });
     const index = join(spied, 'index.html');
@@ -371,7 +383,7 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(said).not.toContain('reads from the card');
   });
 
-  it.concurrent('fails when the server throws, and still leaves a picture and nothing running', async () => {
+  it.concurrent('fails when the server throws, and still leaves a picture and nothing running', async ({ expect }) => {
     const scenario: Scenario = {
       ...SCENARIOS.granja,
       setUp: (w) => {
@@ -388,13 +400,13 @@ describe('in a browser', { timeout: 60_000 }, () => {
     expect(alive('server')).toEqual([]);
   });
 
-  it.concurrent('fails when the graphics are not real', async () => {
+  it.concurrent('fails when the graphics are not real', async ({ expect }) => {
     const { ok, text } = await play('software', 'captura', { gpu: SOFTWARE_GPU, acceptSoftware: false });
     expect(ok).toBe(false);
     expect(text).toContain('dibuja por software');
   });
 
-  it.concurrent('without WebGL the game says so instead of drawing something else', async () => {
+  it.concurrent('without WebGL the game says so instead of drawing something else', async ({ expect }) => {
     const { ok, text } = await play('no-webgl', 'captura', { gpu: ['--disable-3d-apis'] });
     expect(ok).toBe(false);
     expect(text).toContain('El juego necesita WebGL');

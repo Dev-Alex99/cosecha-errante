@@ -227,7 +227,7 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
     });
     const now = { tests: { old: '1', other: '2', new: '1' }, rest: 'now' };
 
-    it('is what survived, was not tried or is new, wherever its line is now', () => {
+    it('is what survived, was not tried or is new, wherever its line is now', ({ expect }) => {
       const before = last(
         'before',
         { ...keyed('settled', 1), verdict: noticed },
@@ -244,7 +244,7 @@ describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
       expect(onlyTests).toBeNull();
     });
 
-    it('needs only the tests that changed if the code did not', () => {
+    it('needs only the tests that changed if the code did not', ({ expect }) => {
       const before = last(
         'now',
         { ...keyed('twice', 1), verdict: noticed },

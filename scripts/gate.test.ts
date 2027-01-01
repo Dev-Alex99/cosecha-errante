@@ -140,9 +140,9 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
   });
 
   // One of the programs that the script runs while it looks for a name is another one, that ends the holder first.
-  it.concurrent.each(['sed', 'tr', 'readlink'])(
+  it.concurrent.for(['sed', 'tr', 'readlink'])(
     'do not name who ended while it was being read, at %s',
-    async (name) => {
+    async (name, { expect }) => {
       const lock = `gone ${name}`;
       const holder = start('one', lock, 'sh', '-c', 'echo held; exec sleep 600');
       await expect.poll(() => holder.said.out, PATIENCE).toBe('held\n');
@@ -195,12 +195,12 @@ describe.skipIf(!canTakeTurns)('the turns of the heavy commands, where there is 
     expect(nested.said).toEqual({ out: 'inside\n', err: '' });
   });
 
-  it.concurrent.each([
+  it.concurrent.for<[how: string, script: string]>([
     ['by its path', `flock "$TURN_LOCK" sh "$0" echo here; true`],
     ['by a relative one', `cd "$(dirname "$TURN_LOCK")"; flock ./"$(basename "$TURN_LOCK")" sh "$0" echo here; true`],
     ['through a link', `ln -s "$TURN_LOCK" "$TURN_LOCK.link"; flock "$TURN_LOCK.link" sh "$0" echo here; true`],
     ['with an open file', `exec 8>"$TURN_LOCK"; flock 8; sh "$0" echo here; true`],
-  ])('are not waited for by whoever took it by hand, %s', async (how, script) => {
+  ])('are not waited for by whoever took it by hand, %s', async ([how, script], { expect }) => {
     const child = spawn('sh', ['-c', script, turn], { env: env(`hand ${how}`), detached: true });
     groups.push(child);
     const said: string[] = [];

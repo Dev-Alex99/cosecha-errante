@@ -38,7 +38,7 @@ export function takes(
   // With the store full a plant is one more shelf, until it is about to wake up.
   if (restless) return w.room() >= units || (lasts - t) * patience < sec(LAST);
   if (w.room() < units) return false;
-  const wait = (ripe - t) / paceOf(w, stage),
+  const wait = (ripe - t) / paceOf(w, stage, plot),
     better = patience > 1 || w.statsOf(p.id).restlessYield > RESTLESS_MULT,
     hold = sec(better ? HOLD_BETTER : HOLD);
   const dark = w.night ? foes > 2 * w.activePlayers() : DAY_TICKS - w.clock < wait + sec(5);

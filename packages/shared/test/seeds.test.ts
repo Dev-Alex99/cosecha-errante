@@ -65,6 +65,7 @@ function started(seeds: Seeds, seed = 5): World {
   w.start();
   return w;
 }
+const isUsual = (crop: CropKind): boolean => USUAL_SEEDS.includes(crop);
 /** All the seeds but that one, and the onion instead. */
 const without = (crop: CropKind): Seeds => inOrder([...USUAL_SEEDS.filter((one) => one !== crop), Crop.Onion]);
 
@@ -72,7 +73,7 @@ describe('which crops a journey takes', () => {
   it('takes the usual three if nobody chooses', () => {
     const w = new World();
     expect(w.seeds).toEqual([Crop.Corn, Crop.Chili, Crop.Pumpkin]);
-    expect(w.stock).toEqual(CROPS.map(({ start }, crop) => (crop === Crop.Onion ? 0 : start)));
+    expect(w.stock).toEqual(CROPS.map(({ start }, crop) => (isUsual(crop as CropKind) ? start : 0)));
   });
 
   it('is three different ones that exist, and nothing else', () => {
@@ -106,7 +107,7 @@ describe('which crops a journey takes', () => {
 
   it('starts with some of each one it takes, and none of the one at home', () => {
     const w = started([Crop.Corn, Crop.Pumpkin, Crop.Onion]);
-    expect(w.stock).toEqual([CROPS[Crop.Corn].start, 0, CROPS[Crop.Pumpkin].start, 2]);
+    expect(w.stock).toEqual([CROPS[Crop.Corn].start, 0, CROPS[Crop.Pumpkin].start, 2, 0]);
   });
 
   it('cannot change once the journey is under way', () => {
@@ -178,14 +179,15 @@ describe('the crop that stays at home', () => {
   });
 
   it('has no upgrade that speaks of it', () => {
-    const about: Readonly<Record<CropKind, UpgradeId>> = {
+    // The turnip has none yet.
+    const about: Readonly<Record<Exclude<CropKind, typeof Crop.Turnip>, UpgradeId>> = {
       [Crop.Corn]: Upgrade.HardGrain,
       [Crop.Chili]: Upgrade.LongEmber,
       [Crop.Pumpkin]: Upgrade.HeavyPulp,
       [Crop.Onion]: Upgrade.LongCry,
     };
-    for (const crop of Object.values(Crop)) {
-      expect(UPGRADES[about[crop]].crop).toBe(crop);
+    for (const crop of [...USUAL_SEEDS, Crop.Onion]) {
+      expect(UPGRADES[about[crop as keyof typeof about]].crop).toBe(crop);
       const w = started(crop === Crop.Onion ? USUAL_SEEDS : without(crop)),
         p = w.players.get(0)!;
       w.sap = SAP.opens.at(-1)!;
@@ -195,7 +197,7 @@ describe('the crop that stays at home', () => {
         offerUpgrade(w, p);
         for (const id of p.offer) seen.add(id);
       }
-      expect(seen).toEqual(new Set(USUAL.filter((id) => id !== about[crop])));
+      expect(seen).toEqual(new Set(USUAL.filter((id) => id !== about[crop as keyof typeof about])));
       // Nor those of the workshop, once it stands.
       w.setVillage(FORGED);
       for (let i = 0; i < 60; i++) {
@@ -228,7 +230,7 @@ describe('who says it, and who knows', () => {
     host.world.phase = Phase.Lost;
     host.command(ana, { t: 'restart' });
     expect(host.world.seeds).toEqual([0, 1, Crop.Onion]);
-    expect(host.world.stock).toEqual([6, 3, 0, 2]);
+    expect(host.world.stock).toEqual([6, 3, 0, 2, 0]);
   });
 
   it('can be the onion for whoever has the seedhouse, also in the journeys that come after', () => {
@@ -276,7 +278,7 @@ describe('who says it, and who knows', () => {
     const mine = { upgrades: [Upgrade.LongCry, Upgrade.LongEmber], offer: [Upgrade.HardGrain, Upgrade.LongCry] };
     Object.assign(w.players.get(0)!, mine);
     const { journey } = readSaved(JSON.parse(JSON.stringify(savedOf(w))))!;
-    expect([journey!.seeds, journey!.stock]).toEqual([USUAL_SEEDS, [6, 0, 1, 0]]);
+    expect([journey!.seeds, journey!.stock]).toEqual([USUAL_SEEDS, [6, 0, 1, 0, 0]]);
     // Nor what only served for it.
     expect(journey!.players[0]).toMatchObject({ upgrades: [Upgrade.LongEmber], offer: [Upgrade.HardGrain] });
     expect(journey!.plots.slice(0, 3)).toMatchObject([

@@ -345,8 +345,8 @@ describe('snapshot', () => {
   });
 
   it('no lleva ni un byte de más', () => {
-    // Seven bits are left over without any shot.
-    expect([1, 2, 3, 4].map((projectiles) => sizeWith({ projectiles }) - sizeWith({}))).toEqual([6, 13, 20, 27]);
+    // Two bits are left over without any shot.
+    expect([1, 2, 3, 4].map((projectiles) => sizeWith({ projectiles }) - sizeWith({}))).toEqual([7, 14, 21, 27]);
   });
 
   it('uno que falla a medias no estropea el siguiente', () => {

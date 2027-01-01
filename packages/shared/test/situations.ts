@@ -4,6 +4,7 @@ import {
   BIOMES,
   BOON,
   BOONS,
+  BOSSES,
   Boon,
   BARN,
   Building,
@@ -11,6 +12,7 @@ import {
   LANTERN_REACH,
   CROPS,
   CROP_COUNT,
+  DECOY,
   Difficulty,
   ENEMIES,
   EnemyKind,
@@ -104,6 +106,10 @@ export const SITUATIONS: readonly string[] = [
   'the beast eats while there is ice in the store',
   'a lantern is out',
   'the light reaches an enemy',
+  'a decoy is bitten',
+  'a decoy opens a nest',
+  'a boss finds a decoy',
+  'the heart pricks whoever bites it',
   'the beast lies down at the village',
   'whoever is absent does not count to go on',
   'the beast goes on because everybody is ready',
@@ -206,6 +212,8 @@ export function situationsOf(recording: Recording): Set<string> {
   /** What a Queen did in it. */
   let doing = '';
   let enemies: Enemy[] = [];
+  /** What was left of each decoy a tick ago. */
+  let lures = new Map<number, number>();
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
   while (game.next()) {
@@ -358,6 +366,16 @@ export function situationsOf(recording: Recording): Set<string> {
     ice = frozen;
     saw(heard(Ev.Feed) && w.iced.some((units) => units > 0), 'the beast eats while there is ice in the store');
     saw(w.dimmed.length > 0, 'a lantern is out');
+    const left = new Map(w.projectiles.filter(({ kind }) => kind === Shot.Decoy).map(({ id, life }) => [id, life]));
+    saw(
+      [...left].some(([id, life]) => lures.get(id)! - life >= DECOY.bite),
+      'a decoy is bitten',
+    );
+    const swallowed = [...lures].some(([id, life]) => life > DECOY.bite * 2 && !left.has(id));
+    saw(swallowed && w.enemies.some((e) => BOSSES.some(({ kind }) => kind === e.kind)), 'a boss finds a decoy');
+    saw(broken && !w.night && left.size > 0 && !heard(Ev.Hit), 'a decoy opens a nest');
+    saw(w.bristling > 0 && heard(Ev.HeartHurt) && heard(Ev.Hit), 'the heart pricks whoever bites it');
+    lures = left;
     saw(w.phase === Phase.Won && heard(Ev.Kill), 'the light reaches an enemy');
     const { from, lasts } = LAST_NIGHT.sunrise;
     const dawns = leg === Leg.Descent && w.clock > from && w.clock <= from + lasts;

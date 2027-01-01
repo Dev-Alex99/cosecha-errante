@@ -400,7 +400,7 @@ describe('reading what was written', () => {
     };
     expect(mended(1, [2, 1])).toEqual({ level: 1, given: [2, 1], relic: false });
     // It has more than what is asked for, or of what nobody asks for.
-    expect(mended(1, [500, 0, 0, 7])!.given).toHaveLength(CROPS.length);
+    expect(mended(1, [500, 0, 0, 7])!.given.slice(1)).toEqual([0, 0, 0]);
     expect(mended(1, [500, 500, 500], true)).toEqual({ level: 2, given: [], relic: false });
     // There are fewer levels.
     expect(mended(levels + 4, [3], true)).toEqual({ level: levels, given: [], relic: false });
@@ -419,6 +419,7 @@ const LEFT_OUT: Record<string, string> = {
   overtime: 'only of the last night',
   haste: 'lasts a few seconds',
   tearful: 'the same',
+  bristling: 'the same',
   hurry: 'nobody is ready yet',
   luck: 'how the last vote ended, which everybody has seen',
   enemies: 'none at the village',

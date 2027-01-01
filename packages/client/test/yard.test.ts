@@ -5,13 +5,18 @@ import { KEEPER, Yard } from '../src/render/yard.ts';
 
 const STEP = 1 / 30;
 let shown: { x: number; y: number }[],
+  here: Set<number>,
   yard: Yard,
   scene: { calm: boolean; fx: { add: () => number } },
   glints = 0;
 const make = (calm = false): void => {
   shown = [];
+  here = new Set();
   scene = { calm, fx: { add: () => (glints += 1) } };
-  const cast = { show: (_: unknown, x: number, y: number) => void shown.push({ x, y }), isHere() {} };
+  const cast = {
+    show: (_: unknown, x: number, y: number) => void shown.push({ x, y }),
+    isHere: (id: number) => void here.add(id),
+  };
   yard = new Yard(scene as unknown as ConstructorParameters<typeof Yard>[0], cast);
 };
 beforeEach(() => make());
@@ -89,6 +94,30 @@ describe('la granja del menú', () => {
     shown = [];
     expect(yard.step(STEP, f, false)).toBe(f);
     expect([yard.lit, shown.length]).toEqual([0, 0]);
+  });
+
+  it('a otra partida también da paso, como a la primera', () => {
+    const gathered = [1, 2].map(() => {
+      run(3, null, true);
+      run(2, game(Phase.Lobby));
+      shown = [];
+      run(1.1, game(Phase.Playing));
+      return shown.length;
+    });
+    expect(gathered[0]).toBeGreaterThan(5);
+    expect(gathered[1]).toBeGreaterThan(5);
+  });
+
+  it('si quien la cuidaba es otra persona, va a su sitio y quien mira no se mueve', () => {
+    const before = run(3, null, true).b.players[0].x;
+    expect(here).toEqual(new Set([KEEPER]));
+    const f = game(Phase.Lobby, 1, [], [0, 1]);
+    const first = yard.step(STEP, f, false),
+      [keeper, me] = first.b.players;
+    expect(Math.abs(keeper.x - before)).toBeLessThan(8);
+    expect(keeper.moving).toBe(true);
+    expect([first.x, first.y, me]).toEqual([f.x, f.y, f.b.players[1]]);
+    expect(run(3, f).b.players).toEqual(f.b.players);
   });
 
   it('en la sala, lo que ya hay plantado en la partida se ve antes que lo del menú', () => {

@@ -80,7 +80,7 @@ export const GAMES: readonly GameSetup[] = [
   // The Queen loses her gown.
   ...rareLast(games('chaos', 5), '3 1'),
   // Somebody gives what they have seasoned, and the gown of the Queen is torn by whoever has something of the workshop.
-  { style: 'chaos', players: 3, seed: 8, restarted: false },
+  { style: 'chaos', players: 3, seed: 55, restarted: false },
   { style: 'chaos', players: 3, seed: 16, restarted: false },
   // She mends it, and then she eats.
   ...rareLast(games('team', 2), '2 2', '3 1'),

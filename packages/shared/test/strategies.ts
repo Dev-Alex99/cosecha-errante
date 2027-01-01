@@ -43,6 +43,11 @@ export interface Policy {
   fights: boolean;
   /** Shoots chilli. If not, it is only food. */
   flames: boolean;
+  /**
+   * It keeps a chilli for each plate of the crust of the Rescoldo, and plants them if there are not enough. Whoever compares
+   * upgrades needs it: if not, one that changes what is shot at the rest also changes how long that crust lasts.
+   */
+  keepsFlames: boolean;
   /** In the last night it leaves every plant where it is. */
   leaves: boolean;
   /**
@@ -118,6 +123,7 @@ export const ADAPTIVE: Policy = {
   melts: true,
   fights: true,
   flames: true,
+  keepsFlames: false,
   leaves: false,
   gives: 'adapt',
   waters: true,
@@ -165,15 +171,15 @@ export const STRATEGIES = {
   sinMejoras: { upgrades: 'never' },
   soloArmas: { upgrades: 'weapon' },
   soloGranja: { upgrades: 'farm' },
-  soloTaller: { crafts: 'always' },
-  sinTaller: { crafts: 'never' },
-  primeroFuego: { crafts: 'never', first: Upgrade.SlowFire },
-  primeroHonda: { crafts: 'never', first: Upgrade.OakSling },
-  primeroMecha: { crafts: 'never', first: Upgrade.WickPumpkin },
-  primeroSemilla: { crafts: 'never', first: Upgrade.WildSeed },
-  primeroMazorca: { crafts: 'never', first: Upgrade.TightCob },
-  primeroSazon: { crafts: 'never', first: Upgrade.Seasoning },
-  primeroNada: { crafts: 'never', first: Upgrade.Trial },
+  soloTaller: { crafts: 'always', keepsFlames: true },
+  sinTaller: { crafts: 'never', keepsFlames: true },
+  primeroFuego: { crafts: 'never', keepsFlames: true, first: Upgrade.SlowFire },
+  primeroHonda: { crafts: 'never', keepsFlames: true, first: Upgrade.OakSling },
+  primeroMecha: { crafts: 'never', keepsFlames: true, first: Upgrade.WickPumpkin },
+  primeroSemilla: { crafts: 'never', keepsFlames: true, first: Upgrade.WildSeed },
+  primeroMazorca: { crafts: 'never', keepsFlames: true, first: Upgrade.TightCob },
+  primeroSazon: { crafts: 'never', keepsFlames: true, first: Upgrade.Seasoning },
+  primeroNada: { crafts: 'never', keepsFlames: true, first: Upgrade.Trial },
   siempreHuerto: { boon: Boon.ExtraBed },
   siempreGranero: { boon: Boon.DeepBarn },
   siempreFaroles: { boon: Boon.LiveLanterns },

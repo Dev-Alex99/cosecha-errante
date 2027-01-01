@@ -40,7 +40,7 @@ import {
   urgencyOf,
   widthOf,
 } from './bosses.ts';
-import { isCold, isEmber, outOf } from './ember.ts';
+import { flamesFor, hasCrust, isCold, isEmber, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, soaked, inReach } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
@@ -206,6 +206,8 @@ export class Strategist {
     const facing = Math.atan2(target.y - me.y, target.x - me.x);
     const ahead = (e: Enemy, halfAngle: number, to = facing): boolean =>
       Math.abs(angleDiff(Math.atan2(e.y - me.y, e.x - me.x), to)) < halfAngle;
+    const crust = this.policy.keepsFlames && w.enemies.find(hasCrust),
+      kept = this.policy.keepsFlames ? flamesFor(w) : 0;
     /** Slow fire goes to whoever does not burn yet, as soon as they are within reach. The usual one, to the nearest danger. */
     const lights = flameDamage < CHILI_CONE.damage ? foes.filter(({ e, d }) => d < CHILI_CONE.range && !e.embers) : [];
     const total = (crop: CropKind, hit: readonly Foe[], most: (foe: Foe) => number): number =>
@@ -224,7 +226,7 @@ export class Strategist {
         const hit = foes.filter((f) => isInTears(e, f.e));
         return { crop: Crop.Onion, at: e, damage: total(Crop.Onion, hit, soaked) + sum(hit.map(held)) };
       }),
-      ...(lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
+      ...(crust ? [crust] : lights.length > 0 ? lights.map(({ e }) => e) : [target]).map((at) => ({
         crop: Crop.Chili,
         at,
         damage: total(
@@ -258,6 +260,7 @@ export class Strategist {
     let best = null;
     for (const option of options) {
       const { crop, damage } = option;
+      if (crop === Crop.Chili && w.stock[crop] <= kept && !(crust && isCold(crust))) continue;
       if (w.stock[crop] === 0 || damage <= WORTH[crop] * price) continue;
       if (!this.policy.crossfire && isInTheWay(w, me, option.at, WIDE[crop])) continue;
       if (crop === Crop.Chili && (this.policy.gives === 'chili' || !this.policy.flames)) continue;

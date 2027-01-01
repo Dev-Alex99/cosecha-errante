@@ -31,6 +31,7 @@ import {
   type World,
 } from '../src/index.ts';
 import { canBeBroken } from './bot.ts';
+import { flamesFor } from './ember.ts';
 import type { Policy } from './strategies.ts';
 import { hypot } from '../src/hypot.ts';
 
@@ -195,7 +196,7 @@ const CROPS_SHARE = 0.5;
  * What the team will lack first, counting what already grows: food for a minute, weapons for the coming night, or what
  * breaks the nests.
  */
-export function missing(w: World, { nests, gives }: Policy): CropKind {
+export function missing(w: World, { nests, gives, keepsFlames }: Policy): CropKind {
   // What it never gives is planted to shoot it, and the chilli of whoever gives it all, only for that. The chilli that would
   // not make it arrive before is not food either: it is kept to shoot it.
   const keepsChili = gives === 'mild' || ((gives === 'adapt' || gives === 'onion') && !isLate(w));
@@ -210,6 +211,7 @@ export function missing(w: World, { nests, gives }: Policy): CropKind {
     gives === 'chili' && crop === Crop.Chili ? 0 : HARM[crop as CropKind] * (crop === Crop.Corn ? corn : 1),
   );
   const units = unitsAhead(w);
+  if (keepsFlames && units[Crop.Chili] < flamesFor(w)) return Crop.Chili;
   const players = w.activePlayers();
   if (units[Crop.Onion] >= CLOUDS.team + CLOUDS.each * players) harms[Crop.Onion] = 0;
   const food = (w.food + sum(feeds.map((food, i) => food * units[i]))) / (FORESEEN * hunger(players));

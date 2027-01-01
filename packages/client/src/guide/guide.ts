@@ -135,6 +135,8 @@ export function startGuide({ view, game, controls, addSounds }: Pupil): void {
             barn: g.shell.barn,
             covered: !cards.hidden,
             waits: view.travels || document.querySelector(LARGE) !== null,
+            // What is at a plot comes before what is thrown.
+            mouthReach: one.hintPlot < 0 ? g.stats.mouthReach : 0,
           },
           did,
         )

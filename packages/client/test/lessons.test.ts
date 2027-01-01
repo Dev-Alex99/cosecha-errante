@@ -145,6 +145,16 @@ describe('cuándo pide cada cosa, y dónde', () => {
     expect(say('feed', now)).toBe('Acércate, que tengo hambre');
     // As close to its head as anybody can get.
     expect(say('feed', { ...now, x: 288, y: 25, crop: Crop.Pumpkin })).toBe('Dame calabaza, que tengo hambre');
+    // Whoever throws it does it from where they are, with something that there is.
+    const afar = { ...now, x: MOUTH.x - 50, y: MOUTH.y + 92, mouthReach: 110 };
+    expect(TEACHES.feed.say({ ...afar, crop: Crop.Pumpkin })).toEqual({
+      press: 'interact',
+      text: 'Dame calabaza, que tengo hambre',
+    });
+    now.s.stock[Crop.Corn] = 0;
+    expect(say('feed', { ...afar, crop: Crop.Corn })).toBe('Elige chile para mí');
+    for (const near of [{ mouthReach: 0 }, { mouthReach: 100 }])
+      expect(say('feed', { ...afar, ...near })).toBe('Acércate, que tengo hambre');
   });
 
   it('sin nada que darle, tiene hambre de lo que haya en la granja', () => {

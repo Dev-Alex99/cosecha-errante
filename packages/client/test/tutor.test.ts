@@ -368,6 +368,10 @@ describe('la guía', () => {
     // As close to its head as anybody can get.
     expect(isHinted(asks('feed', MOUTH), by({ x: 294, y: 20 }))).toBe(true);
     expect(isHinted(asks('feed', MOUTH), by(PLOTS[2], 2))).toBe(false);
+    // Whoever throws it, from afar: the hint says it too.
+    const afar = by({ x: MOUTH.x - 50, y: MOUTH.y + 92 });
+    expect(isHinted({ ...asks('feed', MOUTH), press: 'interact' }, afar)).toBe(true);
+    expect(isHinted({ ...asks('feed', MOUTH), press: 'walk' }, afar)).toBe(false);
     const nest = asks('nest', { x: -300, y: 0 });
     expect(isHinted(nest, by({ x: -250, y: 0 }))).toBe(true);
     expect(isHinted(nest, by({ x: -250, y: 0 }, 1))).toBe(false);

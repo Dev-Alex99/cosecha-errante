@@ -63,11 +63,13 @@ const clamp = (n: number, low: number, high: number): number => Math.max(low, Ma
  * for: then the hint says the same. Over a ripe plant it says that it is harvested, whatever is asked for farther away.
  */
 export function isHinted(
-  { name, at, lesson }: Asked,
+  { name, at, lesson, press }: Asked,
   { x, y, hintPlot }: Pick<FrameData, 'x' | 'y' | 'hintPlot'>,
 ): boolean {
   if (isAtMouth(x, y)) return at === MOUTH;
   if (hintPlot >= 0) return at === PLOTS[hintPlot];
+  // Whoever throws it, from where they are.
+  if (at === MOUTH) return press === 'interact';
   return name === 'nest' && Math.hypot(at.x - x, at.y - y) <= lesson.reach + 8;
 }
 

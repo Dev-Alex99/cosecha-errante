@@ -10,8 +10,10 @@ import {
   PLOTS,
   Phase,
   Stage,
+  canThrow,
   isAtMouth,
   roomIn,
+  type CropKind,
   type EnemyView,
   type PlayerView,
   type Seeds,
@@ -45,6 +47,8 @@ export interface Now {
   covered: boolean;
   /** The camera is on its way, or the largest letters are in the middle: nothing new is said until then. */
   waits: boolean;
+  /** From how far of its mouth they can feed it there, for whoever throws the food: see `canThrow` (farm.ts). */
+  mouthReach?: number;
   /** Where that lesson is being done, if it is the one that was already said. */
   kept: Place | null;
   /** Whether this player already knows that. */
@@ -131,10 +135,10 @@ const has = ({ s }: Now, crop: number): boolean => s.stock[crop] > 0;
 const keyOf = ({ seeds }: Now, crop: number): number => seeds.findIndex((one) => one === crop);
 const nameOf = (crop: number): string => CROPS[crop].name.toLowerCase();
 /** Of those, one that there is: the one in the hand, if it can be. */
-const pick = (now: Now, crops: readonly number[]): number | undefined =>
-  crops.includes(now.crop) && has(now, now.crop) ? now.crop : crops.find((crop) => has(now, crop));
+const pick = <C extends number>(now: Now, crops: readonly C[]): C | undefined =>
+  crops.find((crop) => crop === now.crop && has(now, crop)) ?? crops.find((crop) => has(now, crop));
 /** The food that gives the most units, so that the first thing it eats is not the only one of its kind. */
-const meal = (now: Now): number | undefined =>
+const meal = (now: Now): CropKind | undefined =>
   pick(
     now,
     now.seeds.toSorted((a, b) => now.s.stock[b] - now.s.stock[a]),
@@ -145,7 +149,8 @@ const eats = (now: Now): boolean => meal(now) !== undefined && now.s.food < BEAS
 /** At its mouth, or on the way there. */
 function asks(now: Now, near: string, away: string): Said {
   const crop = meal(now)!;
-  if (!isAtMouth(now.x, now.y)) return { press: 'walk', text: away };
+  const { s, x, y, mouthReach = 0 } = now;
+  if (!isAtMouth(x, y) && !canThrow(s, x, y, crop, { mouthReach })) return { press: 'walk', text: away };
   if (crop !== now.crop) return { press: keyOf(now, crop), text: `Elige ${nameOf(crop)} para mí` };
   return { press: 'interact', text: near.replace('%', nameOf(crop)) };
 }

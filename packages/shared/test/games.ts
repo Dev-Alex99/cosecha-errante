@@ -56,16 +56,29 @@ export interface GameSetup {
 const games = (style: Style, seeds: number, players = [1, 2, 3, 4], restarted = false): GameSetup[] =>
   Array.from({ length: seeds }, (_, i) => players.map((n) => ({ style, players: n, seed: i + 1, restarted }))).flat();
 
-/** The games `pnpm repetir --contra` compares versions with. situations.test.ts says what they must reach. */
+/** Those players and seeds, in which something happens that hardly ever does, go last: see `GAMES`. */
+const rareLast = (all: GameSetup[], ...rare: string[]): GameSetup[] => {
+  const rank = ({ players, seed }: GameSetup): number => rare.indexOf(`${players} ${seed}`);
+  return all.toSorted((a, b) => rank(a) - rank(b));
+};
+
+/**
+ * The games `pnpm repetir --contra` compares versions with. situations.test.ts says what they must reach, and plays them
+ * from the end until nothing is missing: a game chosen for something that hardly ever happens goes after the others of its
+ * style, here or with `rareLast`. In front of them, it makes that test play nearly all of them in the CI.
+ */
 export const GAMES: readonly GameSetup[] = [
   ...games('hungry', 1),
   ...games('chaos', 1, [1, 2, 3, 4], true),
   ...games('crowd', 8, [3, 4]),
   // The first one where a plant wakes up over the limit of enemies.
   { style: 'crowd', players: 4, seed: 23, restarted: false },
-  ...games('chaos', 5),
-  ...games('team', 2),
-  ...games('away', 3),
+  // The Queen loses her gown.
+  ...rareLast(games('chaos', 5), '3 1'),
+  // She mends it, and then she eats.
+  ...rareLast(games('team', 2), '2 2', '3 1'),
+  // The White Hunger strikes with its claws.
+  ...rareLast(games('away', 3), '2 2'),
   // The first one where someone takes the body of who left while down.
   { style: 'away', players: 3, seed: 5, restarted: false },
   // The Queen gets to bite the heart.

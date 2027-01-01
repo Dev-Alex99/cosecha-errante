@@ -1,11 +1,16 @@
 import {
   BUILDINGS,
+  Building,
+  GUESTS,
   isBiome,
   isBuilding,
   isCrop,
+  isFeat,
   type BiomeId,
   type BuildingId,
   type CropKind,
+  type FeatId,
+  type GuestId,
 } from './content/index.ts';
 import type { BuildingDef } from './content/defs.ts';
 
@@ -28,6 +33,8 @@ export interface Village {
   readonly relics: readonly BiomeId[];
   /** Only of the buildings that somebody has worked on. */
   readonly works: Readonly<Partial<Record<BuildingId, Works>>>;
+  /** What the group is remembered for, in order. Without any, it is not there: see feats.ts. */
+  readonly feats?: readonly FeatId[];
 }
 
 /** No village keeps more: one for each level that its five buildings may have. */
@@ -37,6 +44,10 @@ export const RUINS: Village = { v: 1, relics: [], works: {} };
 
 const UNTOUCHED: Works = { level: 0, given: [], relic: false };
 export const worksOf = ({ works }: Village, id: BuildingId): Works => works[id] ?? UNTOUCHED;
+
+/** Whether somebody of that village can go as that one. */
+export const isHosted = (guest: GuestId, village: Village): boolean =>
+  worksOf(village, Building.Inn).level >= GUESTS[guest].level;
 
 /** What its next level asks for of that crop, and what it already has. Both are 0 if it asks for none. */
 export function asked(village: Village, id: BuildingId, crop: CropKind): { needs: number; has: number } {
@@ -67,7 +78,7 @@ export function handOver(village: Village, id: BuildingId, crop: CropKind | null
     );
   const isDone = hasAll(works, BUILDINGS[id].levels[works.level]);
   return {
-    v: 1,
+    ...village,
     relics: crop === null ? village.relics.slice(1) : village.relics,
     works: { ...village.works, [id]: isDone ? { ...UNTOUCHED, level: works.level + 1 } : works },
   };
@@ -103,12 +114,15 @@ function isWorks(id: unknown, works: unknown): works is Works {
  */
 export function isVillage(raw: unknown): raw is Village {
   if (!isRecord(raw)) return false;
-  const { v, relics, works } = raw as Record<string, unknown>;
+  const { v, relics, works, feats = [] } = raw as Record<string, unknown>;
   return (
     v === 1 &&
     Array.isArray(relics) &&
     relics.length <= RELICS_MOST &&
     relics.every(isBiome) &&
+    Array.isArray(feats) &&
+    feats.every(isFeat) &&
+    new Set(feats).size === feats.length &&
     isRecord(works) &&
     // Only as it is written: `""` and `"0.0"` are numbers too.
     Object.entries(works).every(([id, one]) => String(Number(id)) === id && isWorks(Number(id), one))
@@ -123,6 +137,8 @@ export function isVillage(raw: unknown): raw is Village {
 export function mendVillage(raw: unknown): Village | null {
   if (!isRecord(raw) || raw.v !== 1 || !Array.isArray(raw.relics) || !raw.relics.every(isBiome)) return null;
   if (!isRecord(raw.works)) return null;
+  if (raw.feats !== undefined && !Array.isArray(raw.feats)) return null;
+  const feats = [...new Set((raw.feats ?? []).filter(isFeat))];
   const works: Partial<Record<BuildingId, Works>> = {};
   for (const [key, one] of Object.entries(raw.works)) {
     const id = Number(key);
@@ -131,7 +147,7 @@ export function mendVillage(raw: unknown): Village | null {
     if (!isCount(level) || !Array.isArray(given) || !given.every(isCount) || typeof relic !== 'boolean') return null;
     works[id] = mendWorks(BUILDINGS[id].levels, level, given, relic);
   }
-  return { v: 1, relics: raw.relics.slice(0, RELICS_MOST), works };
+  return { v: 1, relics: raw.relics.slice(0, RELICS_MOST), works, ...(feats.length > 0 && { feats }) };
 }
 
 function mendWorks(levels: BuildingDef['levels'], level: number, given: readonly number[], relic: boolean): Works {

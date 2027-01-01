@@ -21,6 +21,8 @@ export interface DayTale {
   harvested: number;
   saved: number;
   awakened: number;
+  /** Times that somebody fell. Not there in a journey from before it was counted. */
+  falls?: number;
   /** Units that were shot, that the beast ate and that the village got. */
   shot: number;
   fed: number;

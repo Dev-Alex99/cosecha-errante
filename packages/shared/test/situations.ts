@@ -11,6 +11,7 @@ import {
   LANTERN_REACH,
   CROPS,
   CROP_COUNT,
+  Deed,
   Difficulty,
   ENEMIES,
   EnemyKind,
@@ -31,6 +32,8 @@ import {
   UPGRADES,
   WAY,
   biomeOn,
+  isSung,
+  singersOf,
   sec,
   worksOf,
   type Enemy,
@@ -125,6 +128,8 @@ export const SITUATIONS: readonly string[] = [
   'play after the end',
   'play after a restart',
   'an input with a crop that does not exist',
+  'a song holds a restless plant',
+  'whoever sings is hurt',
   'someone comes in halfway and is slow to play',
   'a shot in flight of someone who left',
   'an enemy dies after the one who hit it left',
@@ -206,6 +211,8 @@ export function situationsOf(recording: Recording): Set<string> {
   /** What a Queen did in it. */
   let doing = '';
   let enemies: Enemy[] = [];
+  /** Who sang in the last tick. */
+  let sang = new Set<number>();
   let through = new Set<number>();
   let falls = new Map<Player, { downT: number; revive: number }>();
   while (game.next()) {
@@ -247,6 +254,16 @@ export function situationsOf(recording: Recording): Set<string> {
       w.enemies.some((e) => w.defOf(e).family === 'parasite' && isLit(e)),
       'a parasite is slow next to a lantern',
     );
+    const singers = singersOf(w);
+    saw(
+      singers.length > 0 && w.plots.some(({ stage }, i) => stage === Stage.Restless && isSung(singers, i)),
+      'a song holds a restless plant',
+    );
+    saw(
+      w.events.some(({ type, a }) => type === Ev.PlayerHurt && sang.has(a)),
+      'whoever sings is hurt',
+    );
+    sang = new Set(players.filter(({ deed }) => deed === Deed.Sing).map(({ id }) => id));
     saw(playing && w.food === 0, 'the beast starves');
     saw(playing && w.food > BEAST.wellFed, 'the beast is well fed');
     if (playing && w.content !== content)

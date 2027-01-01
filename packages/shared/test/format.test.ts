@@ -11,6 +11,8 @@ import {
   ENEMIES,
   EnemyKind,
   Ev,
+  Feat,
+  Guest,
   Leg,
   NIGHT_TICKS,
   PICKUP,
@@ -35,7 +37,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '31 eb03c7f1c336';
+const EXPECTED = '32 0';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -49,6 +51,7 @@ const FROM_CLIENT: ByName<ClientMessage> = {
   anew: { t: 'anew' },
   difficulty: { t: 'difficulty', difficulty: Difficulty.Hard },
   seeds: { t: 'seeds', seeds: [Crop.Pumpkin, Crop.Corn, Crop.Chili] },
+  guest: { t: 'guest', guest: Guest.Singer },
   upgrade: { t: 'upgrade', upgrade: Upgrade.Trial },
   boon: { t: 'boon', boon: Boon.Well },
   road: { t: 'road', road: Biome.Volcano },
@@ -85,6 +88,7 @@ function sample(): World {
     offer: [Upgrade.HardGrain],
     vote: 4,
     road: 2,
+    guest: Guest.Muleteer,
   });
   Object.assign(p, { deed: Deed.Water, deedCrop: 1, deedAt: 70_000 - 22 });
   Object.assign(p.mover, { x: 10.5, y: -20.25, dashT: 3, dashCd: 4, dashX: -5, dashY: 6, fireCd: 7, useCd: 8 });
@@ -104,6 +108,7 @@ function sample(): World {
     v: 1,
     relics: [Biome.Volcano],
     works: { [Building.Granary]: { level: 1, given: [2, 3], relic: true } },
+    feats: [Feat.Queen, Feat.Late],
   };
   w.plots.forEach((plot, i) => Object.assign(plot, { stage: i % 2 ? Stage.Dry : Stage.Empty, crop: i % 3 }));
   Object.assign(w.plots[4], { stage: Stage.Growing, patience: 1.5 });
@@ -142,6 +147,7 @@ function sample(): World {
     { type: Ev.Hit, x: 110, y: 120, a: 17, target: 18 },
     { type: Ev.Dull, x: 130, y: 140, a: 19, target: 20 },
     { type: Ev.Spoils, x: 150, y: 160, a: 21, target: 22 },
+    { type: Ev.Toss, x: 170, y: 180, a: 23, target: 24 },
   ];
   return w;
 }

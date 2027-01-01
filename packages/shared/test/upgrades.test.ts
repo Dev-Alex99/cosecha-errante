@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished } from 'vitest';
 import {
+  MOUTH,
   BOMB,
   Btn,
   CHILI_CONE,
@@ -63,6 +64,7 @@ describe('the statistics of a player', () => {
       restlessYield: RESTLESS_MULT,
       patience: 1,
       ration: 1,
+      mouthReach: MOUTH.r,
     });
   });
 
@@ -78,9 +80,9 @@ describe('the statistics of a player', () => {
 
   it('counted in ticks are whole whatever the upgrade changes', () => {
     tryOut(Object.fromEntries(Object.keys(computeStats([])).map((name) => [name, 0.77])));
-    const { speed, dashSpeed, bombRadius, patience, ration, ...whole } = computeStats([Upgrade.Trial]);
+    const { speed, dashSpeed, bombRadius, patience, ration, mouthReach, ...whole } = computeStats([Upgrade.Trial]);
     expect([speed, dashSpeed, bombRadius]).toEqual([PLAYER.speed, PLAYER.dashSpeed, BOMB.radius].map((n) => n * 0.77));
-    expect([patience, ration]).toEqual([0.77, 0.77]);
+    expect([patience, ration, mouthReach]).toEqual([0.77, 0.77, MOUTH.r * 0.77]);
     const ticks = { dashTicks: 5, dashCooldown: 21, fireCooldown: 6, useCooldown: 12, burnTicks: 46, tearTicks: 116 };
     expect(whole).toEqual({ ...ticks, kernelHits: 1, restlessYield: 2, flameDamage: 15, stoneDamage: 4 });
   });

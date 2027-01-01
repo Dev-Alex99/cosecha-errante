@@ -48,6 +48,8 @@ export interface Chore {
   plot: number;
   /** Of the village, where something is handed over: the crop or, if there is one, that relic. */
   building?: BuildingId;
+  /** It is thrown to the beast, from where they stand. */
+  afar?: true;
   relic?: BiomeId;
 }
 
@@ -68,8 +70,16 @@ export function doorAt({ leg }: Pick<Farm, 'leg'>, x: number, y: number): Buildi
 export const isAtMouth = (x: number, y: number): boolean =>
   x <= ARENA_RX && hypot(Math.min(0, x - MOUTH.x), y - MOUTH.y) < MOUTH.r;
 
+const NEXT_TO_IT = { mouthReach: MOUTH.r };
 /** A single key: what it does depends on what is near. Null if it does nothing there. */
-export function choreAt(farm: Farm, village: Village, x: number, y: number, crop: CropKind): Chore | null {
+export function choreAt(
+  farm: Farm,
+  village: Village,
+  x: number,
+  y: number,
+  crop: CropKind,
+  { mouthReach }: Pick<PlayerStats, 'mouthReach'> = NEXT_TO_IT,
+): Chore | null {
   if (farm.phase !== Phase.Playing) return null;
   const building = doorAt(farm, x, y);
   if (building !== null) {
@@ -77,10 +87,14 @@ export function choreAt(farm: Farm, village: Village, x: number, y: number, crop
     if (wants === 'relic') return { deed: Deed.Give, crop, plot: -1, building, relic: village.relics[0] };
     return wants && farm.stock[crop] > 0 ? { deed: Deed.Give, crop, plot: -1, building } : null;
   }
-  if (isAtMouth(x, y))
-    return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
+  const feeds = farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1;
+  if (isAtMouth(x, y)) return feeds ? { deed: Deed.Feed, crop, plot: -1 } : null;
   const plot = nearestPlot(farm.plots, x, y);
-  if (plot < 0) return null;
+  // What there is to do at a plot comes before what can be done from anywhere.
+  if (plot < 0)
+    return feeds && hypot(x - MOUTH.x, y - MOUTH.y) < mouthReach
+      ? { deed: Deed.Feed, crop, plot: -1, afar: true }
+      : null;
   const there = farm.plots[plot];
   // Water comes first: under the ice nothing is planted, watered nor harvested.
   if (there.frozen) return { deed: Deed.Water, crop: there.crop, plot };
@@ -153,6 +167,7 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
   }
   const at = plot < 0 ? { x: MOUTH.x + 20, y: MOUTH.y } : PLOTS[plot];
   const event = (type: number): GameEvent => ({ type, ...at, a: crop, target: 0 });
+  if (chore.afar) return [event(Ev.Toss)];
   if (deed === Deed.Feed) return stats.ration > 1 ? [event(Ev.Feed), event(Ev.Feast)] : [event(Ev.Feed)];
   if (deed === Deed.Plant) return [event(Ev.Plant)];
   // That of patience stays on the plant, and is seen there.

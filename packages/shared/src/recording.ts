@@ -1,5 +1,5 @@
 import type { Difficulty, Route } from './config.ts';
-import type { BiomeId, BoonId, UpgradeId } from './content/index.ts';
+import type { BiomeId, BoonId, GuestId, UpgradeId } from './content/index.ts';
 import type { PlayerInput } from './movement.ts';
 import { Phase } from './entities.ts';
 import { GameHost } from './host.ts';
@@ -53,6 +53,7 @@ const CALLS = {
   waits: (w, seat) => w.setReady(seat, false),
   pointTo: (w, seat, value) => w.pointTo(seat, value as BiomeId),
   setSeeds: (w, _seat, value) => w.setSeeds(seedsOf(value)),
+  setGuest: (w, seat, value) => w.setGuest(seat, value as GuestId),
 } satisfies Record<string, (w: World, seat: number, value: number) => unknown>;
 type Call = keyof typeof CALLS;
 const CALL_NAMES = Object.keys(CALLS) as Call[];
@@ -64,6 +65,7 @@ const WITH_VALUE: ReadonlySet<Call> = new Set([
   'vote',
   'pointTo',
   'setSeeds',
+  'setGuest',
 ]);
 
 /**
@@ -134,6 +136,11 @@ export class RecordedWorld extends World {
   override setSeeds(seeds: Seeds): void {
     this.write('setSeeds', 0, seedBits(seeds));
     super.setSeeds(seeds);
+  }
+
+  override setGuest(id: number, guest: GuestId): void {
+    this.write('setGuest', id, guest);
+    super.setGuest(id, guest);
   }
 
   override setVillage(village: Village): void {

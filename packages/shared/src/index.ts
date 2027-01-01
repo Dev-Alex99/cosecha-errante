@@ -14,6 +14,7 @@ export * from './seeds.ts';
 export * from './village.ts';
 export * from './crew.ts';
 export * from './farm.ts';
+export * from './song.ts';
 export * from './flight.ts';
 export * from './journey.ts';
 export * from './layers.ts';

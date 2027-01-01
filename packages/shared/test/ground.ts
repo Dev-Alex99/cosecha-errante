@@ -41,12 +41,24 @@ export function go(from: Point, target: Point, stop: number, input: PlayerInput)
   return false;
 }
 
-/** The ids of those who are connected: whoever is not has no part of the work. */
-export const teamOf = (w: World): number[] => [...w.players.values()].filter((p) => !p.absent).map((p) => p.id);
+/**
+ * The ids of those who are connected: whoever is not has no part of the work. Whoever feeds the beast from afar goes first,
+ * and so gets the beds that are closest to its mouth.
+ */
+export function teamOf(w: World): number[] {
+  const reach = (id: number): number => w.statsOf(id).mouthReach;
+  const ids = [...w.players.values()].filter((p) => !p.absent).map((p) => p.id);
+  return ids.toSorted((a, b) => reach(b) - reach(a));
+}
 
-/** The closest to the mouth. If somebody's rations are bigger, only among them, unless there is no time to wait for them. */
+/**
+ * The closest to the mouth. By night, whoever feeds it from afar, who does not leave the fight for it. If somebody's
+ * rations are bigger, only among them, unless there is no time to wait for them.
+ */
 export function feederOf(w: World): Player | null {
-  const best = w.food > URGENT ? rationOf(w) : 1;
+  const thrower = w.night ? nearest(w, MOUTH, (p) => w.statsOf(p.id).mouthReach > MOUTH.r) : null;
+  if (thrower) return thrower;
+  const best = w.food > URGENT ? rationOf(w) : 0;
   return nearest(w, MOUTH, (p) => w.statsOf(p.id).ration >= best);
 }
 

@@ -1,8 +1,9 @@
 import type { BuildingDef } from '../defs.ts';
 import { Building, type BuildingId } from '../ids.ts';
 import { granary } from './granary.ts';
+import { inn } from './inn.ts';
 import { lookout } from './lookout.ts';
-import { inn, seedhouse } from './ruins.ts';
+import { seedhouse } from './ruins.ts';
 import { workshop } from './workshop.ts';
 
 // Apart from the rest of the registry, which needs movement.ts: that one has to know where the buildings stand.

@@ -18,6 +18,7 @@ import type {
   BossDef,
   CropDef,
   EnemyDef,
+  GuestDef,
   NestDef,
   ParasiteDef,
   ShotDef,
@@ -39,12 +40,16 @@ import { rush } from './enemies/queen.ts';
 import { tick } from './enemies/tick.ts';
 import { spit, wasp } from './enemies/wasp.ts';
 import { whiteHunger } from './enemies/white-hunger.ts';
+import { muleteer } from './guests/muleteer.ts';
+import { singer } from './guests/singer.ts';
 import {
   Awakened,
   Biome,
   Boon,
   Boss,
   Crop,
+  Feat,
+  Guest,
   Nest,
   Parasite,
   Shot,
@@ -55,6 +60,8 @@ import {
   type BossKind,
   type CropKind,
   type EnemyKind,
+  type FeatId,
+  type GuestId,
   type NestKind,
   type ParasiteKind,
   type ShotKind,
@@ -184,6 +191,15 @@ export const isBiome = (id: unknown): id is BiomeId => typeof id === 'number' &&
 /** Those of a real game, by id: in the order they are offered. */
 export const OFFERED: readonly UpgradeId[] = Object.values(Upgrade).filter((id) => id !== Upgrade.Trial);
 export const isUpgrade = (id: unknown): id is UpgradeId => typeof id === 'number' && id in UPGRADES;
+
+export const GUESTS: Readonly<Record<GuestId, GuestDef>> = {
+  [Guest.Usual]: { name: 'De siempre', level: 0, stats: {} },
+  [Guest.Singer]: singer,
+  [Guest.Muleteer]: muleteer,
+};
+const FEATS: ReadonlySet<unknown> = new Set(Object.values(Feat));
+export const isFeat = (id: unknown): id is FeatId => FEATS.has(id);
+export const isGuest = (id: unknown): id is GuestId => typeof id === 'number' && id in GUESTS;
 
 export const BOONS: Readonly<Record<BoonId, BoonDef>> = {
   [Boon.ExtraBed]: extraBed,

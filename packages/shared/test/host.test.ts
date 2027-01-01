@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   Difficulty,
   GameHost,
+  Guest,
   Phase,
   TICK_RATE,
   Upgrade,
@@ -144,6 +145,7 @@ describe('cola de inputs', () => {
 describe('the state of the run', () => {
   const player = (id: number, ...upgrades: UpgradeId[]) => ({
     id,
+    guest: Guest.Usual,
     upgrades,
     offer: [],
     vote: null,

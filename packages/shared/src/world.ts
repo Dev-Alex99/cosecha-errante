@@ -10,6 +10,7 @@ import {
   type CropKind,
   type EnemyDef,
   type EnemyKind,
+  type GuestId,
   type ShotBirth,
   type UpgradeId,
 } from './content/index.ts';
@@ -33,6 +34,7 @@ import { withinLayer } from './layers.ts';
 import { clampToArena, launchFlight, type PlayerInput } from './movement.ts';
 import { mix } from './random.ts';
 import { resume, type Journey } from './saved.ts';
+import { hush } from './song.ts';
 import { computeShell, type ShellStats } from './shell.ts';
 import { computeStats, type PlayerStats } from './stats.ts';
 import { stepAssaults } from './systems/assaults.ts';
@@ -40,7 +42,7 @@ import { isContent, stepBeast } from './systems/beast.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { dropPickup, stepPickups, stepSpoils, type Spoils } from './systems/pickups.ts';
-import { act, createPlayer, stepPlayers, vulnerable } from './systems/players.ts';
+import { act, createPlayer, fall, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
@@ -185,6 +187,7 @@ export class World {
     // Movement only advances with inputs, so nothing else would end these.
     p.moving = false;
     p.mover.dashT = 0;
+    hush(this, p);
     this.changeTeam(() => (p.absent = absent));
   }
 
@@ -213,6 +216,12 @@ export class World {
     if (this.phase === Phase.Lobby) this.stock = firstStock(this.seeds);
   }
 
+  /** When the crops can, and for the same journey: who that player goes as. */
+  setGuest(id: number, guest: GuestId): void {
+    const p = this.players.get(id);
+    if (p && this.phase !== Phase.Playing && !this.isResumed()) p.guest = guest;
+  }
+
   /** Before the game starts. Nobody asks for it yet: it is for the bots, the tests and whoever starts another one. */
   setRoute(route: Route): void {
     if (this.phase === Phase.Lobby) this.route = route;
@@ -227,8 +236,8 @@ export class World {
   setJourney(journey: Journey): void {
     if (this.phase !== Phase.Lobby) return;
     resume(this, journey);
-    for (const { id, hp, upgrades, offer } of journey.players)
-      this.bodies.push({ ...createPlayer(id), hp, downed: hp === 0, upgrades, offer: [...offer] });
+    for (const { id, hp, upgrades, offer, guest } of journey.players)
+      this.bodies.push({ ...createPlayer(id), hp, downed: hp === 0, upgrades, offer: [...offer], guest });
   }
 
   /** It has not started, and it is not at its beginning: it goes on from the village. */
@@ -311,7 +320,8 @@ export class World {
 
   /** Those of a player, by their id. Of whoever is no longer in the game, the ones everybody starts with. */
   statsOf(id: number): PlayerStats {
-    return computeStats(this.players.get(id)?.upgrades ?? []);
+    const p = this.players.get(id);
+    return computeStats(p?.upgrades ?? [], p?.guest);
   }
 
   shell(): Readonly<ShellStats> {
@@ -361,15 +371,9 @@ export class World {
     if (!vulnerable(p)) return;
     p.hp -= damage;
     p.invuln = PLAYER.hurtInvuln;
+    hush(this, p);
     this.emit(Ev.PlayerHurt, p.mover.x, p.mover.y, p.id);
-    if (p.hp <= 0) {
-      p.hp = 0;
-      p.downed = true;
-      p.downT = 0;
-      p.revive = 0;
-      this.begin(p, Deed.Fall);
-      this.emit(Ev.Down, p.mover.x, p.mover.y, p.id);
-    }
+    if (p.hp <= 0) fall(this, p);
   }
 
   /** `by`: what the end of the journey says that it was. */

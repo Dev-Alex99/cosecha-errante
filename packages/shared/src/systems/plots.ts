@@ -4,8 +4,10 @@ import { Deed, Ev, type Player, type Plot } from '../entities.ts';
 import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
 import { isVigil } from '../journey.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
+import { remember } from '../feats.ts';
 import { hypot } from '../hypot.ts';
 import { feel } from './beast.ts';
+import { isSung, singersOf } from '../song.ts';
 import { handOver, worksOf } from '../village.ts';
 import type { World } from '../world.ts';
 
@@ -19,10 +21,10 @@ export const emptyPlot = (): Plot => ({
 });
 
 export function interact(w: World, p: Player): Chore | null {
-  const chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop);
+  const stats = w.statsOf(p.id),
+    chore = choreAt(w, w.village, p.mover.x, p.mover.y, p.crop, stats);
   if (!chore) return null;
   p.interactCd = PLAYER.interactCooldown;
-  const stats = w.statsOf(p.id);
   const shell = { ...w.shell(), barn: roomIn(w.iced, w.shell().barn) };
   const events = eventsOf(w, chore, stats, shell);
   // What comes out from under the ice goes on as it was.
@@ -41,7 +43,7 @@ export function interact(w: World, p: Player): Chore | null {
     w.compost = Math.max(0, w.compost - 1);
   }
   for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, events[0].x, events[0].y);
-  for (const { type, x, y, a } of events) w.emit(type, x, y, a);
+  for (const { type, x, y, a } of events) w.emit(type, x, y, a, chore.afar ? p.id : 0);
   if (chore.building !== undefined) give(w, chore.building, chore.relic === undefined ? chore.crop : null);
   return chore;
 }
@@ -86,9 +88,11 @@ export function stepPlots(w: World): void {
     w.leg,
     [...w.players.values()].map(({ mover: { x }, absent, downed }) => ({ x, absent, downed })),
   );
+  const singers = singersOf(w);
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];
-    if (plot.stage < Stage.Growing || plot.frozen || (waits && plot.stage >= Stage.Ripe)) continue;
+    if (plot.stage < Stage.Growing || plot.frozen || (waits && plot.stage >= Stage.Ripe) || isSung(singers, i))
+      continue;
     plot.t += paceOf(w, plot.stage, plot);
     const def = CROPS[plot.crop];
     if (plot.stage === Stage.Growing && plot.t >= def.grow) {
@@ -157,6 +161,7 @@ function give(w: World, id: BuildingId, crop: CropKind | null): void {
   const { level } = worksOf(w.village, id);
   w.village = handOver(w.village, id, crop);
   if (worksOf(w.village, id).level === level) return;
+  w.village = remember(w.village, []);
   w.chronicle().built(w, id);
   const { x, y } = BUILDINGS[id].at;
   w.emit(Ev.Built, x, y, id);

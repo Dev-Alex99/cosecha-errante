@@ -6,6 +6,8 @@ import {
   type BiomeId,
   type BoonId,
   type CropKind,
+  Guest,
+  type GuestId,
   type UpgradeDef,
 } from '../src/index.ts';
 
@@ -72,11 +74,15 @@ export interface Policy {
   hurries: boolean;
   /** After planting, the whole team goes there until the beast gets up: what is ripe waits for them. */
   lingers: boolean;
+  /** When whoever goes as the singer sings: to hold what does not fit in the store, or all night, whatever happens. */
+  sings: 'need' | 'always';
 }
 
 export interface Strategy extends Partial<Policy> {
   /** The crops it sets sail with, if they are not the usual ones. */
   seeds?: Seeds;
+  /** Who each of them goes as, by their seat and in turns. Without it, as always. */
+  guests?: readonly GuestId[];
   /**
    * Played by `botInput`, the bot that does not coordinate, instead of by a policy. They share the work without talking, or
    * all of them do the `same`.
@@ -121,6 +127,7 @@ export const ADAPTIVE: Policy = {
   road: 'adapt',
   hurries: false,
   lingers: false,
+  sings: 'need',
 };
 
 const NO_CORN: Seeds = [Crop.Onion, Crop.Chili, Crop.Pumpkin];
@@ -188,6 +195,12 @@ export const STRATEGIES = {
     upgrades: 'farm',
   },
   dejaPlantas: { leaves: true },
+  // With the inn. Of one of each, the rest go as always.
+  cantora: { guests: [Guest.Singer] },
+  arriero: { guests: [Guest.Muleteer] },
+  posada: { guests: [Guest.Singer, Guest.Muleteer, Guest.Usual, Guest.Usual] },
+  cantaSiempre: { guests: [Guest.Singer, Guest.Usual, Guest.Usual, Guest.Usual], sings: 'always' },
+  cantanTodos: { guests: [Guest.Singer], sings: 'always' },
   seEsconde: { away: 'nights' },
   parpadea: { away: 'blinks' },
   todosFuera: { away: 'all' },

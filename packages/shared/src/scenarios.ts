@@ -24,6 +24,7 @@ import { EMBER_SCENARIOS } from './scenarios-ember.ts';
 import { END_SCENARIOS } from './scenarios-end.ts';
 import { HARM_SCENARIOS } from './scenarios-harm.ts';
 import { HUNGER_SCENARIOS } from './scenarios-hunger.ts';
+import { INN_SCENARIOS } from './scenarios-inn.ts';
 import { PASS_SCENARIOS } from './scenarios-pass.ts';
 import { VILLAGE_SCENARIOS } from './scenarios-village.ts';
 import { QUEEN_SCENARIOS } from './scenarios-queen.ts';
@@ -55,6 +56,7 @@ export const SCENARIOS = {
   },
 
   ...OF_MOUTH,
+  ...INN_SCENARIOS,
   ...PASS_SCENARIOS,
   ...EMBER_SCENARIOS,
   ...HUNGER_SCENARIOS,

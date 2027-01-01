@@ -13,6 +13,7 @@ import {
   LAST_REIGN,
   Leg,
   NIGHT_TICKS,
+  NO_OWNER,
   PLOTS,
   Phase,
   QUEEN,
@@ -64,6 +65,20 @@ function back(w = ending()): { w: World; queen: Enemy } {
   while (queen.state === 'climb') live(w);
   return { w, queen };
 }
+
+it('lo que un jefe llamó al suelo se va con su noche; lo que alguien ha lanzado y lo que aún vuela, no', () => {
+  const w = ending();
+  const shots = [
+    { kind: Shot.Swell, owner: NO_OWNER },
+    { kind: Shot.Lava, owner: NO_OWNER },
+    { kind: Shot.Bomb, owner: 0 },
+    { kind: Shot.Spit, owner: NO_OWNER },
+  ];
+  for (const shot of shots) w.launch({ ...shot, x: 250, y: 100, vx: 0, vy: 0, life: 60, damage: 0, hits: 1 });
+  live(w);
+  expect(w.leg).toBe(Leg.Return);
+  expect(w.projectiles.map(({ kind }) => kind)).toEqual([Shot.Bomb, Shot.Spit]);
+});
 
 it('la que vuelve tiene más vida con cada jugador, y con cada uno que se va tiene menos', () => {
   for (const difficulty of [Difficulty.Normal, Difficulty.Hard]) {

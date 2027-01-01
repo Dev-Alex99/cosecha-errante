@@ -244,8 +244,7 @@ export class Hud {
     const span = s.night ? NIGHT_TICKS : DAY_TICKS;
     let there = 0;
     for (const { absent } of s.players) if (!absent) there++;
-    const ticks = untilNightfall(s.night, s.clock * span);
-    const dusk = atNightfall(s.progress * BEAST.journey, s, there, ticks);
+    const dusk = atNightfall(s.progress * BEAST.journey, s, there, untilNightfall(s.night, s.clock * span));
     if (Math.abs(dusk - this.dusk) >= TREMBLE) this.dusk = dusk;
     this.set('dusk', Math.round(Math.min(1, this.dusk / BEAST.journey) * 200) / 2, (v) => {
       $('#route em').style.left = `${v}%`;

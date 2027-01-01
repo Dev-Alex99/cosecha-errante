@@ -843,6 +843,7 @@ input[type='range'] {
   position: absolute;
   translate: -50% -50%;
 }
+/* With its tears it is less hungry: the root of the food turns the colour of water. */
 .bar.food.cries i {
   filter: hue-rotate(165deg) brightness(1.15);
 }

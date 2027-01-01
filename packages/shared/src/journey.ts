@@ -24,8 +24,9 @@ const AWAY = WAY.from.x + 6;
  * over as soon as one of them steps on the shell again.
  */
 export function isVigil(leg: Leg, players: readonly { x: number; absent: boolean; downed: boolean }[]): boolean {
+  if (leg !== Leg.Village) return false;
   const here = players.filter(({ absent, downed }) => !absent && !downed);
-  return leg === Leg.Village && here.length > 0 && here.every(({ x }) => x > AWAY);
+  return here.length > 0 && here.every(({ x }) => x > AWAY);
 }
 
 /** Won or lost: only another journey goes on from here. */

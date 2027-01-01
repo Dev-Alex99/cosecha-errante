@@ -18,8 +18,11 @@ export function isSung(singers: readonly { x: number; y: number }[], plot: numbe
 }
 
 /** Where somebody sings now. */
-export const singersOf = (w: Pick<World, 'players'>): Player['mover'][] =>
-  Array.from(w.players.values()).flatMap(({ deed, mover }) => (deed === Deed.Sing ? [mover] : []));
+export function singersOf(w: Pick<World, 'players'>): Player['mover'][] {
+  const singers: Player['mover'][] = [];
+  for (const { deed, mover } of w.players.values()) if (deed === Deed.Sing) singers.push(mover);
+  return singers;
+}
 
 const sings = (guest: GuestId): boolean => GUESTS[guest].sings === true;
 

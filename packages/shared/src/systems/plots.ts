@@ -1,6 +1,6 @@
 import { BED_PLOTS, LAST_NIGHT, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
 import { BUILDINGS, CROPS, WILD, type BuildingId, type CropKind } from '../content/index.ts';
-import { Deed, Ev, type Player, type Plot } from '../entities.ts';
+import { Deed, Ev, Leg, type Player, type Plot } from '../entities.ts';
 import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, type Chore } from '../farm.ts';
 import { isVigil } from '../journey.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
@@ -88,10 +88,12 @@ export function openPlots(w: World): void {
 
 export function stepPlots(w: World): void {
   openPlots(w);
-  const waits = isVigil(
-    w.leg,
-    [...w.players.values()].map(({ mover: { x }, absent, downed }) => ({ x, absent, downed })),
-  );
+  const waits =
+    w.leg === Leg.Village &&
+    isVigil(
+      w.leg,
+      [...w.players.values()].map(({ mover: { x }, absent, downed }) => ({ x, absent, downed })),
+    );
   const singers = singersOf(w);
   for (let i = 0; i < w.plots.length; i++) {
     const plot = w.plots[i];

@@ -87,9 +87,10 @@ const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 
 /** Each player asks for theirs in every tick, and a list of upgrades never changes: whoever takes one gets a new list. By guest. */
 const known = new Map<GuestId, WeakMap<readonly UpgradeId[], PlayerStats>>();
+const NONE: readonly UpgradeId[] = [];
 
 /** The only place that knows what the upgrades do, and what each guest has in place of what everybody has. The server and the client that predicts call it with the same ids. */
-export function computeStats(upgrades: readonly UpgradeId[], guest: GuestId = Guest.Usual): PlayerStats {
+export function computeStats(upgrades = NONE, guest: GuestId = Guest.Usual): PlayerStats {
   let mine = known.get(guest);
   if (!mine) known.set(guest, (mine = new WeakMap()));
   const before = mine.get(upgrades);

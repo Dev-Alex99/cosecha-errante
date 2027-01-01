@@ -139,8 +139,13 @@ export class Honours {
     this.rested = 0;
     this.age = null;
     this.hats = [];
+    this.landed = 0;
     for (const one of [...this.plants, ...this.flying]) one.hide();
-    this.tells.crown(null, 0);
+    this.crown();
+  }
+  /** Who has which of them on. Told again to whoever draws what is worn, which may come after the hats have landed. */
+  crown(): void {
+    this.tells.crown(this.landed > 0 ? this.hats : null, this.landed);
   }
 
   private start(f: FrameData): void {
@@ -210,6 +215,6 @@ export class Honours {
     }
     if (landed === this.landed) return;
     this.landed = landed;
-    this.tells.crown(hats, landed);
+    this.crown();
   }
 }

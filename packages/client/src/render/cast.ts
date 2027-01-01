@@ -106,6 +106,7 @@ export class Cast {
   addGear(gear: Gear): void {
     this.players.gear = gear;
     gear.wear(this.worn);
+    this.honours?.crown();
   }
   addCrafts(brambles: Brambles, { cards, slowFire }: Pick<typeof CraftsPart, 'cards' | 'slowFire'>): void {
     addCards(cards);

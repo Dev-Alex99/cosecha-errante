@@ -24,11 +24,13 @@ import {
   type CropKind,
   type Enemy,
   type UpgradeId,
+  SHOTS,
+  foodOf,
 } from '../src/index.ts';
 
 // The second batch of the workshop: the row, the wick, what grows wild and what is seasoned.
 
-const { TightCob, WickPumpkin, WildSeed, Seasoning, HardGrain, HeavyPulp, GoodHand } = Upgrade;
+const { TightCob, WickPumpkin, WildSeed, Seasoning, HardGrain, HeavyPulp, GoodHand, Patience } = Upgrade;
 
 function playing(...upgrades: UpgradeId[]): World {
   const w = new World(3);
@@ -87,6 +89,7 @@ describe('a tight cob', () => {
     expect(xs).toEqual(xs.toSorted((a, b) => b - a));
     expect(xs[0] - xs.at(-1)!).toBeGreaterThan(10);
     expect(w.projectiles.filter(({ hits }) => hits > 1)).toHaveLength(CORN_SHOT.core);
+    expect(SHOTS[Shot.RowKernel].keeps).toBe(SHOTS[Shot.HardKernel].keeps);
   });
 });
 
@@ -156,6 +159,13 @@ describe('what grows wild', () => {
     expect(w.plots[0].wild).toBe(false);
   });
 
+  it('only if it was watered: what whoever has it plants is a plant like any other until then', () => {
+    const w = playing(WildSeed, Patience);
+    at(0, w);
+    press(w, Btn.Interact, Crop.Corn);
+    expect(w.plots[0]).toMatchObject({ stage: Stage.Dry, wild: false, patience: 1 });
+  });
+
   it('has half as much life again if it wakes up, and its thorns say so', () => {
     const [usual, wild] = [wakes(watered()), wakes(watered(WildSeed))];
     expect([wild.hp, wild.maxHp]).toEqual([usual.hp * 1.5, usual.maxHp * 1.5]);
@@ -170,6 +180,9 @@ describe('what grows wild', () => {
     const { enemies, plots } = decodeSnapshot(encodeSnapshot(w));
     expect([enemies.get(e.id)!.thorns, enemies.get(tick.id)!.thorns, plots[0].wild]).toEqual([true, false, false]);
     expect(enemies.get(tick.id)!.state).toBe('walk');
+    const usual = watered(),
+      other = wakes(usual);
+    expect(decodeSnapshot(encodeSnapshot(usual)).enemies.get(other.id)!.thorns).toBe(false);
   });
 });
 
@@ -191,6 +204,7 @@ describe('what is seasoned', () => {
     expect(hot.food).toBeLessThanOrEqual(Math.ceil(chili.food * 0.85));
     expect(hot.haste).toBeGreaterThan(chili.haste * 2.9);
     const [pumpkin, sweet] = [feed(Crop.Pumpkin), feed(Crop.Pumpkin, Seasoning)];
+    expect(foodOf(Crop.Pumpkin, computeStats([Seasoning]))).toBeCloseTo(CROPS[Crop.Pumpkin].food * 0.85);
     expect([pumpkin.hp, sweet.hp]).toEqual([4, 12]);
     expect([chili.spiced, hot.spiced, sweet.spiced]).toEqual([false, true, true]);
   });
@@ -213,5 +227,6 @@ describe('what is seasoned', () => {
 
 it('those that change the same number say so, and nobody has both', () => {
   expect([UPGRADES[WickPumpkin].against, UPGRADES[WildSeed].against]).toEqual([HeavyPulp, GoodHand]);
+  expect(UPGRADES[WickPumpkin].crop).toBe(Crop.Pumpkin);
   expect(computeStats([WickPumpkin]).bombRadius).toBeCloseTo(BOMB.radius * 1.4);
 });

@@ -61,6 +61,16 @@ function screen({ calm = false } = {}) {
   return { cast, played, lying, lit, fx: stage.scene.fx, beast };
 }
 
+it('la bestia nota la especia de lo que le dan, y nada con lo que va sin ella', () => {
+  const { cast } = screen(),
+    tasted: number[] = [];
+  const { beast } = (cast as unknown as { stage: { beast: object } }).stage;
+  Object.assign(beast, { savour: { taste: (crop: number) => void tasted.push(crop) } });
+  for (const type of [Ev.Feed, Ev.Spice])
+    cast.show(cardOf({ type, x: 0, y: 0, a: Crop.Chili, target: 0 }), 0, 0, Crop.Chili);
+  expect(tasted).toEqual([Crop.Chili]);
+});
+
 it('lo que cruza el suelo al despertar o al salvarla no lo ve quien pide menos movimiento', () => {
   const wakes = cardOf({ type: Ev.Awaken, x: 0, y: 0, a: Crop.Corn, target: 0 });
   const clips = (calm: boolean): unknown[] => {

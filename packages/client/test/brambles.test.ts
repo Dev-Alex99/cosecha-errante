@@ -77,6 +77,9 @@ it('la que ya estaba cuando alguien llega ni crece ni cae delante de él, y va e
   expect(draw(20, {}, 5)).toEqual(['thorns.still']);
   const [{ x }] = seen();
   expect(Math.abs(x - PLOTS[5].x)).toBeLessThan(1);
+  // In front of its plant, which stands a little further back.
+  const [{ depth }] = scene.layers.crowd.all.filter(({ sprite }) => sprite.visible && nameOf.has(sprite.texture));
+  expect(depth).toBeGreaterThan(PLOTS[5].y + 6);
 });
 
 it('quien despierta de una lleva su collar encima, de su tamaño, hasta que cae', () => {
@@ -95,6 +98,11 @@ it('quien despierta de una lleva su collar encima, de su tamaño, hasta que cae'
   show(...three, { kind: EnemyKind.Corn, x: 200, y: 0, thorns: false });
   expect(seen().map(({ name }) => name)).toEqual(['thorns.corn', 'thorns.chili', 'thorns.pumpkin']);
   seen().forEach(({ x }, i) => expect(Math.abs(x - three[i].x)).toBeLessThan(4));
+  const depths = (isCollar: boolean): number[] =>
+    scene.layers.crowd.all.flatMap(({ sprite, depth }) =>
+      sprite.visible && nameOf.get(sprite.texture)?.startsWith('thorns.') === isCollar ? [depth] : [],
+    );
+  expect(depths(true).every((depth) => depth > Math.max(0, ...depths(false)))).toBe(true);
   show(three[0]);
   expect(seen().map(({ name }) => name)).toEqual(['thorns.corn']);
   show();

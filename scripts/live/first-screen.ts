@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
@@ -203,8 +205,16 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
       const FILES = { letters: /\.woff2$/, drawings: /\/start-[^/]*\.webp$/, solo: /\/solo-[^/]*\.js$/ };
       const late = new Set(Object.values(FILES)),
         kept: { path: string; give: () => void }[] = [];
-      live.meet((path, _, give) => {
-        if ([...late].some((file) => file.test(path))) kept.push({ path, give });
+      // The page comes in two pieces, and the browser paints the first one: up to the last thing that can be pressed.
+      const html = readFileSync(join(dist, 'index.html'), 'utf8'),
+        cut = html.indexOf('</button>', html.indexOf('id="openCredits"'));
+      let finish: (() => void) | null = null;
+      live.meet((path, answer, give) => {
+        if (path === '/') {
+          answer.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+          answer.write(html.slice(0, cut));
+          finish = () => answer.end(html.slice(cut));
+        } else if ([...late].some((file) => file.test(path))) kept.push({ path, give });
         else give();
       });
       const arrive = async (what: keyof typeof FILES): Promise<void> => {
@@ -216,7 +226,12 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
       };
       // Without waiting for all the parts.
       await page.evaluate(() => void (location.hash = 'partes'));
-      await page.reload({ waitUntil: 'domcontentloaded' });
+      const opens = page.reload({ waitUntil: 'domcontentloaded' });
+      await expect.poll(() => finish).not.toBeNull();
+      // It is asked in each frame: when it says yes, the buttons have had theirs.
+      await page.waitForFunction(() => document.readyState === 'loading' && !!document.querySelector('#openCredits'));
+      finish!();
+      await opens;
       const says = (): Promise<string> => page.$eval('#status', (el) => el.textContent);
       const press = async (): Promise<void> => {
         await page.click('#solo');

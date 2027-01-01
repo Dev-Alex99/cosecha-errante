@@ -189,6 +189,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 
 - **Lo que ve un jugador:** nunca menos de 560x300 unidades del mundo (`render/framing.ts`). Un aviso o un ataque desde más lejos puede no verse.
 - **La interfaz va en las esquinas,** que es lo que el caparazón deja libre. Si detrás de una parte queda algo con lo que se juega, se ve a través de su fondo (`veil.ts`); lo que hay que leer no se apaga nunca, y `#alarm`, entera, tampoco. Una parte nueva va en una de las dos rejillas de `style.css`, en la lista de `hud.ts`, en `OTHERS`, de `guide/label.ts`, y en `PARTS`, de `scripts/live/screen.ts`.
+- **Lo que se puede pulsar en el menú no se mueve** desde que se ve: su sitio no depende de la letra, que puede tardar, ni de un texto que sale después.
 - **Por cuadro no se reserva memoria:** ni objetos, ni listas, ni funciones dentro de lo que se llama en cada cuadro.
 - `Math.random` está permitido aquí, pero una llamada más o en otro orden cambia las partículas de todas las capturas de `pnpm ver`.
 
@@ -203,7 +204,7 @@ El menú solo espera a lo que necesita para verse. Lo demás llega por partes, p
 - **El resto** (sonido, letras grandes, biomas, lo que rodea a una planta que despierta, el paso, lo que solo tienen los jefes) llega después, y nadie lo espera.
 
 - **Va en una parte** lo que no sale en los primeros segundos y pesa más de 1 kB: un jefe, el pueblo, el final, una escena. También su ficha de `entities/`, si lo que la consulta sabe seguir sin ella.
-- **Cómo:** un archivo en `parts/`, con el nombre de su `pack` si tiene dibujos; su nombre y el momento en que se pide, en `coming.ts`; su línea en `CODE` (`code.ts`); qué se hace con ella al llegar, en `session.ts`; y su presupuesto, `part:<nombre>`, en `scripts/medir/budgets.ts`.
+- **Cómo:** un archivo en `parts/`, con el nombre de su `pack` si tiene dibujos; su nombre y el momento en que se pide, en `coming.ts`; su línea en `CODE` (`code.ts`); qué se hace con ella al llegar, en `session.ts`; y su presupuesto, `part:<nombre>`, en `scripts/medir/budgets.ts`. Apúntala también en lo que esperan `scripts/live/code.ts` y, si trae dibujos, `scripts/live/packs.ts`.
 - **Cuándo se pide** lo dice `coming.ts`, también de los dibujos: con el menú, lo que se nota nada más entrar; al entrar en una partida, lo de cualquier día y noche; desde la mitad de cada etapa, el paso y quien espera en él (`waiting`, en `journey.ts`: en la última etapa, también la Reina que vuelve); en el paso, el pueblo. Un jefe nuevo no compila sin su línea en `OF_EACH_BOSS`. Quien juega solo se guarda además todos los archivos al empezar (`reserve.ts`), porque una versión nueva se los quitaría a media travesía; una sala dura lo que su servidor, que los tiene.
 - **Quien la usa la tiene en `null` hasta que llega,** y de ella solo importa tipos. Decide qué se ve mientras tanto, porque puede no llegar nunca: sin letras grandes, el aviso dice la palabra; sin biomas, hay pradera. Nada se queda esperando.
 - **El build falla** si algo que nombra un archivo de `parts/` llega con el inicio o con otra parte, y dice quién lo ha traído. Nombra ahí también lo que más pese por debajo.

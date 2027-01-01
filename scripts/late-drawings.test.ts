@@ -80,6 +80,7 @@ const ENOUGH: readonly ScenarioName[] = [
   'percances',
   'canto-4',
   'arriero',
+  'ultimo-momento',
 ];
 const ALL = Object.keys(SCENARIOS) as ScenarioName[];
 const PLACES = Object.values(Biome);

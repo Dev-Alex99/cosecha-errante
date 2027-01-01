@@ -16,7 +16,7 @@ const CODE = { x: 60, y: 0, high: 96, wide: 420 },
   /** From the top of the name of a seat up to the middle of its flower. */
   FLOWER = 46;
 const HANGS = '#difficulty label, #go',
-  WRITTEN = 'p, li, #difficulty label > *, legend, button';
+  WRITTEN = 'p, li, label > *, legend, button';
 const SOMEBODY: ClipName = 'player.restFront';
 
 /** The farmer with the colour of that player, as they stand on the shell. */

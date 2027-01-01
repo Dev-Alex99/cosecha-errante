@@ -18,6 +18,7 @@ import {
 } from '@ce/shared';
 import { doorText, readyText } from '../src/doors.ts';
 import { BUILDING_CARDS, WANTS } from '../src/entities/buildings.ts';
+import { INN } from '../src/entities/inn.ts';
 import { cardOf } from '../src/entities/events.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
 import { Village } from '../src/render/village.ts';
@@ -139,7 +140,7 @@ describe('quien entrega', () => {
 });
 
 describe('el pueblo que se ve', () => {
-  function standing(here = true) {
+  function standing(here = true, inn = true) {
     const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
     const layers = new Layers();
     const nothing = { timeline: { ends: [0], loop: false, impact: null, length: 0 }, layers: {}, height: 0 };
@@ -150,7 +151,7 @@ describe('el pueblo que se ve', () => {
       layers,
       time: 0,
     } as unknown as Scene;
-    const village = new Village(scene, layers.land);
+    const village = new Village(scene, layers.land, inn ? INN : null);
     /** As whoever has just come in finds it. */
     const draw = (rebuilt: Rebuilt | null, ahead = 0): void => {
       village.rest.lies = Number(ahead === 0);
@@ -158,7 +159,7 @@ describe('el pueblo que se ve', () => {
     };
     /** Where there is something, across, with the pictures of that clip. */
     const drawn = (clip: string): number[] => {
-      const frames = new Set(Object.values(clips.get(clip)!.layers).flatMap((all) => all.map((f) => f?.texture)));
+      const frames = new Set(clips.get(clip)!.layers.body!.map((f) => f?.texture));
       return [layers.land, layers.bodies, layers.shadows]
         .flatMap(({ children }) => children)
         .flatMap((s) => (s instanceof Sprite && s.visible && frames.has(s.texture) ? [s.x] : []));
@@ -216,7 +217,7 @@ describe('el pueblo que se ve', () => {
       return counts();
     };
     // Corn, chili, pumpkin and the relic. The mark comes after the nine.
-    const others = [5, 3, 1, 1, 4, 3, 1, 1];
+    const others = [5, 3, 2, 1, 5, 3, 1, 1, 4, 3, 1, 1];
     expect(says(RUINS)).toEqual([3, 2, 1, 1, ...others]);
     expect(says(having(0, [2, 2], true))).toEqual([1, 10, 1, 10, ...others]);
     expect(says(having(2))).toEqual([9, 5, 3, 1, ...others]);
@@ -232,7 +233,7 @@ describe('el pueblo que se ve', () => {
     const { draw, drawn } = standing();
     const looks = (rebuilt: Rebuilt): boolean[] => {
       draw(rebuilt);
-      return ['granary.ruin', 'granary.first', 'granary.third', 'sign.granary', 'ruins.inn'].map(
+      return ['granary.ruin', 'granary.first', 'granary.third', 'sign.granary', 'inn.ruin'].map(
         (clip) => drawn(clip).length > 0,
       );
     };
@@ -241,12 +242,37 @@ describe('el pueblo que se ve', () => {
     expect(looks(having(3))).toEqual([false, false, true, false, true]);
   });
 
+  it('la posada es una ruina hasta que llega su parte del código, y entonces está como el grupo la dejó, con quien la lleva', () => {
+    const up = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
+    const seen = (inn: boolean, rebuilt: Rebuilt): { looks: boolean[]; counts: number[] } => {
+      const { draw, drawn, counts } = standing(true, inn);
+      draw(rebuilt);
+      const [ruin, first, ...keeper] = [
+        'inn.ruin',
+        'inn.first',
+        'neighbour.innkeeperWalk',
+        'neighbour.innkeeperStand',
+      ].map((clip) => drawn(clip).length > 0);
+      return { looks: [ruin, first, keeper.includes(true)], counts: counts() };
+    };
+    expect(seen(false, up).looks).toEqual([true, false, false]);
+    // Nothing is asked for that nobody could see arrive.
+    expect(seen(false, RUINS).counts).toEqual([3, 2, 1, 1, 5, 3, 1, 1, 4, 3, 1, 1]);
+    expect(seen(true, up).looks).toEqual([false, true, true]);
+    expect(seen(true, RUINS)).toEqual({
+      looks: [true, false, false],
+      counts: [3, 2, 1, 1, 5, 3, 2, 1, 5, 3, 1, 1, 4, 3, 1, 1],
+    });
+    // Whatever else is up, she is not there without her inn.
+    expect(seen(true, having(3)).looks).toEqual([true, false, false]);
+  });
+
   it('cada cosa que falta tiene su dibujo, una al lado de otra y por encima del tejado, también mientras llega', () => {
     const { draw, layers } = standing();
     for (const ahead of [0, 300]) {
       draw(RUINS, ahead);
-      // Of the granary: the other one is far to its right.
-      const seen = layers.signs.children.filter((s) => s.visible && s.x < DOOR.x + ahead + 100) as Sprite[];
+      // Of the granary: the others are far to its right.
+      const seen = layers.signs.children.filter((s) => s.visible && s.x < DOOR.x + ahead + 60) as Sprite[];
       const places = seen.map(({ x, y }) => `${x},${y}`);
       // A board and its figure in each place.
       expect(seen).toHaveLength(8);
@@ -274,7 +300,7 @@ describe('el pueblo que se ve', () => {
     village.point(window, sight, below);
     // Once the camera is in its place, and with all the buildings that ask for something.
     const asks = below.mock.calls.flatMap(([pictures]) => pictures.filter(({ visible }) => visible));
-    expect(asks).toHaveLength(24);
+    expect(asks).toHaveLength(32);
     expect(new Set(asks)).toEqual(new Set(seen()));
     expect(below.mock.calls.every(([, from]) => from === sight)).toBe(true);
     // It is put again in its place in each frame.

@@ -6,6 +6,7 @@ import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
 import { CROP_CARDS, ENEMY_CARDS, SLAMS } from './index.ts';
 import { spill } from './land.ts';
+import { TOSS } from './toss.ts';
 import { BUILT, relicGiven } from './village.ts';
 import type { Flash } from '../render/lights.ts';
 
@@ -141,6 +142,8 @@ const EVENT_CARDS: Readonly<
   },
   // The first one brings the light and the melody of all of them. Where each one goes, `cardOf` says.
   [Ev.Spoils]: SPOILED[0],
+  // From where whoever throws it is: its event only says where it goes.
+  [Ev.Toss]: TOSS,
   [Ev.Relic]: relicGiven,
   [Ev.Built]: BUILT,
 };

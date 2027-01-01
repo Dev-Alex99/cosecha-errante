@@ -1,3 +1,4 @@
+import { OF_THE_GUESTS } from './guests.ts';
 import { MADE_OF_STONE } from './mountain.ts';
 import { OF_CRAFTS } from './crafts.ts';
 import { OF_SHELL } from './shell.ts';
@@ -40,6 +41,7 @@ export const RECIPES: Recipes = {
   ...OF_SHELL,
   ...OF_CRAFTS,
   ...OF_TWILIGHT,
+  ...OF_THE_GUESTS,
   shoot: {
     ...COMMON,
     gain: 1,

@@ -9,6 +9,8 @@ export interface Place {
 export interface NeighbourCard {
   /** Levels that must be finished in the village, all buildings together, for them to come back. */
   from: number;
+  /** She comes back with the inn, and `from` is one of its levels. */
+  hosts?: true;
   /** In a straight line from one to the next, and from the last to the first, without going through any wall. */
   round: readonly Place[];
   walk: ClipName;
@@ -34,25 +36,26 @@ export const HURRY = 2.4;
 /** Seconds into the clip of whoever hammers in which the blow lands, and what it lasts. */
 export const BLOW = { at: 0.25, every: 0.5, sound: 'hammer' } as const;
 
-const through = (...places: readonly [x: number, y: number][]): readonly Place[] => places.map(([x, y]) => ({ x, y }));
+type Round = readonly (readonly [x: number, y: number])[];
+const placesOf = (round: Round): readonly Place[] => round.map(([x, y]) => ({ x, y }));
 
 /** Each one has all these drawings. */
 const person = (
   who: 'mason' | 'child' | 'baker' | 'miller',
   from: number,
   pace: number,
-  round: readonly Place[],
+  round: Round,
 ): NeighbourCard => ({
   from,
-  round,
+  round: placesOf(round),
   walk: `neighbour.${who}Walk`,
   stand: `neighbour.${who}Stand`,
   cheer: `neighbour.${who}Cheer`,
   pace,
 });
-const hen = (round: readonly Place[]): NeighbourCard => ({
+const hen = (round: Round): NeighbourCard => ({
   from: 2,
-  round,
+  round: placesOf(round),
   walk: 'hen.walk',
   stand: 'hen.peck',
   cheer: 'hen.walk',
@@ -61,16 +64,55 @@ const hen = (round: readonly Place[]): NeighbourCard => ({
 
 export const NEIGHBOURS: readonly NeighbourCard[] = [
   {
-    ...person('mason', 0, 24, through([600, 84], [664, 78], [652, 22], [670, 74], [640, 94])),
+    ...person('mason', 0, 24, [
+      [600, 84],
+      [664, 78],
+      [652, 22],
+      [670, 74],
+      [640, 94],
+    ]),
     works: { clip: 'neighbour.masonWork', at: 2, flip: -1 },
   },
-  person('child', 1, 38, through([676, 82], [640, 100], [704, 112], [764, 92], [758, 28], [682, 22])),
-  person('baker', 1, 22, through([768, 84], [680, 88], [678, 20], [712, -30], [762, 14])),
+  person('child', 1, 38, [
+    [676, 82],
+    [640, 100],
+    [704, 112],
+    [764, 92],
+    [758, 28],
+    [682, 22],
+  ]),
+  person('baker', 1, 22, [
+    [768, 84],
+    [680, 88],
+    [678, 20],
+    [712, -30],
+    [762, 14],
+  ]),
   {
-    ...person('miller', 2, 24, through([800, 112], [702, 100], [560, 74], [528, 66], [528, 24], [524, 72], [600, 90])),
+    ...person('miller', 2, 24, [
+      [800, 112],
+      [702, 100],
+      [560, 74],
+      [528, 66],
+      [528, 24],
+      [524, 72],
+      [600, 90],
+    ]),
     works: { clip: 'neighbour.millerWork', at: 4, flip: 1 },
   },
-  hen(through([640, 84], [618, 76], [628, 94])),
-  hen(through([660, 96], [672, 108], [646, 112])),
-  hen(through([548, 100], [572, 108], [560, 92])),
+  hen([
+    [640, 84],
+    [618, 76],
+    [628, 94],
+  ]),
+  hen([
+    [660, 96],
+    [672, 108],
+    [646, 112],
+  ]),
+  hen([
+    [548, 100],
+    [572, 108],
+    [560, 92],
+  ]),
 ];

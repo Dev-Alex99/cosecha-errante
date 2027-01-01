@@ -184,6 +184,8 @@ export const SOUND_NAMES = [
   'onionShake',
   'hollow',
   'feedOnion',
+  'song',
+  'toss',
   'hillBeats',
   'hillOpens',
   'hillBirds',

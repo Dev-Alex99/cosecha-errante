@@ -16,7 +16,6 @@ import {
   computeStats,
   copyMover,
   doorAt,
-  isAtMouth,
   createMover,
   decodeSnapshot,
   launchFlight,
@@ -38,12 +37,14 @@ import {
 } from '@ce/shared';
 import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
-import { BedNews, changesBetween, type Change } from './changes.ts';
+import { BedNews, change, changesBetween, type Change } from './changes.ts';
+import { DeedNews } from './deeds.ts';
 import { aimByte } from './entities/aim.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
+import { TILL_BITE, bite } from './entities/toss.ts';
 import { JUST_IN_TIME } from './entities/waking.ts';
 import type { gainOf } from './hands.ts';
-import { hintText, isDenied } from './hint.ts';
+import { hintText, isDenied, mouthAt } from './hint.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
 import { SETS_OUT, onlyKnown, onlyKnownRun } from './known.ts';
@@ -51,16 +52,7 @@ import { cardSeen } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { Playback } from './playback.ts';
-import {
-  arrived,
-  createDeed,
-  createFrame,
-  deedAt,
-  happened,
-  playerOf,
-  type FrameData,
-  type Ghost,
-} from './render/moment.ts';
+import { arrived, createFrame, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { Cast } from './render/cast.ts';
 import { Sated } from './render/sated.ts';
 import type { View } from './render/view.ts';
@@ -113,7 +105,7 @@ export class Game {
   private pending: PlayerInput[] = [];
   private readonly news = new RunNews();
   private readonly bedNews = new BedNews();
-  private queued: { tick: number; e: GameEvent | Change; food?: number }[] = [];
+  private queued: { tick: number; e: GameEvent | Change; food?: number; seq?: number }[] = [];
   private readonly mover = createMover();
   /** Where it was a tick ago. */
   private readonly prev = { x: this.mover.x, y: this.mover.y };
@@ -121,9 +113,7 @@ export class Game {
   private ghosts: Ghost[] = [];
   private readonly own = new OwnDeeds();
   private readonly sated = new Sated();
-  /** When each player started the last thing they were seen doing. */
-  private readonly started = new Map<number, number>();
-  private readonly deed = createDeed();
+  private readonly deeds = new DeedNews();
   drawn: FrameData | null = null;
   private readonly plots: PlotView[] = [];
   private moving = false;
@@ -168,7 +158,8 @@ export class Game {
   /** It arrives before the first snapshot it is true for. What is predicted needs it now, and the rest, with that one. */
   updateRun(run: RunState): void {
     const { players, boons, village, iced, seeds } = (this.where = onlyKnownRun(run));
-    this.own.stats = this.stats = computeStats(players.find((p) => p.id === this.me)?.upgrades ?? []);
+    const me = players.find((p) => p.id === this.me);
+    this.own.stats = this.stats = computeStats(me?.upgrades ?? [], me?.guest);
     this.own.shell = this.shell = computeShell(boons, village, iced);
     this.own.learn(village);
     this.controls.carry(seeds);
@@ -207,7 +198,7 @@ export class Game {
     if (first) {
       this.playback.open();
       this.queued = [];
-      this.started.clear();
+      this.deeds.forget();
       this.states?.forget();
       this.fresh = false;
     }
@@ -342,24 +333,25 @@ export class Game {
     play(soundOf(act, a), seq === undefined ? { x, y } : { x, y, maker: makerOf(seq) });
   }
 
+  private readonly showDeed = (act: Act, { x, y }: PlayerView, aim: number, maker?: number): void => {
+    this.cast.show(act, x, y, aim);
+    play(soundOf(act, aim), { x, y, maker });
+  };
+
   /** The server did not do what this player started in that input. */
   private undo(seq: number): void {
     this.cast.undo(seq);
     silence(makerOf(seq));
+    this.queued = this.queued.filter((q) => q.seq !== seq);
     this.ghosts = this.ghosts.filter((g) => g.seq !== seq);
   }
 
-  /** The others, and this player when the server did something that was not expected, such as getting up. */
-  private showDeeds(f: FrameData): void {
-    for (const p of f.b.players) {
-      const { deed, crop, start } = deedAt(f, p, this.deed);
-      const known = this.started.get(p.id);
-      this.started.set(p.id, start);
-      // Whoever was already here when this player came in did it before.
-      if (known === undefined || start <= known) continue;
-      const card = deedCard(deed, crop);
-      if (card) this.perform(card, p.x, p.y, aimByte(p.aim));
-    }
+  /** From the hand of whoever throws it to the beast, which eats it when it gets there. */
+  private toss({ a, target }: GameEvent, card: Act, seq?: number): void {
+    const from = seq === undefined && target !== this.me ? this.latest && playerOf(this.latest, target) : this.mover;
+    if (from) this.perform(card, from.x, from.y, a, seq);
+    this.queued.push({ tick: this.playback.now + TILL_BITE, e: { ...change(bite(a)), a }, seq });
+    this.queued.sort((x, y) => x.tick - y.tick);
   }
 
   /** What is still to be seen of the game says nothing over how it has ended. */
@@ -378,6 +370,7 @@ export class Game {
   private trigger(e: GameEvent, foodBefore = 0, seq?: number): void {
     const card = cardSeen(e, foodBefore, this.latest, seq === undefined ? null : this.stats);
     if (!card) return;
+    if (e.type === Ev.Toss) return this.toss(e, card, seq);
     if (e.type === Ev.Kill) {
       this.cast.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);
@@ -442,7 +435,7 @@ export class Game {
     const me = playerOf(last, this.me);
     const farm = this.own.farm ?? last;
     const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(farm.plots, x, y) : -1;
-    const atMouth = isAtMouth(x, y);
+    const mouth = mouthAt(farm, x, y, plot, this.controls.crop as CropKind, this.stats);
     const f = (this.drawn ??= createFrame({ a, b, t }, this.plots, this.news.here));
     f.a = a;
     f.b = b;
@@ -455,9 +448,9 @@ export class Game {
     f.anew = anew;
     f.ghosts = this.ghosts;
     this.drawOwn(f, k);
-    f.hintPlot = atMouth ? -1 : plot;
+    f.hintPlot = mouth ? -1 : plot;
     listenFrom(x, y);
-    this.showDeeds(f);
+    this.deeds.tell(f, this.showDeed, silence);
     if (this.controls.crop !== this.crop) this.hud.hand('choose', this.controls.crop);
     this.crop = this.controls.crop;
     this.states?.update(f, this.me);
@@ -476,7 +469,7 @@ export class Game {
         farm,
         me,
         plot,
-        atMouth,
+        mouth,
         full: this.sated.see(farm.food),
         door: doorAt(farm, x, y),
         village: this.own.village,

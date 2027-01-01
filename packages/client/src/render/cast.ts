@@ -21,6 +21,7 @@ import type { Newcomers } from './newcomers.ts';
 import { Players } from './players.ts';
 import type { Scenery } from './scenery.ts';
 import { Shots } from './shots.ts';
+import type { Songs } from './songs.ts';
 import type { Vigil } from './vigil.ts';
 import type { Waking } from './waking.ts';
 import type { Works } from './works.ts';
@@ -52,6 +53,8 @@ export class Cast {
   private worn: RunState['players'] = [];
   private dimmed: readonly number[] = [];
   private readonly stage: Stage;
+  /** Null until its part of the code arrives: a song is heard, and its notes go up, but how far it gets is not seen. */
+  songs: Songs | null = null;
 
   constructor(stage: Stage) {
     this.stage = stage;
@@ -73,10 +76,13 @@ export class Cast {
     works.dimmed = this.dimmed;
     if (this.shell) works.build(this.shell.shell, false, this.shell.start);
   }
-  addCrafts(gear: Gear, { cards, slowFire }: Pick<typeof CraftsPart, 'cards' | 'slowFire'>): void {
-    addCards(cards);
+  /** Of the workshop and of the inn: what is seen on whoever has something of theirs. */
+  addGear(gear: Gear): void {
     this.players.gear = gear;
     gear.wear(this.worn);
+  }
+  addCrafts({ cards, slowFire }: Pick<typeof CraftsPart, 'cards' | 'slowFire'>): void {
+    addCards(cards);
     this.enemies.slowFire = slowFire;
   }
   addVigil(vigil: Vigil): void {
@@ -106,6 +112,7 @@ export class Cast {
     if (f) {
       this.farm.drawPlots(f);
       this.players.draw(f);
+      this.songs?.draw(f);
       this.enemies.draw(f);
       this.shots.draw(f);
     }

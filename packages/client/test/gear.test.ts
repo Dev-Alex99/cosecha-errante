@@ -1,17 +1,20 @@
 import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  Guest,
   Phase,
   UPGRADES,
   Upgrade,
   World,
   decodeSnapshot,
   encodeSnapshot,
+  type GuestId,
   type PlayerView,
   type RunState,
   type UpgradeId,
 } from '@ce/shared';
 import type { BiomeCard } from '../src/entities/biomes/biome.ts';
+import { PLAYER_CARDS } from '../src/entities/player.ts';
 import { WORN } from '../src/entities/worn.ts';
 import { createStance } from '../src/render/clips.ts';
 import type { Figure } from '../src/render/figure.ts';
@@ -31,6 +34,11 @@ const has = (id: number, ...upgrades: UpgradeId[]): RunState['players'][number] 
   vote: null,
   road: null,
   ready: false,
+  guest: Guest.Usual,
+});
+const goes = (id: number, guest: GuestId, ...upgrades: UpgradeId[]): RunState['players'][number] => ({
+  ...has(id, ...upgrades),
+  guest,
 });
 
 let scene: Scene, players: Players, gear: Gear;
@@ -68,7 +76,7 @@ function draw(changes: Partial<PlayerView>[], aim = 0, at = { x: 0, y: 0 }): Pie
   };
   const bodies = seen.filter(({ sprite }) => nameOf(sprite, 'player.') && !nameOf(sprite, 'player.mark'));
   return seen.flatMap(({ sprite, depth }) => {
-    const name = nameOf(sprite, 'gear.');
+    const name = nameOf(sprite, 'gear.') ?? nameOf(sprite, 'guest.');
     if (!name) return [];
     const under = bodies.reduce((a, b) => (Math.abs(b.sprite.x - sprite.x) < Math.abs(a.sprite.x - sprite.x) ? b : a));
     const { x, y, alpha, scale } = sprite;
@@ -154,6 +162,53 @@ describe('lo que alguien lleva encima de lo que hace el taller', () => {
     expect(scene.layers.bodies.children.length).toBeLessThan(length);
     gear.wear([has(0), has(1)]);
     expect(draw([{}, { x: 80 }])).toEqual([]);
+  });
+});
+
+describe('lo que lleva quien va con alguien de la posada', () => {
+  const FRONT = Math.PI / 2,
+    BACK = -Math.PI / 2;
+  it.each([
+    ['la cantora, su guitarra', Guest.Singer, ['guest.band', 'guest.guitar']],
+    ['el arriero, su fardo', Guest.Muleteer, ['guest.load', 'guest.straps']],
+  ] as const)('%s, detrás, y la correa, por delante; de espaldas, solo lo de detrás, y tapa', (_, guest, both) => {
+    gear.wear([goes(0, guest), has(1)]);
+    const seen = (aim: number): string[] => {
+      const pieces = draw([{}, { x: 80 }], aim);
+      expect(pieces.every(({ x }) => Math.abs(x) < 12)).toBe(true);
+      for (const { name, isOver } of pieces)
+        expect(isOver).toBe(aim === BACK || name.startsWith('guest.band') || name.startsWith('guest.straps'));
+      return names(pieces);
+    };
+    expect(seen(0)).toEqual(both);
+    expect(seen(FRONT)).toEqual(both.map((name) => `${name}Front`));
+    const [behind] = [both.find((name) => name === 'guest.guitar' || name === 'guest.load')];
+    expect(seen(BACK)).toEqual([`${behind}Back`]);
+  });
+
+  it('se vea por donde se vea, algo de ello es del color de quien lo lleva', () => {
+    for (const guest of [Guest.Singer, Guest.Muleteer])
+      for (const aim of [0, FRONT, BACK]) {
+        gear.wear([has(0), goes(1, guest)]);
+        draw([{ x: -80 }, { aim }]);
+        const dyed = scene.layers.crowd.all.filter(({ sprite: { visible, texture, tint } }) => {
+          if (!visible || tint !== PLAYER_CARDS[1].color) return false;
+          for (const [name, { layers }] of clips)
+            if (name.startsWith('guest.') && layers.team?.some((frame) => frame?.texture === texture)) return true;
+          return false;
+        });
+        expect(dyed.length).toBeGreaterThan(0);
+      }
+  });
+
+  it('de lo del taller, con un huésped solo cabe lo último que se tomó', () => {
+    const made = (one: RunState['players'][number]): string[] => {
+      gear.wear([one]);
+      return names(draw([{}])).filter((name) => name.startsWith('gear.'));
+    };
+    expect(made(goes(0, Guest.Singer, SlowFire, HardGrain, OakSling, HardGrain))).toEqual(['gear.sling']);
+    expect(made(goes(0, Guest.Usual, SlowFire, OakSling))).toHaveLength(2);
+    expect(made(goes(0, Guest.Muleteer))).toEqual([]);
   });
 });
 

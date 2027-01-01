@@ -1,15 +1,20 @@
 import {
   BIOMES,
   Boss,
+  Building,
   Crop,
   Leg,
+  RUINS,
   isLastNight,
   isLastStretch,
   waiting,
+  worksOf,
   type BossKind,
+  type BuildingId,
   type CropKind,
   type RunState,
   type Snapshot,
+  type Village,
 } from '@ce/shared';
 import type { LaterPack } from './art/drawing.ts';
 
@@ -42,7 +47,9 @@ export const CODE_NAMES = [
   'hunger',
   'village',
   'vigil',
+  'gear',
   'crafts',
+  'guests',
   'entrance',
   'twilight',
   'epilogue',
@@ -92,14 +99,24 @@ export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
   [Crop.Onion]: { code: ['onion'], drawings: ['onion'] },
 };
 export const OF_THE_PASS: Things = { code: ['pass'], drawings: ['pass'] };
-export const OF_THE_VILLAGE: Things = { code: ['village', 'vigil'], drawings: ['village'] };
+/** With those of the inn comes how it is raised: it goes first, for the village to be built once. Without it, its ruin is seen. */
+export const OF_THE_VILLAGE: Things = { code: ['guests', 'village', 'vigil'], drawings: ['village'] };
 /**
  * What tells how the journey ends. After the first night, and after everything else: whoever gets to the end before it
  * comes goes straight to the tree.
  */
 export const OF_THE_END: Things = { code: ['epilogue'], drawings: OF_THE_SCENE };
-/** Once the workshop stands: what its upgrades make different on whoever wears them and on whoever burns. */
-export const OF_THE_WORKSHOP: Things = { code: ['crafts'], drawings: ['crafts'] };
+/**
+ * Once it stands. Of the workshop, what its upgrades make different on whoever wears them and on whoever burns; of the inn,
+ * what each guest carries and does.
+ */
+export const OF_EACH_BUILDING: Readonly<Partial<Record<BuildingId, Things>>> = {
+  [Building.Workshop]: { code: ['gear', 'crafts'], drawings: ['crafts'] },
+  [Building.Inn]: { code: ['gear', 'guests'], drawings: ['guests'] },
+};
+/** Those that bring something and are up. */
+const standing = (village: Village): BuildingId[] =>
+  ([Building.Workshop, Building.Inn] as const).filter((id) => worksOf(village, id).level > 0);
 /** `boss` has also what is common to all of them. A new one does not compile without its line. */
 export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.NestQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['boss', 'turns', 'freed'] },
@@ -123,7 +140,7 @@ function thingsOf(
   boss: BossKind | null,
   isLast: boolean,
   seeds: readonly CropKind[],
-  crafts: boolean,
+  built: readonly BuildingId[],
   raised: boolean,
 ): Things {
   const end = [OF_THE_PASS, ...waiting(boss, isLast).map((one) => OF_EACH_BOSS[one])],
@@ -137,11 +154,11 @@ function thingsOf(
     // The light of the pass goes on over the shell while the beast goes down.
     village: [OF_THE_VILLAGE, OF_THE_PASS, OF_THE_ROAD, OF_THE_END],
   }[chapter];
+  const theirs = built.flatMap((id) => OF_EACH_BUILDING[id] ?? []);
   const wanted = [
     ...seeds.flatMap((crop) => OF_EACH_CROP[crop] ?? []),
-    ...all,
-    // Of the workshop, the last: until it comes, what was there before is seen.
-    ...(crafts ? [OF_THE_WORKSHOP] : []),
+    // The room is here: who to go as is chosen in it. Later they are the last: until they come, what was there is seen.
+    ...(chapter === 'road' ? [...theirs, ...all] : [...all, ...theirs]),
   ];
   return { code: wanted.flatMap(({ code }) => code), drawings: wanted.flatMap(({ drawings }) => drawings) };
 }
@@ -161,31 +178,26 @@ export class Coming {
   }
 
   /** With each snapshot, and with what is known of the journey. */
-  follow(
-    s: Pick<Snapshot, 'leg' | 'progress'>,
-    run: Pick<RunState, 'biome' | 'stretch' | 'seeds' | 'village'>,
-    crafts: boolean,
-  ): void {
-    const raised = Object.values(run.village.works).some(({ level }) => level > 0);
-    this.step(s, BIOMES[run.biome].boss, isLastStretch(run), run.seeds, crafts, raised);
+  follow(s: Pick<Snapshot, 'leg' | 'progress'>, run: Pick<RunState, 'biome' | 'stretch' | 'seeds' | 'village'>): void {
+    this.step(s, BIOMES[run.biome].boss, isLastStretch(run), run.seeds, run.village);
   }
 
   /**
-   * `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `crafts`: the workshop
-   * stands. `raised`: something does, whatever it is.
+   * `boss`: who waits at the end of this stretch. `isLast`: the journey ends there. `village`: what the group has rebuilt.
    */
   step(
     s: Pick<Snapshot, 'leg' | 'progress'>,
     boss: BossKind | null,
     isLast: boolean,
     seeds: readonly CropKind[],
-    crafts = false,
-    raised = crafts,
+    village: Village = RUINS,
   ): void {
     const chapter = chapterOf(s),
-      now = `${chapter} ${boss} ${isLast} ${seeds.join()} ${crafts} ${raised}`;
+      built = standing(village),
+      raised = Object.values(village.works).some(({ level }) => level > 0),
+      now = `${chapter} ${boss} ${isLast} ${seeds.join()} ${built.join()} ${raised}`;
     if (now === this.told) return;
     this.told = now;
-    this.ask(thingsOf(chapter, boss, isLast, seeds, crafts, raised));
+    this.ask(thingsOf(chapter, boss, isLast, seeds, built, raised));
   }
 }

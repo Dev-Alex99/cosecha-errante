@@ -1,7 +1,7 @@
 import { Rectangle, Sprite, Texture } from 'pixi.js';
 import type { ClipArt, Frame } from '../art/atlas.ts';
-import { FALLS, type RaisedCard } from '../entities/raising.ts';
-import { PIECE } from '../entities/raised.ts';
+import { FALLS, inWood } from '../entities/raising.ts';
+import { PIECE, type Maps } from '../entities/raised.ts';
 import { play } from '../sound/audio.ts';
 import { pose, type Clip, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -67,12 +67,12 @@ export class Raising {
   private readonly flying: { sprite: Sprite; depth: number }[] = [];
   private readonly scene: Scene;
   private readonly stages: readonly Clip[];
-  private readonly card: RaisedCard;
+  private readonly maps: Maps;
 
-  constructor(scene: Scene, stages: readonly Clip[], card: RaisedCard) {
+  constructor(scene: Scene, stages: readonly Clip[], maps: Maps) {
     this.scene = scene;
     this.stages = stages;
-    this.card = card;
+    this.maps = maps;
     this.figure = new Figure(scene.layers, scene.assets.sprite('px'));
   }
 
@@ -113,8 +113,8 @@ export class Raising {
       this.wait = Math.max(0, this.wait);
       while (this.landed < this.loose && time - this.since[this.landed] >= FALLS.seconds) {
         const { x: dx, y: dy } = this.pieces[this.landed++];
-        this.card.lands(this.scene.fx, x + dx, y + dy, this.ends);
-        if (!this.ends) play(this.card.sound, { x: x + dx, y: y + dy });
+        inWood.lands(this.scene.fx, x + dx, y + dy, this.ends);
+        if (!this.ends) play(inWood.sound, { x: x + dx, y: y + dy });
       }
       if (!isDone || this.landed < this.changing) {
         this.drawPieces(x, y, stance);
@@ -145,9 +145,9 @@ export class Raising {
     this.top = Math.max(topOf(now), topOf(next));
     const changing: Piece[] = [],
       same: Piece[] = [];
-    const { width, height, left, up } = PIECE;
-    this.card.maps[this.level].forEach((row, i) => {
-      for (let column = 0; column < row.length; column++) {
+    const { width, height, left, up, across } = PIECE;
+    this.maps[this.level].forEach((row, i) => {
+      for (let column = 0; column < across; column++) {
         const l = column * width - left,
           t = i * height - up;
         const before = from && cut(from, l, t, width, height),

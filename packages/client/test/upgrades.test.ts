@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import {
+  Guest,
   BOMB,
   Biome,
   Difficulty,
@@ -59,8 +60,8 @@ const run = (sap: number, upgrades: UpgradeId[], offer: UpgradeId[]): RunState =
   village: RUINS,
   tale: null,
   players: [
-    { id: 0, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false },
-    { id: 1, upgrades, offer, vote: null, road: null, ready: false },
+    { id: 0, guest: 0, upgrades: [HeavyPulp], offer: [], vote: null, road: null, ready: false },
+    { id: 1, guest: 0, upgrades, offer, vote: null, road: null, ready: false },
   ],
 });
 
@@ -200,6 +201,7 @@ it('la mejora que toma cualquiera se ve donde está, y no la que ya traía quien
       tale: null,
       players: players.map(([id, count]) => ({
         id,
+        guest: Guest.Usual,
         upgrades: OFFERED.slice(0, count),
         offer: [],
         vote: null,

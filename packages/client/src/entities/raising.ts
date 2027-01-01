@@ -14,9 +14,7 @@ export const RELIC_WEIGHS = 3;
 /** Seconds that they go on working since the last thing they were given. */
 export const WORKS_FOR = 9;
 
-export interface RaisedCard {
-  /** Which of its pieces change with each level: see `PIECE`. */
-  maps: readonly (readonly string[])[];
+interface RaisingCard {
   /** Of each piece that gets to its place. In the finale they are all in the sound of the event. */
   sound: Cue;
   /** `ends`: in the finale. */
@@ -28,6 +26,7 @@ export interface RaisedCard {
 const [SAWDUST, DUST] = [colour(RAMPS.straw[3]), colour(RAMPS.soil[4])];
 const GOLD = [colour(RAMPS.straw[3]), colour(RAMPS.straw[4]), colour(RAMPS.fire[2])] as const;
 
+/** So far everything in the village is of wood. */
 export const inWood = {
   sound: 'plank',
   lands(fx, x, y, ends) {
@@ -40,4 +39,4 @@ export const inWood = {
     for (const tint of GOLD) fx.puff(x, y - 56, tint, 12, 100, 60);
     fx.flash(x, y, { radius: 130, color: 0xffe2a6, night: 1, halo: 0.5, up: 20, seconds: 0.9 });
   },
-} as const satisfies Omit<RaisedCard, 'maps'>;
+} as const satisfies RaisingCard;

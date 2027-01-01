@@ -4,6 +4,7 @@ import { PLAYER_COLORS } from '../art/drawings.ts';
 import { play, seen } from '../render/clips.ts';
 import type { Act, Bearing, DeedCard, DeedCards, PlayerCard } from './card.ts';
 import { CROP_CARDS } from './index.ts';
+import { SING } from './song.ts';
 
 /** What is known of a player at the moment that is drawn. */
 export interface Body {
@@ -65,6 +66,7 @@ export const DEED_CARDS: DeedCards = {
   Harvest: { gesture: seen('player.harvest'), ...AT_ITS_PLACE },
   Feed: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
   Give: { gesture: seen('player.feed'), ...AT_ITS_PLACE },
+  Sing: SING,
   Fall: { gesture: play('player.fall'), ...AT_ITS_PLACE },
   Rise: { gesture: play('player.rise'), ...AT_ITS_PLACE },
 };

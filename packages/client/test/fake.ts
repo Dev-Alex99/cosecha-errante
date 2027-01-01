@@ -46,6 +46,12 @@ export class Fake {
     for (const one of more) one.parent = this;
     this.children.push(...more);
   }
+  before(...more: Fake[]): void {
+    if (!this.parent) return;
+    for (const one of more) one.parent = this.parent;
+    this.parent.children.splice(this.parent.children.indexOf(this), 0, ...more);
+  }
+  addEventListener(): void {}
   prepend(...more: Fake[]): void {
     this.children.unshift(...more);
   }
@@ -72,6 +78,7 @@ export class Fake {
     return {
       clearRect() {},
       drawImage() {},
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
       putImageData: ({ data }: { data: Uint8ClampedArray }) =>
         void this.painted.push(new Uint32Array(data.buffer).reduce((sum, pixel) => sum + Number(pixel !== 0), 0)),
     };

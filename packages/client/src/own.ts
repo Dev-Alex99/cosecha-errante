@@ -109,7 +109,7 @@ export class OwnDeeds {
 
   /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. */
   interact(seq: number, x: number, y: number, crop: CropKind, s: Snapshot): readonly GameEvent[] {
-    const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, this.village, x, y, crop);
+    const chore = this.rest > 0 ? null : choreAt(this.farm ?? s, this.village, x, y, crop, this.stats);
     if (!chore) return [];
     this.rest = PLAYER.interactCooldown;
     this.begin(s, seq, chore.deed, chore.crop, chore);

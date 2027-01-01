@@ -202,7 +202,16 @@ export interface Projectile {
   hits: number;
   /** The id of the last one it touched, which it does not touch again, or 0. */
   struck: number;
+  /**
+   * How far it bursts, and for how many ticks what it leaves where it lands is there, or 0. They are those of whoever
+   * launched it, even if they have gone since.
+   */
+  radius: number;
+  leaves: number;
 }
+/** One on its way out. */
+export type Launched = Omit<Projectile, 'id' | 'struck' | 'radius' | 'leaves'> &
+  Partial<Pick<Projectile, 'radius' | 'leaves'>>;
 
 /** What lies on the ground: one unit of a crop or several that fell together. */
 export interface Pickup {

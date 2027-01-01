@@ -1,5 +1,6 @@
 import { DT, sec } from '../../config.ts';
 import type { Enemy } from '../../entities.ts';
+import type { PlayerStats } from '../../stats.ts';
 import { hypot } from '../../hypot.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
@@ -49,13 +50,17 @@ export const thrownOnion: ShotDef = { predicted: true, lands: true };
 export const tears: ShotDef = { predicted: false, stays: true };
 
 /** It always takes the same to land. */
-function volley({ mover: { x, y } }: Shooter, { ax, ay }: { ax: number; ay: number }): Volley {
+function volley(
+  { mover: { x, y } }: Shooter,
+  { ax, ay }: { ax: number; ay: number },
+  { tearTicks: leaves }: PlayerStats,
+): Volley {
   const dx = ax - x,
     dy = ay - y,
     d = hypot(dx, dy) || 1;
   const v = Math.min(d, TEARS.range) / (TEARS.flight * DT);
   const { flight: life, damage } = TEARS;
-  return [{ kind: Shot.Onion, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1 }];
+  return [{ kind: Shot.Onion, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1, leaves }];
 }
 
 export const onion: CropDef = {

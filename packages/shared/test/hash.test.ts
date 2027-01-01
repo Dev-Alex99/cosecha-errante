@@ -7,7 +7,20 @@ import { playRun } from './run.ts';
 /** A world with something of everything the state can hold. */
 function fullWorld(): World {
   const w = buildWorld(SCENARIOS['noche-48']);
-  w.projectiles.push({ id: 900, kind: 0, owner: 0, x: 1, y: 2, vx: 3, vy: 4, life: 5, damage: 6, hits: 1, struck: 7 });
+  const shot = {
+    kind: 0,
+    owner: 0,
+    x: 1,
+    y: 2,
+    vx: 3,
+    vy: 4,
+    life: 5,
+    damage: 6,
+    hits: 1,
+    radius: 8,
+    leaves: 9,
+  } as const;
+  w.projectiles.push({ ...shot, id: 900, struck: 7 });
   w.spoils.push({ x: 5, y: 6, yields: 7, left: 8 });
   w.pickups.push({ id: 901, crop: 0, x: 1, y: 2, lives: [3, 4], stays: false });
   w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3, target: 0 });

@@ -157,6 +157,8 @@ describe('un disparo', () => {
       damage: 1,
       hits: 1,
       struck: 0,
+      radius: 0,
+      leaves: 0,
     });
 
   it('que se acaba en el aire se nota, y el que cae tiene su suceso', () => {

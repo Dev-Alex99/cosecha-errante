@@ -137,7 +137,21 @@ function sample(): World {
     { ...enemy, ...rest, id: 404, kind: BOSS, crying: 2, wept: TEARS.tires - 1 },
   ];
   w.projectiles = [
-    { id: 402, kind: 3, owner: 13, x: 50, y: 60, vx: 0, vy: 0, life: 14, damage: 0, hits: 1, struck: 0 },
+    {
+      id: 402,
+      kind: 3,
+      owner: 13,
+      x: 50,
+      y: 60,
+      vx: 0,
+      vy: 0,
+      life: 14,
+      damage: 0,
+      hits: 1,
+      struck: 0,
+      radius: 0,
+      leaves: 0,
+    },
   ];
   w.pickups = [
     { id: 403, crop: 1, x: 70, y: 80, lives: [1, 2, PICKUP.life], stays: false },

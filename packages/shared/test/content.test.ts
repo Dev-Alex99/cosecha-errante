@@ -147,6 +147,8 @@ describe.each(crops)('el cultivo %s', (_, crop) => {
     const p = w.players.get(0)!;
     const shown = (def.volley?.(p, AIM, w.statsOf(0)) ?? []).map((shot) => ({
       owner: 0,
+      radius: 0,
+      leaves: 0,
       ...shot,
     }));
     const fired = w.projectiles.filter((s) => SHOTS[s.kind].predicted);

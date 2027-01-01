@@ -95,19 +95,7 @@ describe('jugador ausente', () => {
     place(host, 1, 100, 60);
     place(host, 0, 130, 60);
     host.setAbsent(1, true);
-    host.world.projectiles.push({
-      id: 1,
-      kind: 3,
-      owner: 255,
-      x: 80,
-      y: 60,
-      vx: 125,
-      vy: 0,
-      life: 60,
-      damage: 9,
-      hits: 1,
-      struck: 0,
-    });
+    host.world.launch({ kind: 3, owner: 255, x: 80, y: 60, vx: 125, vy: 0, life: 60, damage: 9, hits: 1 });
     run(host, 20);
     expect(player(host, 1).hp).toBe(PLAYER.hp);
     expect(player(host, 0).hp).toBeLessThan(PLAYER.hp);

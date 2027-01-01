@@ -1,4 +1,4 @@
-import type { Enemy, Projectile } from '../entities.ts';
+import type { Enemy, Launched } from '../entities.ts';
 import type { ShellStats } from '../shell.ts';
 import type { PlayerStats } from '../stats.ts';
 import type { World } from '../world.ts';
@@ -60,7 +60,7 @@ export interface Shooter {
 }
 
 /** Shots on their way out. Whoever fires them puts the owner. */
-export type Volley = Omit<Projectile, 'id' | 'owner' | 'struck'>[];
+export type Volley = Omit<Launched, 'owner'>[];
 
 export interface ShotDef {
   /** The client of whoever fires it already shows it, so it does not draw the one from the server. */

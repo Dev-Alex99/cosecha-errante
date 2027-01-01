@@ -131,9 +131,13 @@ describe('the tears of an onion', () => {
     expect(tearTicks).toBeLessThan(256);
     const w = playing();
     w.players.get(0)!.upgrades = [Upgrade.LongCry];
-    w.launch({ kind: Shot.Onion, owner: 0, x: 100, y: 0, vx: 0, vy: 0, life: 1, damage: 1, hits: 1 });
+    w.stock[Crop.Onion] = 1;
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 100, ay: 40, buttons: Btn.Use, crop: Crop.Onion });
     run(w, 1);
-    expect(w.projectiles[0].life).toBe(tearTicks);
+    // Even if they go while it is in the air. What it does is still theirs.
+    w.removePlayer(0);
+    run(w, TEARS.flight - 1);
+    expect(w.projectiles).toMatchObject([{ kind: Shot.Tears, owner: 0, life: tearTicks }]);
   });
 
   it('sting whoever stays in them, and no more for being two', () => {

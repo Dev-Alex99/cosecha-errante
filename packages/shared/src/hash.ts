@@ -244,6 +244,8 @@ const world = record<World>({
       damage: number,
       hits: number,
       struck: number,
+      radius: number,
+      leaves: number,
     }),
   ),
   spoils: list(record({ x: number, y: number, yields: number, left: number })),

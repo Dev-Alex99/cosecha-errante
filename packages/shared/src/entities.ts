@@ -55,6 +55,11 @@ export const Ev = {
   Toss: 29,
   /** Right after `Feed` or `Toss`, if whoever gave it had seasoned it. `a`: the crop. */
   Spice: 30,
+  /**
+   * Right after the harvests of whoever pulls out a whole bed, where they stood. `a`: how many more plots than one. It is
+   * the last one that fits in the bits of `KIND` (wire.ts).
+   */
+  Haul: 31,
 } as const;
 /** Those whose `target` says something, and travels. */
 export const hasTarget = (type: number): boolean =>

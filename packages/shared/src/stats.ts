@@ -55,6 +55,8 @@ const BASE = {
   appetite: 0,
   /** Life they get back in each second of the day. */
   regen: PLAYER.dayRegenPerSec as number,
+  /** With more than 1, they pull out everything that is ready in a bed at once: see `BARROW`. */
+  barrow: 1,
 };
 
 export type PlayerStats = Readonly<Record<keyof typeof BASE, number>>;
@@ -91,6 +93,7 @@ const WHOLE: Record<keyof PlayerStats, boolean> = {
   leash: false,
   appetite: false,
   regen: false,
+  barrow: false,
 };
 const NAMES = Object.keys(WHOLE) as (keyof PlayerStats)[];
 

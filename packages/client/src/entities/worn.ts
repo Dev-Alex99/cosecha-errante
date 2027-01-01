@@ -1,4 +1,14 @@
-import { Feat, Guest, Upgrade, type FeatId, type GuestId, type RunState, type UpgradeId } from '@ce/shared';
+import {
+  Crop,
+  Feat,
+  Guest,
+  Upgrade,
+  type CropKind,
+  type FeatId,
+  type GuestId,
+  type RunState,
+  type UpgradeId,
+} from '@ce/shared';
 import { RAMPS } from '../art/palette.ts';
 import { play, seen, type Clip } from '../render/clips.ts';
 
@@ -9,8 +19,16 @@ export interface Worn {
   at: 'back' | 'hip' | 'chest' | 'hat';
   /** From behind something else covers it. */
   covered?: true;
+  /** Of what they push, with that crop on top. Meanwhile it is not on them: null if something else of it shows that. */
+  loaded?: Readonly<Record<CropKind, Clip>> | null;
 }
 const SLING: Worn = { clip: seen('gear.sling'), at: 'back' };
+const LOADED = {
+  [Crop.Corn]: seen('barrow.corn'),
+  [Crop.Chili]: seen('barrow.chili'),
+  [Crop.Pumpkin]: seen('barrow.pumpkin'),
+  [Crop.Onion]: seen('barrow.onion'),
+} as const;
 /** Each one that the workshop makes has its own. */
 export const WORN: Readonly<Partial<Record<UpgradeId, Worn>>> = {
   [Upgrade.SlowFire]: { clip: seen('gear.pot'), at: 'hip' },
@@ -19,6 +37,7 @@ export const WORN: Readonly<Partial<Record<UpgradeId, Worn>>> = {
   [Upgrade.WickPumpkin]: { clip: seen('gear.lantern'), at: 'hip' },
   [Upgrade.WildSeed]: { clip: seen('gear.sprig'), at: 'back' },
   [Upgrade.Seasoning]: { clip: seen('gear.pouch'), at: 'hip' },
+  [Upgrade.Barrow]: { clip: seen('gear.wheel'), at: 'hip', loaded: LOADED },
 };
 /** Who each one goes as. All of it has a piece of the colour of the player, because it covers part of the one they had. */
 export const CARRIED: Readonly<Record<GuestId, readonly Worn[]>> = {
@@ -40,6 +59,9 @@ export const CARRIED: Readonly<Record<GuestId, readonly Worn[]>> = {
     { clip: { clip: 'guest.napkin', pace: 'time', front: 'guest.napkinFront' }, at: 'chest' },
   ],
 };
+
+/** What else there is of it on whoever has nothing on their back. */
+const BEHIND: typeof WORN = { [Upgrade.Barrow]: { clip: seen('gear.barrow'), at: 'back', loaded: null } };
 
 /** `tones`: those of its flower, from the shade to the light. */
 export interface Hat extends Worn {
@@ -72,6 +94,7 @@ export function wornBy({
       id === Upgrade.OakSling && BROAD.has(guest) ? SLING_BEHIND : (WORN[id] ?? []),
     ),
     carried = CARRIED[guest],
-    worn = carried.length === 0 ? made : [...carried, ...made.slice(-1)];
+    worn =
+      carried.length === 0 ? [...upgrades.flatMap((id) => BEHIND[id] ?? []), ...made] : [...carried, ...made.slice(-1)];
   return hat === null ? worn : [...worn, HATS[hat]];
 }

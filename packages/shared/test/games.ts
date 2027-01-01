@@ -76,7 +76,7 @@ export const GAMES: readonly GameSetup[] = [
   ...games('chaos', 1, [1, 2, 3, 4], true),
   ...games('crowd', 8, [3, 4]),
   // The first one where a plant wakes up over the limit of enemies.
-  { style: 'crowd', players: 4, seed: 23, restarted: false },
+  { style: 'crowd', players: 4, seed: 61, restarted: false },
   // The Queen loses her gown.
   ...rareLast(games('chaos', 5), '3 1'),
   // Somebody gives what they have seasoned, and the gown of the Queen is torn by whoever has something of the workshop.

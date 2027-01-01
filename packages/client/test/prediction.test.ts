@@ -1,8 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Btn, ENEMIES, EnemyKind, Ev, PLAYER, TICK_RATE, type PlayerInput } from '@ce/shared';
+import {
+  BARROW,
+  Btn,
+  CROPS,
+  Crop,
+  ENEMIES,
+  EnemyKind,
+  Ev,
+  PLAYER,
+  Stage,
+  TICK_RATE,
+  Upgrade,
+  runState,
+  type PlayerInput,
+  type UpgradeId,
+  type World,
+} from '@ce/shared';
 import { cardOf } from '../src/entities/events.ts';
-import type { Moment } from '../src/render/moment.ts';
-import { DELAY, farAway, type Spot } from './far-away.ts';
+import { SAVED } from '../src/entities/waking.ts';
+import { bodyAt, createBody, type Moment } from '../src/render/moment.ts';
+import { DELAY, farAway, standing, type Spot } from './far-away.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {}, silence() {}, setScene() {}, listenFrom() {}, prepare() {} }));
 
@@ -221,5 +238,115 @@ describe('con la pestaña oculta', () => {
     pass(20);
     expect(shown).not.toContain(cardOf({ type: Ev.Boom, x: 0, y: 0, a: 0, target: 0 }));
     expect(body.mover.x - from.x).toBeGreaterThan(20);
+  });
+});
+
+describe('con la carretilla', () => {
+  /** Next to three plants that are ready. They press at the first one and go away, and at some point that happens there. */
+  function leaves(
+    meanwhile: (far: ReturnType<typeof standing>, tick: number) => void = () => {},
+    prepare: (w: World) => void = () => {},
+  ) {
+    const far = standing((w, body) => {
+      body.upgrades = [Upgrade.Barrow];
+      w.stock.fill(0);
+      for (const i of [0, 1, 2]) Object.assign(w.plots[i], { stage: Stage.Ripe, crop: Crop.Chili });
+      prepare(w);
+    });
+    far.game.updateRun(runState(far.world, 0));
+    const seen: { seq: number; at: Spot; load: unknown; drawn: unknown }[] = [];
+    for (let i = 0; i < 90; i++) {
+      Object.assign(far.hands, { mx: i < 2 ? 0 : 90, my: i < 2 ? 0 : 60, buttons: i === 1 ? Btn.Interact : 0 });
+      meanwhile(far, i);
+      far.pass(1);
+      const f = far.drawn.at(-1)!,
+        { x, y, mine } = f;
+      const { load } = bodyAt(f, f.b.players[0], createBody());
+      seen.push({ seq: far.sent.at(-1)!.seq - 1, at: { x, y }, load: mine.load, drawn: load });
+    }
+    Object.assign(far.hands, { mx: 0, my: 0 });
+    far.pass(2 * DELAY);
+    return { ...far, seen, off: seen.map(({ seq, at }) => distance(at, far.reached.get(seq)!)) };
+  }
+
+  it('coge todo el bancal y la empuja despacio desde que pulsa, y el servidor lo deja siempre donde se ve', () => {
+    const { seen, off, shown, undone, world } = leaves();
+    expect(Math.max(...off)).toBeLessThan(EXACT);
+    const loaded = seen.filter(({ load }) => load === Crop.Chili);
+    expect(loaded[0]).toBe(seen[1]);
+    expect(seen.map(({ drawn }) => drawn)).toEqual(seen.map(({ load }) => load));
+    expect(loaded.length).toBeGreaterThan(BARROW.ticks - 3);
+    expect(loaded.length).toBeLessThan(BARROW.ticks + 3);
+    expect(seen.at(-1)!.load).toBeNull();
+    const far = (from: number, to: number): number => distance(seen[from].at, seen[to].at);
+    expect(far(10, 30) / far(68, 88)).toBeCloseTo(BARROW.pace, 1);
+    expect(undone).toEqual([]);
+    expect(shown.length).toBeGreaterThan(0);
+    expect(world.plots.slice(0, 3).map(({ stage }) => stage)).toEqual([Stage.Empty, Stage.Empty, Stage.Empty]);
+  });
+
+  it('si alguien se adelantó con toda la cosecha, no la empuja: vuelve a andar como siempre', () => {
+    const { seen, drawn, body, undone } = leaves(({ world }, tick) => {
+      // While what they have pressed is on its way.
+      if (tick === 3) for (const plot of world.plots.slice(0, 3)) Object.assign(plot, { stage: Stage.Growing, t: 0 });
+    });
+    expect(seen[5].load).toBe(Crop.Chili);
+    expect(seen[2 * DELAY + 6].load).toBeNull();
+    expect(undone).toHaveLength(1);
+    expect(distance(drawn.at(-1)!, body.mover)).toBeLessThan(EXACT);
+    expect(body.mover.loadT).toBe(0);
+  });
+
+  it('avisa de que no cabe contando las tres que va a coger, y no solo la de al lado', () => {
+    const warns = (...upgrades: UpgradeId[]): unknown => {
+      const far = standing((w, body) => {
+        body.upgrades = upgrades;
+        w.stock.fill(0);
+        w.stock[Crop.Corn] = w.shell().barn - CROPS[Crop.Chili].yield;
+        for (const i of [0, 1, 2]) Object.assign(w.plots[i], { stage: Stage.Ripe, crop: Crop.Chili });
+      });
+      far.game.updateRun(runState(far.world, 0));
+      far.pass(1);
+      return [far.told.tight, far.told.hint.includes('caben')];
+    };
+    expect(warns()).toEqual([false, false]);
+    expect(warns(Upgrade.Barrow)).toEqual([true, true]);
+  });
+
+  it('si alguien se adelantó con una, lo suyo no suena ni se ve dos veces', () => {
+    const acts = (meanwhile?: Parameters<typeof leaves>[0]): number => {
+      const haul = cardOf({ type: Ev.Haul, x: 0, y: 0, a: 2, target: 0 });
+      return leaves(meanwhile).shown.filter((act) => act === haul).length;
+    };
+    expect(acts()).toBe(1);
+    expect(acts(({ world }, tick) => tick === 3 && Object.assign(world.plots[2], { stage: Stage.Empty }))).toBe(1);
+  });
+
+  it('solo se celebra haber salvado las que salieron de verdad, y no la que despertó mientras tanto', () => {
+    const saved = (wakes: boolean): number => {
+      const far = leaves(
+        ({ world }, tick) => wakes && tick === 3 && Object.assign(world.plots[2], { stage: Stage.Empty }),
+        (w) => {
+          for (const i of [1, 2]) Object.assign(w.plots[i], { stage: Stage.Restless, t: 0 });
+        },
+      );
+      return far.shown.filter((act) => act === SAVED).length;
+    };
+    expect(saved(false)).toBe(2);
+    expect(saved(true)).toBe(1);
+  });
+
+  it('si alguien se adelantó solo con una, se lleva las demás y se ven vacías las tres', () => {
+    const { off, drawn, world } = leaves(({ world }, tick) => {
+      if (tick === 3) Object.assign(world.plots[2], { stage: Stage.Empty });
+    });
+    expect(Math.max(...off)).toBeLessThan(EXACT);
+    expect(world.stock[Crop.Chili]).toBeGreaterThan(0);
+    expect(
+      drawn
+        .at(-1)!
+        .plots.slice(0, 3)
+        .map(({ stage }) => stage),
+    ).toEqual([Stage.Empty, Stage.Empty, Stage.Empty]);
   });
 });

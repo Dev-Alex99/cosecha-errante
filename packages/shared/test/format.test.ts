@@ -37,7 +37,7 @@ import {
  * raise FORMAT and write its number and the new hash here. It is one line on purpose: when two branches raise it at the
  * same time, Git stops at it, and the second one takes the next number.
  */
-const EXPECTED = '36 910e0854762a';
+const EXPECTED = '37 ae56ec63bcdc';
 
 type ByName<T extends { t: string }> = { [K in T['t']]: Extract<T, { t: K }> };
 
@@ -95,6 +95,7 @@ function sample(): World {
   Object.assign(p, { deed: Deed.Water, deedCrop: 1, deedAt: 70_000 - 22 });
   p.guarded = true;
   Object.assign(p.mover, { run: 9, x: 10.5, y: -20.25, dashT: 3, dashCd: 4, dashX: -5, dashY: 6, fireCd: 7, useCd: 8 });
+  Object.assign(p.mover, { loadT: 9, load: 1 });
   Object.assign(w, { tick: 70_000, phase: Phase.Won, night: true, clock: NIGHT_TICKS / 3, day: 9, beastHp: 260 });
   Object.assign(w, {
     food: 33,

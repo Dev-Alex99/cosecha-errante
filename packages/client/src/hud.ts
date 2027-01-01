@@ -29,7 +29,7 @@ import {
   sapText,
   storeText,
 } from './alerts.ts';
-import { shutEyes } from './asleep.ts';
+import { isAsleep, shutEyes } from './asleep.ts';
 import type { Facing } from './facing.ts';
 import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
@@ -257,7 +257,11 @@ export class Hud {
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
-    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, shutEyes);
+    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v, before) => {
+      shutEyes(v);
+      // They wake up in another place, and it is still dark.
+      if (before) this.says.wake();
+    });
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hintUnder(this.says.word, hint));
     this.dawns = s.leg === Leg.Return && !bossOf(s);
@@ -353,10 +357,10 @@ export class Hud {
 
   /**
    * Nothing to play with stays hidden behind the interface. After drawing it, which decides where the screen is, and
-   * whether it is still on its way there: the letters of the menu are still going away.
+   * whether it is still on its way there: the letters of the menu are still going away. Nor is anything said to who sleeps.
    */
   clear(scenery: Scenery, sight: Sight, travels = false): void {
-    this.says.wait(travels);
+    this.says.wait(travels || isAsleep());
     this.veil?.update(scenery, sight);
   }
 

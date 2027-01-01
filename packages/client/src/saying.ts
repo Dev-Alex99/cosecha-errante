@@ -102,6 +102,20 @@ export class Saying {
     this.free = 0;
   }
 
+  /**
+   * After the dark, in another land: what was still there of the one before goes at once, unseen, and the map that had not
+   * come out yet no longer does. What they wake up to has its turn.
+   */
+  wake(): void {
+    this.ahead = false;
+    if (this.now === null) return;
+    this.stop();
+    this.title?.drop();
+    this.map?.drop();
+    this.free = 0;
+    this.turn();
+  }
+
   /** In every frame: whether there is something else on the screen that has to end before. What is already said stays. */
   wait(on: boolean): void {
     if (on === this.waits) return;

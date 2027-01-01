@@ -186,7 +186,7 @@ function plot(raw: unknown): Plot {
     patience: number(raw.patience, 1, 10),
     compost: sure(raw.compost),
     // It is not in those saved before the workshop.
-    wild: raw.wild === undefined ? false : sure(raw.wild),
+    wild: raw.wild === true,
     // When the White Hunger falls, all her ice melts.
     frozen: false,
   };

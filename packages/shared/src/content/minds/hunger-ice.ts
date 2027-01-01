@@ -1,11 +1,12 @@
 import { LANTERNS, PLOTS, Stage, sec } from '../../config.ts';
-import { NO_OWNER, type Enemy, type Projectile } from '../../entities.ts';
+import type { Enemy, Projectile } from '../../entities.ts';
 import { isWithin } from '../../hypot.ts';
 import { angleDiff } from '../../movement.ts';
 import type { World } from '../../world.ts';
 import { FROST, isInFrost } from '../enemies/hunger-ice.ts';
 import { Shot } from '../ids.ts';
 import { isItsNight } from './ember-lava.ts';
+import { lie } from './lie.ts';
 import { richest } from './moves.ts';
 
 // Where the White Hunger calls the frost, what it does to the beds and to the store, and what a flame melts of it. All of it
@@ -21,10 +22,8 @@ export const LARDER = {
   melts: sec(7),
 } as const;
 
-export function callFrost(w: World, { x, y }: { x: number; y: number }): void {
-  const { warns: life, damage } = FROST;
-  w.launch({ kind: Shot.Frost, owner: NO_OWNER, x, y, vx: 0, vy: 0, life, damage, hits: 1 });
-}
+export const callFrost = (w: World, at: { x: number; y: number }): void =>
+  lie(w, Shot.Frost, at, FROST.warns, FROST.damage);
 export function freeze(w: World, { x, y, damage }: Projectile): void {
   if (!isItsNight(w)) return;
   for (let i = 0; i < w.plots.length; i++) if (isInFrost(PLOTS[i], x, y)) w.plots[i].frozen = true;

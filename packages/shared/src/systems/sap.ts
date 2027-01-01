@@ -21,9 +21,12 @@ export function canHave(id: UpgradeId, has: readonly UpgradeId[], seeds: Seeds, 
     !has.some((other) => other === id || areAgainst(other, id))
   );
 }
-/** Whether it can be offered to them: who already has as many of the workshop as anybody can is offered no more. */
+/**
+ * Whether it can be offered to them. Of those that the workshop makes, only one: it is a mark of whoever has it, and a team
+ * shares them out.
+ */
 export const canOffer = (id: UpgradeId, has: readonly UpgradeId[], seeds: Seeds, crafts: number): boolean =>
-  canHave(id, has, seeds, crafts) && !(isCrafted(id) && has.filter(isCrafted).length >= SAP.crafted);
+  canHave(id, has, seeds, crafts) && !(isCrafted(id) && has.some(isCrafted));
 
 /**
  * If the team has opened more choices than this player has made, they have one. It is called whenever either can change,

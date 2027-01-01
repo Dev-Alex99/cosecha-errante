@@ -1,9 +1,10 @@
-import { Ev, NO_OWNER, type Projectile } from '../../entities.ts';
+import { Ev, type Projectile } from '../../entities.ts';
 import type { World } from '../../world.ts';
 import type { Mind } from '../defs.ts';
 import { SOB, isInSob } from '../enemies/awakened-onion.ts';
 import { Shot, type Awakened } from '../ids.ts';
 import type { StateOf } from '../index.ts';
+import { lie } from './lie.ts';
 import { enter, goLoose, moveTo, preyOf, recover, strikeAround } from './moves.ts';
 
 export const awakenedOnionMind: Mind<StateOf<typeof Awakened.Onion>> = {
@@ -13,8 +14,7 @@ export const awakenedOnionMind: Mind<StateOf<typeof Awakened.Onion>> = {
       enter(e, 'strike');
       w.emit(Ev.Slam, e.x, e.y, SOB.slam);
       strikeAround(w, e, SOB.radius, { radius: SOB.radius, damage: SOB.tramples });
-      const { x, y } = e;
-      w.launch({ kind: Shot.Sob, owner: NO_OWNER, x, y, vx: 0, vy: 0, life: SOB.lasts, damage: SOB.damage, hits: 1 });
+      lie(w, Shot.Sob, e, SOB.lasts, SOB.damage);
       e.cooldown = SOB.rests;
       return;
     }

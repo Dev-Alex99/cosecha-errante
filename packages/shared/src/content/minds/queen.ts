@@ -8,6 +8,7 @@ import { CHILI_CONE } from '../crops/chili.ts';
 import { QUEEN, statesOf, type QueenState, type Reign } from '../enemies/queen.ts';
 import { Nest, Shot } from '../ids.ts';
 import { biteHeart, enter, isAtHeart, isCrowded, losesPart, moveTo, strikeAround, wearOut } from './moves.ts';
+import { lie } from './lie.ts';
 import { lay } from './queen-brood.ts';
 
 // What both Queens do: the one of the forest and the one that ends the journey. First she eats, then she also lays nests, and
@@ -102,7 +103,7 @@ function takeAim(w: World, e: Enemy<State>, prey: { x: number; y: number }, last
   const end = { x: e.x + dx * long, y: e.y + dy * long };
   clampToArena(end, 24);
   Object.assign(e, { dx: end.x, dy: end.y });
-  w.launch({ kind: Shot.Rush, owner: NO_OWNER, ...end, vx: 0, vy: 0, life: lasts, damage: 0, hits: 1 });
+  lie(w, Shot.Rush, end, lasts);
   enter(e, 'aim');
 }
 

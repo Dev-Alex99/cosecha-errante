@@ -32,6 +32,43 @@ export const DAYBREAK = change(SCENARIOS['noche-48'], (w) => {
   };
 });
 
+/**
+ * Wasps all over the shell, still while night falls. Where they come in a game depends on who else comes, and it is the
+ * floor under them that hides them: these are where it has done it (#300), and what is between.
+ */
+export const WASPS: Scenario = {
+  seed: 7,
+  players: 1,
+  setUp(w) {
+    w.start();
+    w.enemies = [];
+    Object.assign(w, { day: 2, night: false, clock: sec(5) });
+    for (const [x, y] of SPOTS) w.spawnEnemy(EnemyKind.Wasp, x, y);
+    w.step = () => {
+      w.tick++;
+      w.night = true;
+    };
+  },
+};
+const SPOTS = [
+  [184, -23],
+  [-222, -40],
+  [182, 115],
+  [-40, 86],
+  [-180, 40],
+  [-150, -75],
+  [-100, 110],
+  [-95, 5],
+  [-60, -45],
+  [40, 110],
+  [60, -60],
+  [95, 40],
+  [130, 85],
+  [140, -95],
+  [225, 45],
+  [-170, 105],
+] as const;
+
 /** One of each size, away from the lanterns. The pack with its drawings only comes for whoever carries onions. */
 export const PEELED: Scenario = {
   seed: 7,

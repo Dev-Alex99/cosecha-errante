@@ -119,6 +119,15 @@ describe('what is measured in a picture', () => {
   });
 });
 
+it('the wasps are judged at their worst moment, once the night has begun to fall', () => {
+  const seen = (hard: number) => ({ hard, of: 16, median: 30 });
+  const at = (n: number) => ({ normal: seen(0), protanopia: seen(0), deuteranopia: seen(0), tritanopia: seen(n) });
+  const isGood = (...moments: number[]) => judge({ wasps: moments.map(at) })[0].ok;
+  expect(isGood(9, 0, 0, 0, 0, 0)).toBe(true);
+  expect(isGood(0, 1, 0, 0, 0, 0)).toBe(false);
+  expect(isGood(0, 0, 0, 0, 0, 1)).toBe(false);
+});
+
 it('at dawn there are not many more hard to see than later that day, however many those are', () => {
   const seen = (hard: number) => ({ hard, of: 37, median: 30 });
   const of = (n: number) => ({ normal: seen(0), protanopia: seen(0), deuteranopia: seen(0), tritanopia: seen(n) });
@@ -160,6 +169,7 @@ describe('the night of the game', { timeout: 90_000 }, () => {
   it.each<[string, Part]>([
     ['the warnings stand out for everyone', 'warning'],
     ['the warnings stand out while the light goes over them', 'turning'],
+    ['a wasp stands out for everyone while the night falls, wherever it is', 'wasps'],
     ['the floor does not flicker', 'shimmer'],
     ['it stays dark with a whole team', 'lit'],
     ['the lava stands out for everyone, and so does where it will come up', 'lava'],

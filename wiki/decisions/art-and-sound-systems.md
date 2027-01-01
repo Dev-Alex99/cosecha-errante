@@ -60,6 +60,7 @@ Los sistemas (issues #37, #38, #39 y #46) se hicieron para servir con cualquier 
 - 2026-12-26: se probaron cuatro formas en una rama aparte; el [informe](../../docs/arte/luz-nocturna.md) dice por qué ganó el mapa de 6 bandas. La barata empataba en legibilidad y se descartó por aspecto y hormigueo.
 - 2026-12-26: callejón sin salida, sumar las luces. Con cuatro jugadores juntos, el 53% del suelo a su alrededor parecía de día; contando solo la más fuerte, el 23%.
 - 2026-12-26: la luz no arregla los dibujos. De día, con protanopia, costaba ver a 16 de 37 enemigos; de noche, el chile despierto siguió siendo el peor con las seis luces que se probaron para él. Quedó para el arte.
+- 2027-01-01: **el lomo de la avispa es claro** (issue #300). Al anochecer en el bosque, quien no ve el azul confundía su violeta con el suelo: hasta 12 de 16 avispas difíciles de ver, y ninguna ahora. Se cambió el dibujo y no el cielo ni el límite: el cielo del anochecer acababa de ajustarse (#259) y lo que fallaba era un solo cuerpo. Tres momentos sueltos no bastaban para verlo, porque depende del trozo de suelo que tenga debajo: por eso `pnpm luz` las mide repartidas por todo el caparazón.
 
 ## Sonido (`3bd34c2`, PR #48)
 

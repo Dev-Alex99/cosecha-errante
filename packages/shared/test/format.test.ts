@@ -96,6 +96,7 @@ function sample(): World {
   Object.assign(w, {
     food: 33,
     haste: BEAST.hasteMax / 2,
+    tearful: BEAST.tearfulMax / 4,
     distance: BEAST.journey / 4,
     sap: 3,
     stock: storeOf(500, 11, 12),

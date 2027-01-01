@@ -110,6 +110,48 @@ describe('la granja del menú', () => {
     expect([yard.lit, shown.length]).toEqual([0, 0]);
   });
 
+  it('quien tenía la pestaña oculta al zarpar encuentra la partida como está, sin nada del menú', () => {
+    const at = (f: FrameData, tick: number): FrameData => ({ ...f, b: { ...f.b, tick } });
+    for (const [late, gathers] of [
+      [20, true],
+      [11 * 30, false],
+    ] as const) {
+      make();
+      run(3, null, true);
+      run(0.2, at(game(Phase.Lobby), 50));
+      const f = at(game(Phase.Playing), 50 + late);
+      expect(yard.step(STEP, f, false) !== f).toBe(gathers);
+      expect(yard.lit > 0).toBe(gathers);
+    }
+  });
+
+  it('por deprisa que se zarpe, quien juega se ve donde está; los demás, aún de camino', () => {
+    for (const me of [0, 1]) {
+      make();
+      run(3, null, true);
+      yard.step(STEP, game(Phase.Lobby, me, [], [0, 1]), false);
+      const f = game(Phase.Playing, me, [], [0, 1]),
+        now = yard.step(STEP, f, false);
+      expect([now.x, now.y, now.aim]).toEqual([f.x, f.y, f.aim]);
+      expect(now.b.players[me]).toBe(f.b.players[me]);
+      expect(now.b.players[0].x === 31).toBe(me === 0);
+    }
+  });
+
+  it('mientras va a su sitio no se reserva nada en cada cuadro, ni se toca lo que dice la partida', () => {
+    for (const me of [0, 1]) {
+      make();
+      run(3, null, true);
+      const f = game(Phase.Lobby, me, [], [0, 1]),
+        before = structuredClone([f.a.players, f.mine]);
+      const parts = ({ a, b, mine }: FrameData): unknown[] => [a, b, a.players, b.players, b.players[0], mine];
+      const first = parts(yard.step(STEP, f, false)),
+        second = parts(yard.step(STEP, f, false));
+      for (const [i, one] of first.entries()) expect(second[i]).toBe(one);
+      expect([f.a.players, f.mine]).toEqual(before);
+    }
+  });
+
   it('si en la sala se eligen semillas, al zarpar se recogen esas', () => {
     run(3, null, true);
     sown.sow([Crop.Corn, Crop.Onion, Crop.Pumpkin]);
@@ -185,6 +227,8 @@ describe('la granja del menú', () => {
     const where = (f: FrameData): unknown => structuredClone([stages(f), f.b.players]);
     expect(where(run(0))).toEqual(where(run(20)));
     const f = game(Phase.Playing);
+    // Nobody runs: they are in their place as soon as there is a room.
+    expect(yard.step(STEP, game(Phase.Lobby), false).x).toBe(31);
     expect([run(1.1, f).x, yard.lit]).toEqual([31, 0]);
   });
 

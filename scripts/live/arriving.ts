@@ -1,9 +1,11 @@
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
+import { CUTS } from '../../packages/client/src/entrance/script.ts';
 import type { Scenery } from '../../packages/client/src/render/scenery.ts';
-import { Biome, Leg, STOP, World, savedOf } from '../../packages/shared/src/index.ts';
+import { Biome, Leg, Phase, STOP, Stage, World, savedOf } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
+import { PATIENCE, arrives, come, goesOn, jumps, takesItsTime } from '../ver/scene.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 // From the menu, where the beast is in the forest, to a game that has been somewhere else for a while.
@@ -52,6 +54,37 @@ async function listen(page: Page): Promise<void> {
     };
   });
 }
+
+interface Shown {
+  b: { players: readonly unknown[] };
+  plots: readonly { stage: number }[];
+}
+/** From then on, whatever is drawn on the shell is known. */
+async function garden(page: Page): Promise<void> {
+  await page.waitForFunction(() => (window.__ce!.view as unknown as { yard: object | null }).yard);
+  await page.evaluate(() => {
+    const { cast } = window.__ce!.view as unknown as { cast: { draw: (f: Shown | null) => void } };
+    const draw = cast.draw.bind(cast);
+    cast.draw = (f) => {
+      Object.assign(window, { shown: f });
+      draw(f);
+    };
+  });
+}
+/** What was drawn there in the next frame: whether there are plants, how lit the lanterns are and how many people. */
+const grows = (page: Page) =>
+  page.evaluate(async (sprouted) => {
+    for (let frames = 0; frames < 2; frames++) await new Promise((resolve) => requestAnimationFrame(resolve));
+    const { shown } = window as unknown as { shown: Shown | null },
+      { lanterns } = window.__ce!.view as unknown as { lanterns: { kept: number } };
+    const many = shown?.plots.filter(({ stage }) => stage >= sprouted).length ?? 0;
+    return {
+      // One of them waits for somebody to water it.
+      plants: many > 10 ? 'all' : many === 0 ? 'none' : 'some',
+      lit: lanterns.kept,
+      players: shown?.b.players.length ?? 0,
+    };
+  }, Stage.Growing);
 
 describe.concurrent('entering a journey that is under way', { timeout: 60_000 }, () => {
   it.for([
@@ -227,5 +260,43 @@ describe.concurrent('entering a journey that is under way', { timeout: 60_000 },
     await page.waitForFunction(() => window.__ce!.game!.latest!.tick > 20);
     expect(await land(page)).toEqual({ land: Biome.Forest, hidden: false, crosses: false });
     expect(await said(page)).toBe(0);
+  });
+
+  it('the garden of the menu is seen in it and in the room, and gives way to the game', async ({ expect, live }) => {
+    const { page } = live;
+    await garden(page);
+    // Somebody looks after it, by themselves, with the lanterns lit.
+    await expect.poll(() => grows(page)).toEqual({ plants: 'all', lit: 1, players: 1 });
+    await page.click('#create');
+    await page.waitForSelector('#lobby[open]');
+    // They had been there all the time: nobody climbs onto the beast.
+    const climbs = await page.evaluate(() => {
+      const { players } = (window.__ce!.view as unknown as { cast: { players: { newcomers: { since: number[] } } } })
+        .cast;
+      return Number.isFinite(players.newcomers.since[0]);
+    });
+    expect(climbs).toBe(false);
+    expect(await grows(page)).toEqual({ plants: 'all', lit: 1, players: 1 });
+    await page.click('#go');
+    await page.waitForFunction((playing) => window.__ce!.game?.latest?.phase === playing, {}, Phase.Playing);
+    await expect.poll(() => grows(page), { timeout: 15_000 }).toEqual({ plants: 'none', lit: 0, players: 1 });
+  });
+
+  it('the scene that opens the game has its own garden until the sun rises on that of the menu', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live;
+    await takesItsTime(page);
+    await come(page);
+    await arrives(page);
+    await garden(page);
+    await jumps(page, 1);
+    expect(await grows(page)).toEqual({ plants: 'none', lit: 0, players: 0 });
+    // There, where it has stopped, nothing has had time to come up.
+    await jumps(page, CUTS.ends - 0.1);
+    expect(await grows(page)).toEqual({ plants: 'none', lit: 1, players: 1 });
+    await goesOn(page);
+    await expect.poll(() => grows(page), PATIENCE).toEqual({ plants: 'all', lit: 1, players: 1 });
   });
 });

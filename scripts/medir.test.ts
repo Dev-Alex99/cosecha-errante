@@ -37,7 +37,7 @@ function misbehave(parts: string[]): void {
     // The bench stops performance.now and Date.now, but not this clock. One frame in 10 is enough for the p95, and
     // so much because on a slow machine it counts as less.
     const start = new Date().getTime();
-    if (frame++ < 250 && frame % 10 === 0) while (new Date().getTime() - start < 60);
+    if (frame++ < 400 && frame % 10 === 0) while (new Date().getTime() - start < 60);
   }
   requestAnimationFrame(loop);
   addEventListener('click', (e) => {

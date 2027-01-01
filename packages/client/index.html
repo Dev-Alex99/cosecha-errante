@@ -52,6 +52,16 @@
       <div id="stats"></div>
     </div>
     <main id="menu">
+      <!--
+        With villages, what can be pressed waits for their list, which would move it: see showVillages, in main.ts. Before
+        all that it changes: the browser may paint what it has read while the rest of the page is still on its way.
+      -->
+      <script>
+        try {
+          if (localStorage.getItem('ce:villages')?.length > 2)
+            document.querySelector('#menu').classList.add('short', 'awaits');
+        } catch {}
+      </script>
       <div id="roots" aria-hidden="true"></div>
       <h1>Cosecha <em>Errante</em></h1>
       <p class="lead">Granja y combate, de 1 a 4 juntos</p>
@@ -89,13 +99,6 @@
         <button type="button" id="openKeys">Controles</button>
         <button type="button" id="openCredits">Créditos</button>
       </div>
-      <!-- With villages, what can be pressed waits for their list, which would move it: see showVillages, in main.ts. -->
-      <script>
-        try {
-          if (localStorage.getItem('ce:villages')?.length > 2)
-            document.querySelector('#menu').classList.add('short', 'awaits');
-        } catch {}
-      </script>
     </main>
     <dialog id="lobby" closedby="none" aria-labelledby="lobbyTitle">
       <div id="lobbyRoots" class="roots" aria-hidden="true"></div>

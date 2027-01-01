@@ -28,6 +28,7 @@ import { Errand, isLingering } from './errand.ts';
 import { takes } from './harvest.ts';
 import { isTreat, meal, missing, secondsOfFood, sum } from './larder.ts';
 import {
+  WARNINGS,
   berth,
   burns,
   dangerAt,
@@ -41,7 +42,7 @@ import {
   urgencyOf,
   widthOf,
 } from './bosses.ts';
-import { flamesFor, hasCrust, isCold, isEmber, outOf } from './ember.ts';
+import { flamesFor, hasCrust, isCold, isEmber, isRing, outOf } from './ember.ts';
 import { THAW, isHunger, isWarming, shelter } from './hunger.ts';
 import { canCry, held, inReach, soaked, toDrown } from './onions.ts';
 import { laidNest, shutNest, type Opening } from './openings.ts';
@@ -80,8 +81,6 @@ const WIDE = {
   [Crop.Pumpkin]: 0.5,
   [Crop.Onion]: 0.5,
 };
-/** The two of the Rescoldo whose blow has a safe place inside. */
-const isRing = (state: string): boolean => state === 'second' || state === 'third';
 /** Farthest it shoots corn. */
 const CORN_REACH = 170;
 
@@ -89,9 +88,6 @@ interface Foe {
   e: Enemy;
   d: number;
 }
-
-/** The states in which an enemy is about to do something. */
-const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat']);
 
 export class Strategist {
   private readonly policy: Policy;

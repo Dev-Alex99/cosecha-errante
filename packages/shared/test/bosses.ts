@@ -67,3 +67,6 @@ export const berth = (e: Enemy, d: number): number =>
 export const dangerAt = (w: World, at: { x: number; y: number }, margin = 0): Projectile | undefined =>
   lavaAt(w, at, margin) ?? frostAt(w, at) ?? w.projectiles.find((s) => s.kind === Shot.Sob && isInSob(s, at, margin));
 export { burns };
+
+/** The states in which an enemy is about to do something. */
+export const WARNINGS: ReadonlySet<string> = new Set(['warn', 'brace', 'raise', 'eat']);

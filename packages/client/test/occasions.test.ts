@@ -1,6 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { BEAST, BIOMES, Biome, Leg, Phase, type BiomeId, type Snapshot } from '@ce/shared';
-import { occasionsOf, turned } from '../src/sound/occasions.ts';
+import { describe, expect, it, vi } from 'vitest';
+import {
+  BEAST,
+  BIOMES,
+  Biome,
+  Boss,
+  Leg,
+  NIGHT_TICKS,
+  Phase,
+  STRETCHES,
+  sec,
+  type BiomeId,
+  type Snapshot,
+} from '@ce/shared';
+import * as audio from '../src/sound/audio.ts';
+import type { Library } from '../src/sound/library.ts';
+import { occasionsOf, overOf, turned } from '../src/sound/occasions.ts';
+import type { Player } from '../src/sound/player.ts';
 
 const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'leg'> = {
   phase: Phase.Playing,
@@ -40,9 +55,9 @@ describe('qué sonidos hacen falta en cada momento', () => {
       expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'day']);
   });
 
-  it('los de la Reina también en el último paso, sea cual sea, porque allí vuelve', () => {
+  it('en el último paso, sea cual sea, también los del amanecer que no lo es', () => {
     const last = occasionsOf({ ...CALM, leg: Leg.Pass } as Snapshot, BIOMES[Biome.Volcano].boss, true);
-    expect(last).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'ember', 'day']);
+    expect(last).toEqual(['menu', 'game', 'end', 'return', 'ember', 'day']);
   });
 
   it('camino del pueblo y en él, los suyos, y ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
@@ -57,11 +72,42 @@ describe('qué sonidos hacen falta en cada momento', () => {
     expect(at({}, Biome.Volcano)).toEqual(['menu', 'game', 'day']);
   });
 
-  it('cuando vuelve la Reina suenan los suyos, y los del jefe al que ya han vencido no', () => {
-    for (const here of [Biome.Volcano, Biome.Ice]) {
-      const returns = occasionsOf({ ...CALM, night: true, leg: Leg.Return } as Snapshot, BIOMES[here].boss, true);
-      expect(returns).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'night']);
+  it('en el falso amanecer, los del jefe vencido hasta que ha acabado de caer, y después los de la Reina, hasta el final', () => {
+    for (const [here, his] of [
+      [Biome.Volcano, 'ember'],
+      [Biome.Ice, 'hunger'],
+    ] as const) {
+      const returns = (seconds: number, phase: Snapshot['phase'] = Phase.Playing): string[][] => {
+        const s = { ...CALM, phase, night: true, leg: Leg.Return, clock: sec(seconds) / NIGHT_TICKS } as Snapshot;
+        return [occasionsOf(s, BIOMES[here].boss, true), overOf(s, BIOMES[here].boss, true)];
+      };
+      expect(returns(0.5)[0]).toEqual(['menu', 'game', 'end', 'return', his, 'night']);
+      expect(returns(0.5)[1]).not.toContain(his);
+      // She climbs at 3.8 s.
+      expect(returns(1.5)[0]).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'return', 'night']);
+      expect(returns(1.5)[1]).toContain(his);
+      // She falls with the last dawn, which is when the clock starts again.
+      expect(returns(0, Phase.Won)[0]).toEqual(expect.arrayContaining(['boss', 'fury']));
+      expect(returns(0, Phase.Won)[1]).not.toContain('boss');
     }
+  });
+
+  it('bajando al pueblo y recién salidos de él no se suelta nada, que aún puede estar sonando', () => {
+    const over = (change: Partial<Snapshot>): string[] => overOf({ ...CALM, ...change } as Snapshot, Boss.NestQueen);
+    expect(over({ leg: Leg.Descent, clock: 0.9 })).toEqual([]);
+    expect(over({ leg: Leg.Village })).toEqual(['boss', 'fury', 'return', 'ember', 'hunger']);
+    expect(over({ clock: 0.4 })).toEqual([]);
+    for (const later of [{ clock: 0.6 }, { night: true, clock: 0.1 }])
+      expect(over(later)).toEqual(['boss', 'fury', 'return', 'ember', 'hunger', 'village']);
+  });
+
+  it('cada foto de la partida pide lo que hace falta y suelta lo que ya no, según dónde esté el viaje', () => {
+    const prepare = vi.fn<Library['prepare']>();
+    audio.hear({ prepare } as Partial<Library> as Library, { hush() {} } as Partial<Player> as Player);
+    const s = { ...CALM, night: true, leg: Leg.Return, clock: 0.5 } as Snapshot;
+    audio.prepare(s, { here: Biome.Ice, stretch: STRETCHES - 1 });
+    expect(prepare.mock.lastCall).toEqual([occasionsOf(s, Boss.WhiteHunger, true), overOf(s, Boss.WhiteHunger, true)]);
+    expect(prepare.mock.lastCall![1]).toEqual(['ember', 'hunger', 'village']);
   });
 
   it('justo antes de eso, todavía no', () => {

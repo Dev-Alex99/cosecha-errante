@@ -6,6 +6,7 @@ import { limitOf, within, type Limit } from '../medir/budgets.ts';
 import { only, type Request, type SoundLab } from './lab.ts';
 import { RATE, loudest, loudness, mismatch, standsOut, truePeak } from './measure.ts';
 import type { Order } from './page.ts';
+import { mostKept } from './kept.ts';
 
 const same = (max: number): Limit => ({ max, ci: max });
 
@@ -172,10 +173,9 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const waves = new Map(
     await Promise.all(Object.keys(files).map(async (file) => [file, await lab.file(file)] as const)),
   );
-  // The boss of one of the two lands is let go when that of the other comes (see `INSTEAD`, in library.ts), and at
-  // nightfall there is nothing left of the scene that opens the game.
-  const { ember = 0, hunger = 0, [SCENE]: scene = 0 } = files;
-  const kept = Object.values(files).reduce((sum, bytes) => sum + bytes, 0) - Math.min(ember, hunger) - scene,
+  // By then there is nothing left of the scene that opens the game.
+  const { [SCENE]: _, ...ofJourney } = files;
+  const kept = mostKept(ofJourney),
     heard = unpacked(lab.loaded);
   let playing = 0;
 

@@ -1,4 +1,4 @@
-import { OF_HER_FURY } from '../../packages/client/src/sound/fury.ts';
+import { OF_HER_FURY, OF_HER_RETURN } from '../../packages/client/src/sound/fury.ts';
 import { OF_THE_QUEEN } from '../../packages/client/src/sound/queen.ts';
 import { OF_THE_ENTRANCE } from '../../packages/client/src/sound/entrance.ts';
 import { OF_THE_RESCOLDO } from '../../packages/client/src/sound/rescoldo.ts';
@@ -15,6 +15,7 @@ export const MADE: Recipes = {
   ...RECIPES,
   ...OF_THE_QUEEN,
   ...OF_HER_FURY,
+  ...OF_HER_RETURN,
   ...OF_THE_ENTRANCE,
   ...OF_THE_RESCOLDO,
   ...OF_THE_HUNGER,

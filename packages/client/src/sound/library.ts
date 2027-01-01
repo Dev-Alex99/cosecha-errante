@@ -13,9 +13,6 @@ import { Pressed } from './pressed.ts';
 import type { Recipes } from './recipe.ts';
 import type { Reel } from './tape.ts';
 
-/** Each of them is met once in a journey, so when the other one comes nobody will hear it again. */
-const INSTEAD: Partial<Record<Occasion, Occasion>> = { ember: 'hunger', hunger: 'ember' };
-
 /** A set of recorded sounds: what its manifest says, and the address of each file. */
 export interface RecordedSet {
   manifest: Manifest;
@@ -111,13 +108,13 @@ export class Library {
     return sound && !this.buffers.has(sound.pack) ? (this.standIns[name] ?? sound) : sound;
   }
 
-  /** What is needed now, in that order. It can be said as often as wanted: nothing is asked for twice. */
-  async prepare(occasions: readonly Occasion[]): Promise<void> {
+  /**
+   * What is needed now, in that order, and what is over. It can be said as often as wanted: nothing is asked for twice.
+   * Of what is over, only what the game makes is let go: that can be made again without asking the network for it.
+   */
+  async prepare(occasions: readonly Occasion[], over: readonly Occasion[] = []): Promise<void> {
     this.occasions = this.all ? OCCASIONS : occasions;
-    for (const occasion of occasions) {
-      const over = INSTEAD[occasion];
-      if (over && !this.all) this.leave(over);
-    }
+    if (!this.all) for (const occasion of over) this.leave(occasion);
     await Promise.all([this.make(), this.later.want(this.filesOf(this.occasions))]);
   }
   /** Everything, without waiting for its moment, whatever the game says from then on. For the tools. */

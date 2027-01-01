@@ -180,6 +180,17 @@ describe('lo que se oye', () => {
     expect(told).toEqual(['start 0']);
   });
 
+  it('lo que no está listo cuando pasa no suena tarde, cuando llega: suena lo siguiente', () => {
+    library.sounds.queenClimb = { ...SOUND, pack: 'boss' };
+    player.play('queenClimb', {});
+    expect(told).toEqual([]);
+    library.buffers.set('boss', library.buffers.get('start')!);
+    library.onArrive('boss');
+    expect(told).toEqual([]);
+    player.play('queenClimb', {});
+    expect(told).toEqual(['start 0']);
+  });
+
   it('con la partida detenida calla lo suyo, y lo de la interfaz se sigue oyendo', () => {
     library.sounds.accept = { ...SOUND, group: 'interface' };
     player.play('accept', {});

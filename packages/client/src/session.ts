@@ -435,7 +435,7 @@ export function openSession(menu: Menu) {
     queen: (part) => part.cards.forEach(addCards),
     fury(part) {
       view.addFury(part);
-      addSounds('fury', part.made);
+      for (const [when, theirs] of part.made) addSounds(when, theirs);
     },
     ember: (part) => addLate('ember', part),
     hunger: (part) => addLate('hunger', part),

@@ -1,4 +1,4 @@
-import type { BiomeId, Village } from '@ce/shared';
+import type { BiomeId, Seeds, Village } from '@ce/shared';
 import type { View } from '../render/view.ts';
 import type { SoundName } from '../sound/sounds.ts';
 
@@ -52,6 +52,8 @@ export interface Ended {
   won: boolean;
   biome: BiomeId;
   village: Village;
+  /** The crops that it carried. */
+  seeds: Seeds;
   /** Of whoever is still there. */
   colors: readonly number[];
 }

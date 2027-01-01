@@ -1,9 +1,9 @@
 import type { Sprite } from 'pixi.js';
-import { TICK_RATE, type BiomeId } from '@ce/shared';
+import { TICK_RATE, type BiomeId, type Seeds } from '@ce/shared';
 import type { Assets, ClipName } from '../art/atlas.ts';
 import { SIDE } from '../art/entrance/profile.ts';
 import { RAMPS } from '../art/palette.ts';
-import { LANTERNS, type Person } from '../hill/colossus.ts';
+import { LANTERNS, sproutOf, type Person } from '../hill/colossus.ts';
 import { tintOf } from '../hill/country.ts';
 import { clamp, ease, mix } from '../hill/curves.ts';
 import { LIES } from '../hill/poise.ts';
@@ -21,9 +21,10 @@ export class Falls extends Last {
   private readonly heart: Sprite | undefined;
   private readonly hope: Sprite;
   private readonly shoot: Sprite;
+  private readonly sprout: ClipName;
 
-  constructor(assets: Assets, calm: boolean, people: readonly Person[], biome: BiomeId) {
-    super(assets, calm, people, SCRIPTS.lost, nightOf(biome));
+  constructor(assets: Assets, calm: boolean, people: readonly Person[], seeds: Seeds, biome: BiomeId) {
+    super(assets, calm, people, seeds, SCRIPTS.lost, nightOf(biome));
     const glow = (color: number): Sprite => {
       const s = this.kit.sprite(this.over, assets.sprite('glow'));
       s.anchor.set(0.5);
@@ -35,6 +36,7 @@ export class Falls extends Last {
     this.halos = LANTERNS.map(() => glow(tintOf(RAMPS.fire[2])));
     this.hope = glow(tintOf(RAMPS.corn[4]));
     this.shoot = this.kit.sprite(this.crest);
+    this.sprout = sproutOf(seeds);
     this.heart = this.growing.find(({ x }) => x === 0)?.s;
     if (this.heart) this.heart.tint = COLD;
     this.bare();
@@ -77,7 +79,7 @@ export class Falls extends Last {
       halos[i].alpha = 0.5;
     }
     const grown = ease(time, FALLS.sprouts, FALLS.sprouts + 0.7);
-    kit.wear(shoot, grown > 0 ? kit.frame('corn.sprout') : null);
+    kit.wear(shoot, grown > 0 ? kit.frame(this.sprout) : null);
     shoot.position.set(SHOOT, this.top(SHOOT) + Math.round((1 - grown) * 10));
     hope.visible = grown > 0;
     hope.position.set(SHOOT, shoot.y - 8);

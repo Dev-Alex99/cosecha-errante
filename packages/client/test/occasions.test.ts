@@ -1,21 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import {
-  BEAST,
-  BIOMES,
-  Biome,
-  Boss,
-  Leg,
-  NIGHT_TICKS,
-  Phase,
-  STRETCHES,
-  sec,
-  type BiomeId,
-  type Snapshot,
-} from '@ce/shared';
-import * as audio from '../src/sound/audio.ts';
-import type { Library } from '../src/sound/library.ts';
+import { describe, expect, it } from 'vitest';
+import { BEAST, BIOMES, Biome, Boss, Leg, NIGHT_TICKS, Phase, sec, type BiomeId, type Snapshot } from '@ce/shared';
 import { occasionsOf, overOf, turned } from '../src/sound/occasions.ts';
-import type { Player } from '../src/sound/player.ts';
 
 const CALM: Pick<Snapshot, 'phase' | 'night' | 'clock' | 'day' | 'beastHp' | 'food' | 'leg'> = {
   phase: Phase.Playing,
@@ -58,6 +43,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
   it('en el último paso, sea cual sea, también los del amanecer que no lo es', () => {
     const last = occasionsOf({ ...CALM, leg: Leg.Pass } as Snapshot, BIOMES[Biome.Volcano].boss, true);
     expect(last).toEqual(['menu', 'game', 'end', 'return', 'ember', 'day']);
+    expect(occasionsOf(CALM as Snapshot, BIOMES[Biome.Volcano].boss, true)).toEqual(['menu', 'game', 'day']);
   });
 
   it('camino del pueblo y en él, los suyos, y ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
@@ -99,15 +85,6 @@ describe('qué sonidos hacen falta en cada momento', () => {
     expect(over({ clock: 0.4 })).toEqual([]);
     for (const later of [{ clock: 0.6 }, { night: true, clock: 0.1 }])
       expect(over(later)).toEqual(['boss', 'fury', 'return', 'ember', 'hunger', 'village']);
-  });
-
-  it('cada foto de la partida pide lo que hace falta y suelta lo que ya no, según dónde esté el viaje', () => {
-    const prepare = vi.fn<Library['prepare']>();
-    audio.hear({ prepare } as Partial<Library> as Library, { hush() {} } as Partial<Player> as Player);
-    const s = { ...CALM, night: true, leg: Leg.Return, clock: 0.5 } as Snapshot;
-    audio.prepare(s, { here: Biome.Ice, stretch: STRETCHES - 1 });
-    expect(prepare.mock.lastCall).toEqual([occasionsOf(s, Boss.WhiteHunger, true), overOf(s, Boss.WhiteHunger, true)]);
-    expect(prepare.mock.lastCall![1]).toEqual(['ember', 'hunger', 'village']);
   });
 
   it('justo antes de eso, todavía no', () => {

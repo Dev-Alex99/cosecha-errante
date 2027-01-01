@@ -238,7 +238,8 @@ it('los de lo que ha quedado atrás se olvidan, y se vuelven a hacer cuando vuel
   // For the tools, all at once.
   await library.load();
   expect(kept()).toEqual([true, true]);
-  await library.prepare(['menu'], ['ember', 'hunger']);
+  // And they stay, without having to be made again.
+  void library.prepare(['menu'], ['ember', 'hunger']);
   expect(kept()).toEqual([true, true]);
 });
 

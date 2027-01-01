@@ -1,7 +1,13 @@
-import { expect, it, vi } from 'vitest';
-import { awaitGesture, hear, hush, play, toggleMute } from '../src/sound/audio.ts';
+import { afterAll, expect, it, vi } from 'vitest';
+import { BEAST, Biome, Boss, Leg, Phase, STRETCHES, type Snapshot } from '@ce/shared';
+import { awaitGesture, hear, hush, play, prepare, toggleMute } from '../src/sound/audio.ts';
 import type { Library } from '../src/sound/library.ts';
+import { occasionsOf, overOf } from '../src/sound/occasions.ts';
 import type { Player } from '../src/sound/player.ts';
+
+/** Does nothing, whatever it is told: for the files that come after this one in the same process, as if there were none. */
+const nobody = <T extends object>(): T => new Proxy({}, { get: () => () => {} }) as T;
+afterAll(() => hear(nobody<Library>(), nobody<Player>()));
 
 it('lo que pasa antes de que llegue el sonido no se pierde: ni el silencio, ni la pausa, ni el primer gesto', () => {
   /** What is asked of the sound that arrives now. */
@@ -31,6 +37,21 @@ it('lo que pasa antes de que llegue el sonido no se pierde: ni el silencio, ni l
   expect(toggleMute()).toBe(false);
   hush(false);
   play('accept');
-  // What this file leaves for the next ones is one that only takes note, as when there is none.
   expect(asked.slice(3)).toEqual(['mute', 'hush false', 'accept']);
+});
+
+it('cada foto de la partida pide lo que hace falta y suelta lo que ya no, según dónde esté el viaje', () => {
+  const ask = vi.fn<Library['prepare']>();
+  hear({ prepare: ask } as Partial<Library> as Library, nobody<Player>());
+  const s = {
+    phase: Phase.Playing,
+    night: true,
+    leg: Leg.Return,
+    clock: 0.5,
+    beastHp: BEAST.hp,
+    food: BEAST.foodStart,
+  } as Snapshot;
+  prepare(s, { here: Biome.Ice, stretch: STRETCHES - 1 });
+  expect(ask.mock.lastCall).toEqual([occasionsOf(s, Boss.WhiteHunger, true), overOf(s, Boss.WhiteHunger, true)]);
+  expect(ask.mock.lastCall![1]).toEqual(['ember', 'hunger', 'village']);
 });

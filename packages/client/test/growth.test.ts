@@ -156,6 +156,7 @@ it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
 
 it('sobre una tilde no nace nada: en VOLCÁN se lee entera', () => {
   const wood = { tones: PALE, leaves: VINE, petals: PINK };
+  const leaves: number[] = [];
   for (const word of ['Volcán', 'Día 4', 'Última noche', 'Ñ', '¡Amaneció!']) {
     const grown = carve(word, wood, 40, 900)!;
     // What goes over the letters: only the marks get so high.
@@ -163,17 +164,28 @@ it('sobre una tilde no nace nada: en VOLCÁN se lee entera', () => {
     expect(count(shown(grown, 1).slice(0, over))).toBeGreaterThan(8);
     const isGreen = (pixel: number): boolean => VINE.slice(1).some((tone) => toPixel(tone) === pixel);
     expect(shown(grown, 1).slice(0, over).filter(isGreen)).toHaveLength(0);
+    // The rest of the word has its leaves.
+    if (word.length > 4) leaves.push(count(shown(grown, 1).filter(isGreen)));
   }
+  expect(Math.min(...leaves)).toBeGreaterThan(0);
 });
 
 it('una cifra sale entera: un 4 a medio tallar se leería como un 1', () => {
   const wood = { tones: PALE, leaves: VINE, petals: PINK };
-  const four = carve('4', wood, 40, 900)!;
-  const columns = (t: number): number =>
-    new Set([...shown(four, t)].flatMap((pixel, i) => (pixel ? i % four.width : []))).size;
-  const seen = Array.from({ length: 21 }, (_, i) => columns(i / 20)).filter((some) => some > 0);
-  expect(seen.length).toBeGreaterThan(5);
-  expect(Math.min(...seen) / columns(1)).toBeGreaterThan(0.75);
+  for (const number of ['4', '2', '9']) {
+    const grown = carve(number, wood, 40, 900)!;
+    /** How wide and how high is what is seen. */
+    const size = (t: number): number[] => {
+      const there = [...shown(grown, t)].flatMap((pixel, i) => (pixel ? [i] : []));
+      if (there.length === 0) return [];
+      const [xs, ys] = [there.map((i) => i % grown.width), there.map((i) => Math.floor(i / grown.width))];
+      return [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
+    };
+    const first = Array.from({ length: 255 }, (_, i) => size(i / 254)).find((one) => one.length > 0)!,
+      whole = size(1);
+    expect(first[0] / whole[0]).toBeGreaterThan(0.6);
+    expect(first[1] / whole[1]).toBeGreaterThan(0.6);
+  }
 });
 
 it('donde las letras no se leerían no hay letras, y donde no hay ni sitio, tampoco', () => {

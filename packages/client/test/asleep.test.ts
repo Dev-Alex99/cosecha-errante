@@ -30,6 +30,15 @@ it('si no hay nada a oscuras, no espera nadie', () => {
   expect(asleepFor()).toBe(0);
 });
 
+it('lo que ya no oscurece nada tampoco hace esperar, aunque siga en la página', () => {
+  shutEyes(true);
+  for (const one of ['opacityProperty', 'visibilityProperty'] as const) {
+    // It is there, and only whoever asks for that hears that it is not seen.
+    asleep.checkVisibility = (asks?: CheckVisibilityOptions) => !asks?.[one];
+    expect(asleepFor()).toBe(0);
+  }
+});
+
 it('lo que va debajo del título sale después que él, y solo si se dice al despertar', () => {
   const banner = element(),
     under = waitFor.bind(null, banner as unknown as HTMLElement);

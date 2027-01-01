@@ -47,8 +47,13 @@
   opacity: 0;
   transition: opacity 0.3s;
 }
+/* No wider than the root, which is what fits between the corners. */
 #bane > p {
+  width: 0;
+  min-width: 100%;
   margin: calc(-5 * var(--px)) 0 0;
+  text-align: center;
+  text-wrap: balance;
   font-size: 1.1rem;
   line-height: 1;
   transition: opacity 0.3s;
@@ -56,15 +61,38 @@
 #bane:not(.on) > p {
   opacity: 0;
 }
+/* Without movement, what is about to come back stays lit. */
+@media (prefers-reduced-motion: reduce) {
+  #bane q {
+    animation: none;
+  }
+}
 /* Whoever is behind is seen, and how much is left goes on being read. */
 #hud #bane.veiled {
   opacity: 0.65;
 }
 /* There is room only for the root: who it is, when it comes out and when it changes. */
 @media (max-height: 560px), (max-width: 820px) {
+  #bane > p {
+    position: absolute;
+    top: 100%;
+  }
   #bane:not(.named) > p {
     opacity: 0;
   }
+}
+/* The longest one in one line. */
+@media (max-width: 820px) {
+  #bane > p {
+    font-size: 0.85rem;
+  }
+}
+/* By touch the cards open from above: under the root, and who it is already has been read. */
+.touch #hud:has(> #bane.on) #cards {
+  top: max(46px, calc(29 * var(--px)), env(safe-area-inset-top));
+}
+.touch #hud:has(#cards:not([hidden])) #bane > p {
+  display: none;
 }
 @media (min-width: 821px) {
   #hud:has(> #bane.on) #alarm {

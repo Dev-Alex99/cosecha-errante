@@ -7,8 +7,8 @@ import { CREAM, DRY, GOLD, flowerOf, lightOf } from './pieces.ts';
 // The life of a boss: a root with thorns that hangs from the top of the screen.
 
 /** At each side of what tells, where it comes from over the edge, and how high it is. In its pixels. */
-export const ENDS = 11,
-  HIGH = 28;
+export const ENDS = 11;
+const HIGH = 28;
 /** The row in which it stays. */
 const ROW = 12;
 /** From one thorn to the next. */
@@ -113,22 +113,34 @@ const FLOWERS = [
   [0.9, 5],
 ] as const;
 
+/** A part of it, and from where to where it is seen. */
+interface Cut {
+  readonly el: HTMLElement;
+  from: number;
+  to: number;
+}
+const cutOf = (tag: string): Cut => ({ el: document.createElement(tag), from: NaN, to: NaN });
+/** Where that pixel of what tells is in the picture, which has its two ends besides. */
+const edgeOf = (x: number, long: number): number => (x <= 0 ? 0 : x >= long ? long + 2 * ENDS : ENDS + x);
+
 export class Bane {
   readonly el = document.createElement('div');
   private readonly grown: readonly Living[];
   /** What is left of it, what it has just lost and what it is about to get back. */
-  private readonly full = document.createElement('i');
-  private readonly lost = document.createElement('u');
-  private readonly coming = document.createElement('q');
+  private readonly full = cutOf('i');
+  private readonly lost = cutOf('u');
+  private readonly coming = cutOf('q');
   private readonly marks: { at: number; el: HTMLElement }[];
   private readonly loss = new Loss();
   private readonly long: number;
-  /** In its pixels, and what is on the page. */
+  /** In its pixels. */
   private left: number;
-  private readonly drawn = new Map<HTMLElement, string>();
 
-  /** `long`: what tells, in its pixels. `life`: how much it has. `anew`: it comes out now, and was not there before. */
-  constructor({ tones, light, thorns, marks }: BaneCard, long: number, life: number, anew: boolean) {
+  /**
+   * `long`: what tells, in its pixels. `life`: how much it has. `least`: see `set`. `anew`: it comes out now, and was not
+   * there before.
+   */
+  constructor({ tones, light, thorns, marks }: BaneCard, long: number, life: number, least: number, anew: boolean) {
     const { el, full, lost, coming } = this;
     this.long = long;
     this.left = Math.ceil(life * long);
@@ -141,14 +153,14 @@ export class Bane {
     for (const [x, y] of line) if (y > 7) sap.disc(x, y - 1, 0.8, light);
     const shines = document.createElement('s');
     shines.append(still(sap));
-    full.append(alive.el, shines);
-    lost.append(still(rootOf(line, wide, lightOf(CREAM), lightOf(CREAM))));
-    el.append(dry.el, coming, lost, full);
+    full.el.append(alive.el, shines);
+    lost.el.append(still(rootOf(line, wide, lightOf(CREAM), lightOf(CREAM))));
+    el.append(dry.el, coming.el, lost.el, full.el);
     this.marks = marks.map((at) => {
       const one = document.createElement('b');
       one.style.left = `calc(${ENDS + at * long - 6} * var(--px))`;
       one.append(still(knot(thorns, false)), still(knot(tones, true)));
-      one.classList.toggle('open', life <= at + ROUNDS);
+      one.classList.toggle('open', least <= at + ROUNDS);
       el.append(one);
       return { at, el: one };
     });
@@ -156,15 +168,18 @@ export class Bane {
     for (const one of this.grown) one.turn(true, anew ? GROWS : 0.01);
   }
 
-  /** From 0 to 1. Returns the knot that has just opened, if any. */
-  set(life: number): HTMLElement | null {
+  /**
+   * From 0 to 1, and the least that it has had since it last got a part of it back: what is past stays open, though it eats.
+   * Returns the knot that has just opened, if any.
+   */
+  set(life: number, least: number): HTMLElement | null {
     // Only what is empty says so.
     const left = Math.ceil(life * this.long - 1e-6);
     if (left < this.left && !isCalm()) this.loss.strike(this.left, left);
     this.left = left;
     let opened: HTMLElement | null = null;
     for (const { at, el } of this.marks) {
-      const open = life <= at + ROUNDS;
+      const open = least <= at + ROUNDS;
       if (open && !el.classList.contains('open')) opened = el;
       el.classList.toggle('open', open);
     }
@@ -174,7 +189,7 @@ export class Bane {
   /** What it is about to get back, as a part of all its life. Nothing: 0. */
   regain(part: number): void {
     const { coming, long, left } = this;
-    if (part > 0 && !coming.firstChild) coming.append(still(rootOf(lineOf(long), long + 2 * ENDS, GAINS, GAINS)));
+    if (part > 0 && !coming.el.firstChild) coming.el.append(still(rootOf(lineOf(long), long + 2 * ENDS, GAINS, GAINS)));
     this.cut(coming, left, part > 0 ? Math.min(long, left + Math.ceil(part * long)) : left);
   }
 
@@ -185,7 +200,7 @@ export class Bane {
 
   /** It is over: what is dry flowers. */
   falls(): void {
-    this.set(0);
+    this.set(0, 0);
     this.regain(0);
     for (const [part, radius] of FLOWERS) {
       const flower = new Living(flowerOf(radius, GOLD, radius + 1, CREAM)),
@@ -207,15 +222,19 @@ export class Bane {
     this.cut(this.full, 0, left);
     this.cut(this.lost, left, loss.seen ? Math.round(loss.upTo) : left);
   }
-  /** Only what goes from there to there is seen of it, in the pixels of what tells. The ends go with the first and the last one. */
-  private cut(el: HTMLElement, from: number, to: number): void {
-    const { long, drawn } = this,
+  /**
+   * Only what goes from there to there is seen of it, in the pixels of what tells. The ends go with the first and the last
+   * one. Nothing is written while it is the same, which is almost always.
+   */
+  private cut(one: Cut, from: number, to: number): void {
+    if (one.from === from && one.to === to) return;
+    one.from = from;
+    one.to = to;
+    const { long } = this,
       wide = long + 2 * ENDS;
-    const at = (x: number): number => (x <= 0 ? 0 : x >= long ? wide : ENDS + x);
-    const clip =
-      to <= from ? 'inset(0 100% 0 0)' : `inset(0 ${100 - (at(to) / wide) * 100}% 0 ${(at(from) / wide) * 100}%)`;
-    if (drawn.get(el) === clip) return;
-    drawn.set(el, clip);
-    el.style.clipPath = clip;
+    one.el.style.clipPath =
+      to <= from
+        ? 'inset(0 100% 0 0)'
+        : `inset(0 ${100 - (edgeOf(to, long) / wide) * 100}% 0 ${(edgeOf(from, long) / wide) * 100}%)`;
   }
 }

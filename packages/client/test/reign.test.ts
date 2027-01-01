@@ -1,69 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  Boss,
-  ENEMIES,
-  FIRST_REIGN,
-  Leg,
-  Phase,
-  World,
-  decodeSnapshot,
-  encodeSnapshot,
-  type Snapshot,
-} from '@ce/shared';
+import { describe, expect, it, vi } from 'vitest';
+import { Boss, ENEMIES, FIRST_REIGN, Phase } from '@ce/shared';
 import './all-cards.ts';
 import { BANES } from '../src/entities/banes.ts';
 import { growAll } from '../src/growth/living.ts';
-import { Reign } from '../src/reign.ts';
-import { Fake } from './fake.ts';
-import { Pixels } from './interface.ts';
+import type { Fake } from './fake.ts';
+import { hasNone, seen, stage } from './reign-table.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
 describe('la vida de quien hay que tumbar', () => {
-  const page = new Map<string, Fake>();
-  let calm = false;
-  beforeEach(() => {
-    vi.useFakeTimers();
-    page.clear();
-    calm = false;
-    const at = (sel: string): Fake => page.get(sel) ?? page.set(sel, new Fake()).get(sel)!;
-    Object.assign(at('#beast'), { getBoundingClientRect: () => ({ right: 240, width: 224 }) });
-    Object.assign(at('#trip'), { getBoundingClientRect: () => ({ left: 980 }) });
-    vi.stubGlobal('document', { querySelector: at, createElement: (tag: string) => new Fake(tag), body: at('body') });
-    vi.stubGlobal('ImageData', Pixels);
-    vi.stubGlobal('matchMedia', () => ({ matches: calm }));
-    vi.stubGlobal('innerWidth', 1280);
-    vi.stubGlobal('innerHeight', 720);
-  });
-  afterEach(() => {
-    growAll(9);
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
-
-  function table() {
-    const box = new Fake();
-    const moves = vi.fn<() => void>();
-    const reign = new Reign(box as unknown as HTMLElement, moves);
-    const w = new World(1);
-    w.addPlayer(0);
-    w.start();
-    w.enemies = [];
-    Object.assign(w, { leg: Leg.LastNight, night: true });
-    const see = (word = '', change: Partial<Snapshot> = {}): void =>
-      reign.see({ ...decodeSnapshot(encodeSnapshot(w)), ...change }, word);
-    /** Frame by frame. */
-    const pass = (seconds: number, word = ''): void => {
-      for (let i = 0; i < seconds * 30; i++) {
-        vi.advanceTimersByTime(1000 / 30);
-        w.tick++;
-        see(word);
-      }
-    };
-    const isOut = (): boolean => box.classList.contains('on');
-    const name = (): string => box.children.at(-1)?.textContent ?? '';
-    return { box, reign, moves, w, see, pass, isOut, name };
-  }
+  const { page, table, calm } = stage();
 
   it('sale cuando las letras grandes se han ido, con su nombre', () => {
     const { w, pass, isOut, name, reign, box } = table();
@@ -72,11 +18,12 @@ describe('la vida de quien hay que tumbar', () => {
     const queen = w.spawnEnemy(Boss.NestQueen, 0, 0)!;
     pass(4, 'Reina del nido');
     expect(isOut()).toBe(false);
-    expect(reign.id).toBe(queen.id);
+    // Until then the bar over its head says how much it has.
+    expect(reign.id).toBe(-1);
     pass(0.3);
-    expect(isOut()).toBe(false);
+    expect([isOut(), reign.id]).toEqual([false, -1]);
     pass(0.3);
-    expect(isOut()).toBe(true);
+    expect([isOut(), reign.id]).toEqual([true, queen.id]);
     expect(name()).toBe('Reina del nido');
     expect(reign.low).toBeGreaterThan(40);
     expect(box.classList.contains('named')).toBe(true);
@@ -212,7 +159,7 @@ describe('la vida de quien hay que tumbar', () => {
   });
 
   it('con menos movimiento sale entera y no enseña el trozo que se pierde', () => {
-    calm = true;
+    calm();
     const { w, pass, box } = table();
     const boss = w.spawnEnemy(Boss.EmberColossus, 0, 0)!;
     pass(1);
@@ -221,17 +168,6 @@ describe('la vida de quien hay que tumbar', () => {
     const lost = box.children[0].children.find(({ tag }) => tag === 'u')!;
     expect(lost.style.clipPath).toBe('inset(0 100% 0 0)');
   });
-
-  /** From where to where that part of the root is seen, in the pixels of what tells. */
-  const seen = (box: Fake, tag: string): [number, number] => {
-    const clip = String(box.children[0].children.find((one) => one.tag === tag)!.style.clipPath),
-      [, right, left = '0'] = /inset\(0 ([\d.]+)% 0 ([\d.]+)/.exec(clip)!;
-    return [(Number(left) * 242) / 100 - 11, 242 - (Number(right) * 242) / 100 - 11].map(Math.round) as [
-      number,
-      number,
-    ];
-  };
-  const hasNone = ([from, to]: [number, number]): boolean => to <= from || to < 0;
 
   it('se acorta con cada golpe, y lo que ha quitado uno grande se ve un momento', () => {
     const { w, pass, box } = table();
@@ -281,7 +217,7 @@ describe('la vida de quien hay que tumbar', () => {
   });
 
   it('sin letras grandes también espera un poco, y baja lo que mide su raíz en esa pantalla', () => {
-    const { w, pass, reign, isOut } = table();
+    const { w, pass, reign, isOut, box } = table();
     pass(1);
     w.spawnEnemy(Boss.NestQueen, 0, 0);
     pass(0.3);
@@ -290,6 +226,7 @@ describe('la vida de quien hay que tumbar', () => {
     expect([isOut(), reign.low]).toEqual([true, 60]);
     Object.assign(page.get('#beast')!, { getBoundingClientRect: () => ({ right: 130, width: 112 }) });
     vi.stubGlobal('innerHeight', 360);
+    Object.assign(box, { getBoundingClientRect: () => ({ bottom: 28 }) });
     pass(0.1);
     expect(reign.low).toBe(32);
   });
@@ -462,5 +399,82 @@ describe('la vida de quien hay que tumbar', () => {
     pass(0.1);
     expect([isOut(), box.children[0] !== undefined]).toEqual([false, true]);
     expect(count(() => reign.begin())).toBe(1);
+  });
+
+  /** Which knots are open, and how many times each has said that something changes. */
+  const knotsOf = (box: Fake): [boolean, number][] =>
+    box.children[0].children
+      .filter(({ tag }) => tag === 'b')
+      .map(({ classList, animated }) => [classList.contains('open'), animated.length]);
+
+  it('un nudo abierto no se cierra porque coma, ni vuelve a anunciar lo que ya pasó, tampoco si cambia la ventana', () => {
+    const { w, pass, box } = table();
+    const queen = w.spawnEnemy(Boss.LastQueen, 0, 0)!;
+    const [first] = BANES[Boss.LastQueen].marks;
+    pass(1);
+    queen.hp = queen.maxHp * (first - 0.02);
+    pass(5);
+    expect(knotsOf(box)[0]).toEqual([true, 1]);
+    queen.state = 'eat';
+    queen.hp = queen.maxHp * (first + 0.06);
+    pass(0.1);
+    expect(knotsOf(box)[0]).toEqual([true, 1]);
+    vi.stubGlobal('innerHeight', 600);
+    pass(0.1);
+    queen.hp = queen.maxHp * (first - 0.02);
+    pass(0.1);
+    expect(knotsOf(box)[0]).toEqual([true, 0]);
+    expect(box.classList.contains('named')).toBe(false);
+  });
+
+  it('se cierra cuando la Reina se rehace, que tiene que volver a perder esa parte', () => {
+    const { w, pass, box } = table();
+    const queen = w.spawnEnemy(Boss.NestQueen, 0, 0)!;
+    const [, second] = BANES[Boss.NestQueen].marks;
+    pass(1);
+    queen.hp = queen.maxHp * (second - 0.02);
+    pass(0.1);
+    queen.state = 'mend';
+    pass(0.1);
+    expect(knotsOf(box)[1]).toEqual([true, 1]);
+    // What she gets back comes with the state after it.
+    queen.state = 'walk';
+    queen.hp = queen.maxHp * (second + 0.1);
+    pass(0.1);
+    expect(knotsOf(box)[1]).toEqual([false, 1]);
+    queen.hp = queen.maxHp * (second - 0.02);
+    pass(0.1);
+    expect(knotsOf(box)[1]).toEqual([true, 2]);
+  });
+
+  it('a quien no ve la pantalla le dice que ha caído', () => {
+    const { w, pass, box } = table();
+    w.spawnEnemy(Boss.NestQueen, 0, 0);
+    pass(1);
+    w.enemies = [];
+    pass(0.1);
+    expect(box.attributes.get('aria-valuenow')).toBe('0');
+  });
+
+  it('no escribe nada en la página mientras nada cambia', () => {
+    const { w, pass, box } = table();
+    const boss = w.spawnEnemy(Boss.EmberColossus, 0, 0)!;
+    pass(5);
+    const full = box.children[0].children.find(({ tag }) => tag === 'i')!;
+    const written: string[] = [];
+    vi.spyOn(box, 'setAttribute').mockImplementation((name) => void written.push(name));
+    let clip = full.style.clipPath;
+    Object.defineProperty(full.style, 'clipPath', {
+      get: () => clip,
+      set(to: string) {
+        clip = to;
+        written.push(to);
+      },
+    });
+    pass(1);
+    expect(written).toEqual([]);
+    boss.hp = boss.maxHp * 0.6;
+    pass(1);
+    expect(written).toEqual(['aria-valuenow', expect.stringContaining('inset')]);
   });
 });

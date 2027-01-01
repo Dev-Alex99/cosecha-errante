@@ -2,7 +2,7 @@ import { ENEMIES, Phase, type BossKind, type EnemyView, type Snapshot } from '@c
 import { bossOf } from './alerts.ts';
 import { BANES } from './entities/banes.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
-import { ENDS, GOES, HIGH, Bane } from './growth/bane.ts';
+import { ENDS, GOES, Bane } from './growth/bane.ts';
 import { adorn } from './growth/living.ts';
 import { mark } from './page.ts';
 
@@ -54,6 +54,12 @@ export class Reign {
   private fell = 0;
   private named = 0;
   private tick = 0;
+  /** What is read of its life, in parts of a hundred. */
+  private read = -1;
+  /** How much it had, the least since it last got a part of it back, and whether it was about to. */
+  private life = 1;
+  private least = 1;
+  private gains = false;
   private width = 0;
   private height = 0;
   /** There are buttons for the fingers, and that of the pause is beside the journey. */
@@ -67,15 +73,15 @@ export class Reign {
     this.moved = moved;
   }
 
-  /** Whose life is seen here, or is about to be. */
+  /** Whose life is seen here. Until it comes out, and where it does not fit, that is over its head. */
   get id(): number {
-    return this.fits ? this.who : -1;
+    return this.bane ? this.who : -1;
   }
-  /** How far down it comes, in px of the page. Nothing while it is not there. */
+  /** How far down it comes, with its name where that is always read, in px of the page. Nothing while it is not there. */
   get low(): number {
-    return this.bane && this.fell === 0 ? HIGH * this.px + 4 : 0;
+    return this.bane && this.fell === 0 ? this.bottom + 4 : 0;
   }
-  private px = 2;
+  private bottom = 0;
 
   /** In every frame. `word`: what is being said in the largest letters. */
   see(s: Snapshot, word: string): void {
@@ -104,29 +110,42 @@ export class Reign {
     this.clear();
     this.width = 0;
     this.fits = true;
+    this.least = this.life = 1;
+    this.gains = false;
     this.who = id;
     this.kind = kind as BossKind;
     this.from = Math.max(this.from, now + AFTER);
   }
 
   private follow(boss: EnemyView, now: number): void {
+    const { kind, state, hp, age } = boss,
+      gains = ENEMY_CARDS[kind].regains?.[state] ?? 0;
+    // What it gets back comes with the state after that one.
+    this.least = (this.gains || gains > 0) && hp > this.life ? hp : Math.min(this.least, hp);
+    this.gains = gains > 0;
+    this.life = hp;
     if (now < this.from) return;
     const byTouch = document.body.classList.contains('touch'),
       isSame = this.width === innerWidth && this.height === innerHeight && this.byTouch === byTouch;
     this.byTouch = byTouch;
     if (!isSame || (!this.bane && this.fits)) this.grow(boss, this.bane === null);
-    const { bane, box } = this;
+    const { bane } = this;
     if (!bane) return;
-    const { kind, state, hp, age } = boss,
-      opened = bane.set(hp),
-      gains = ENEMY_CARDS[kind].regains?.[state] ?? 0;
+    const opened = bane.set(hp, this.least);
     bane.regain(
       gains && Math.min(1 - hp, gains) * Math.min(1, age / (WHOLE * (ENEMIES[kind].states[state].ticks ?? 1))),
     );
-    box.setAttribute('aria-valuenow', String(Math.ceil(hp * 100)));
+    this.tell(hp);
     if (!opened) return;
     this.named = now + NAMED;
     mark('phase', opened);
+  }
+
+  private tell(life: number): void {
+    const read = Math.ceil(life * 100);
+    if (read === this.read) return;
+    this.read = read;
+    this.box.setAttribute('aria-valuenow', String(read));
   }
 
   /** It is no longer there. If it has been seen falling, it flowers. */
@@ -136,6 +155,7 @@ export class Reign {
       return this.clear();
     this.fell = now;
     this.named = 0;
+    this.tell(0);
     this.bane.falls();
     mark('falls', this.box);
   }
@@ -167,10 +187,9 @@ export class Reign {
       trip = document.querySelector('#trip')!.getBoundingClientRect(),
       pause = this.byTouch && document.querySelector('#touch [data-key=Escape]')?.getBoundingClientRect(),
       to = pause && pause.width > 0 ? Math.min(pause.left, trip.left) : trip.left;
-    this.px = beast.width / BEAST_WIDE;
-    const place = placeOf({ from: beast.right, to, width: innerWidth, px: this.px });
+    const place = placeOf({ from: beast.right, to, width: innerWidth, px: beast.width / BEAST_WIDE });
     this.bane?.el.remove();
-    this.bane = place && (adorn(() => new Bane(card, place.long, hp, anew)) ?? null);
+    this.bane = place && (adorn(() => new Bane(card, place.long, hp, this.least, anew)) ?? null);
     this.fits = this.bane !== null;
     box.classList.toggle('on', this.fits);
     if (!this.bane || !place) return;
@@ -181,6 +200,7 @@ export class Reign {
       `Vida de ${ENEMY_CARDS[this.kind!].words?.name ?? card.name}`.replace(' de el ', ' del '),
     );
     box.replaceChildren(this.bane.el, name);
+    this.bottom = box.getBoundingClientRect().bottom;
     if (anew) this.named = performance.now() + NAMED;
     this.moved();
   }

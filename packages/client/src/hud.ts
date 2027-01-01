@@ -359,6 +359,10 @@ export class Hud {
 
   /** Something of the interface has another size or another place. */
   moved(): void {
+    this.edges?.look();
+    this.shifted();
+  }
+  private shifted(): void {
     if (this.veil) this.veil.stale = true;
   }
 
@@ -383,7 +387,7 @@ export class Hud {
   }
   /** What parts/bane.ts brings for it. Returns the life of the boss, for the camera to leave it room. */
   addBane(part: { Reign: typeof Reign; Edges: typeof Edges }): Reign {
-    this.edges = new part.Edges($('#hud'), $('#banner'));
+    this.edges = new part.Edges($('#hud'), $('#banner'), () => this.shifted());
     return (this.reign = new part.Reign($('#bane'), () => this.moved()));
   }
   addVeil(Made: typeof Veil): void {
@@ -441,6 +445,7 @@ export class Hud {
   /** The game stops, or goes on. */
   hold(on: boolean): void {
     this.says.hold(on);
+    this.edges?.hold(on);
   }
   /** See `Saying`: it is said once, and not while a plant goes for the heart. */
   tip(text: string, seconds?: number, now = false): void {

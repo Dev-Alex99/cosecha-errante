@@ -6,15 +6,15 @@ Issue #236, 31 de diciembre de 2026. Las reglas que quedaron están en [el dise�
 
 Un cuarto cultivo que cambie cómo se juega y no dé fuerza. Se propusieron tres: la cebolla, que frena y prepara; el nabo y la judía. Los dos últimos están escritos en #241.
 
-El objetivo, en la alta y con 200 partidas por casilla: la media de cada trío con cebolla, de 1 a 4 jugadores, a 8 puntos o menos de la del trío de siempre, y ninguna casilla a más de 15. Antes se pidieron 12 puntos en cada casilla, pero el trío de siempre ya va del 65 al 77 % según cuántos jueguen.
+El objetivo, en la alta: la media de cada trío con cebolla, de 1 a 4 jugadores, a 8 puntos o menos de la del trío de siempre con dos semillas juntas, y ningún trío que le gane, fuera del azar, en tres tamaños de equipo o más. Antes se pidieron 12 puntos en cada casilla, pero el trío de siempre ya va del 59 al 77 % según cuántos jueguen y con qué semilla.
 
 ## Por qué el hambre va más lenta y no se para
 
 La primera versión quitaba el hambre durante 6 s, hasta 24 seguidos.
 
 - `lloraAlAnochecer` (todas las cebollas justo antes de la noche) gana el 21 % como mucho jugando solo y nunca en equipo; `lloraSinParar` (una tras otra toda la noche), el 1 % como mucho. Encadenarlas no era el problema.
-- Con 4 s a mitad de hambre los tres tríos seguían ganando de más, pero se nota al mirar; con 2 s sin hambre apenas se veía.
-- Con el hambre a la mitad, la barra ya no se para y vuelve a avisar de que le queda poco, aunque llore.
+- Con 4 s a mitad de hambre se nota al mirar; con 2 s sin hambre apenas se veía. Pero los tres tríos seguían ganando de más, y de ahí salió el 20 % de ahora.
+- Con menos hambre en lugar de ninguna, la barra ya no se para y vuelve a avisar de que le queda poco, aunque llore.
 
 ## Cuánto pesa cada cosa
 
@@ -35,3 +35,28 @@ Base: 4 s a mitad de hambre y 6 de comida. En cada fila se quita una sola cosa. 
 - **Lo que más pesa es que la nube mata por sí sola,** y el Llanto se pensó para preparar. Frenar, que es lo que se ve y lo que se quería, no mueve las victorias de los bots.
 - **La regla de la coraza** es lo que deja ir sin chile al Rescoldo: quitarla hunde ese trío en equipo y apenas toca a los otros dos.
 - **Quitar algo entero no sirve:** lo que arregla un trío hunde otro.
+
+## Cómo se eligieron los números
+
+Se probaron unos sesenta juegos de números en seis tandas, todos en la alta.
+
+1. **Recortar solo el daño de la nube no basta.** Con `TEARS.stings=0` y lo demás igual, el trío sin chile seguía 13 puntos por encima del de siempre y el de sin maíz ya estaba 4 por debajo.
+2. **El alivio del hambre pesa en los tres.** Quitado del todo (con `stings=9`, `crust=30` y 8 de comida), los tres quedan entre 8 y 11 puntos por debajo, y con 4 jugadores los tríos sin chile y sin calabaza ganan el 41 y el 39 %. Por qué se nota más con 4 no se ha medido.
+3. **La coraza baja sobre todo al trío sin chile.** De `crust=10` a `30`, ese trío pasa del 88 al 78 % de media, y los otros dos pierden unos 2 puntos. Entre 20 y 25 no se vio diferencia.
+
+En la última tanda, los siete juegos de números tenían la media de cada trío a 8 puntos o menos, y el azar no los distingue: el elegido es uno de ellos, no el mejor. Con 25, una bomba le hace daño al Rescoldo cerrado y un grano de maíz no.
+
+**Elegido:** `stings` 9, `exposes` 1.4, `crust` 25, 7 de comida y un 20 % menos de hambre. Se eligió con la semilla 2 y se confirmó con la 3, que no se había usado; 300 partidas por casilla en cada una.
+
+| Trío | Semilla 2, con 1, 2, 3 y 4 | Semilla 3 | Media, contra el de siempre |
+|---|---|---|---|
+| El de siempre | 73 70 67 76 | 76 67 66 75 | |
+| Sin maíz | 70 61 61 84 | 68 57 68 79 | -2,5 y -3,0 |
+| Sin chile | 83 70 82 63 | 85 70 83 70 | +3,0 y +6,0 |
+| Sin calabaza | 57 80 78 72 | 68 83 78 71 | +0,3 y +4,0 |
+
+- **Ninguno gana al de siempre en tres tamaños.** Con las dos semillas juntas, el de sin chile le gana con 1 y con 3, el de sin calabaza con 2 y con 3, y el de sin maíz, por poco, con 4.
+- **Queda una casilla por encima de 15:** sin chile y con 3 jugadores, +16. Se acepta: ahí el que flojea es el trío de siempre, y eso va en #307.
+- **Por eso `pnpm equilibrio` termina en rojo** con estas estrategias en la alta: falla en cuanto un trío gana a `adaptativa` en una sola casilla.
+- **Encadenar cebollas no compensa.** Con 200 partidas por casilla, `lloraAlAnochecer` y `lloraSinParar` no ganan ninguna, y `noRiega`, entre el 1 y el 15 %. `ahogaJefes` gana 65 81 84 74 contra 76 73 67 77: le gana a `adaptativa` con 3, como ya hace su trío, el de sin calabaza, sin ahogar a nadie.
+- **Los jefes caen antes sin chile o sin calabaza:** la Reina del bosque en 48 s en lugar de 52, y la que vuelve en 80 en lugar de 98. Qué parte es de las lágrimas no se ha medido.

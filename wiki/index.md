@@ -25,6 +25,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [La posada: con quién vas](decisions/the-inn.md): por qué cantar toda la noche no compensa, por qué el arriero lanza desde 110 px y qué hacían mal sus bots (31 dic 2026).
 - [El aviso de que una planta despierta](decisions/waking-warning.md): por qué una flor de pétalos, por qué solo la primera tiene ondas y raíces, y qué no cupo (30 dic 2026).
 - [El paisaje de los biomas](decisions/biome-scenery.md): qué se apartó de la prueba visual y por qué, qué hace que el paso no se note y cómo se mide (30 dic 2026).
+- [La cebolla y el semillero](decisions/the-onion.md): qué se buscaba, cuánto pesa cada cosa que hace y cómo se igualaron los tríos (1 ene 2027).
 - [La escena de entrada](decisions/the-entrance-scene.md): por qué la noche va después de comer, por qué no espera a nada y qué la hacía empezar a oscuras (31 dic 2026).
 - [Las escenas del final](decisions/the-end-scenes.md): por qué perder se ve siempre, por qué al llegar al paso no hay ninguna y qué no cuenta como saltarla (31 dic 2026).
 - [El mando](decisions/the-gamepad.md): por qué los botones se nombran por su sitio, por qué hay una mira en el suelo y por qué en la sala no bastaban las flores (1 ene 2027).

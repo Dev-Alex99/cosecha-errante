@@ -27,3 +27,12 @@ it('quien se va y vuelve a entrar en ese sitio llega otra vez', () => {
   expect(room.left(1, 0, 7)).toBe(CLIMBS);
   expect(room.left(0, 0, 7)).toBe(0);
 });
+
+it('quien ya estaba en el caparazón antes de abrirse la sala no vuelve a subir, aunque seas tú', () => {
+  const room = new Newcomers();
+  room.isHere(0);
+  room.look(those(0, 1), 0, 10);
+  expect(room.left(0, 20, 10)).toBe(0);
+  room.look(those(0, 1, 2), 0, 11);
+  expect(room.left(2, 20, 11)).toBe(CLIMBS - 20);
+});

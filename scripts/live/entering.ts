@@ -4,6 +4,7 @@ import type { Later } from '../../packages/client/src/download.ts';
 import type { Game } from '../../packages/client/src/game.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, hurryParts, loaded } from '../ver/live.ts';
+import { arrives, come, takesItsTime } from '../ver/scene.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** What is needed to play arrives after the menu: whoever is faster than the network, or has a bad one, gets in too. */
@@ -26,10 +27,6 @@ interface Door {
   menu: () => Promise<{ status: string; error: string; free: boolean; name: string; room: string }>;
 }
 
-/** By hand: the types of the real one bring what only Vite understands. */
-interface Scene {
-  prologue: { isTold: boolean; film: object | null };
-}
 /** When the scene was over and when something was asked for. `both`: that was not the only thing to look at. */
 interface FirstVisit {
   over: number;
@@ -288,21 +285,19 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     const { live } = door;
     await live.open();
     await live.forget();
-    const { page } = live,
-      { origin } = new URL(page.url());
+    const { page } = live;
     // In a smaller one there is no room for the map.
     await page.setViewport({ width: 1280, height: 720 });
-    await page.goto('about:blank');
-    await page.goto(`${origin}/#escena`);
-    await loaded(page);
-    await page.waitForFunction(() => (window.__ce as unknown as Scene).prologue.film !== null);
+    await takesItsTime(page);
+    await come(page);
+    await arrives(page);
     await page.evaluate(() => {
       const seen: FirstVisit = { over: 0, asks: 0, later: 0, both: false };
       Object.assign(window, { seen });
       (function look(): void {
         const has = (sel: string) => document.querySelector(sel) !== null,
           now = performance.now(),
-          { isTold } = (window.__ce as unknown as Scene).prologue;
+          { isTold } = window.told().prologue;
         if (!isTold) seen.over ||= now;
         if (has('#lesson.on')) {
           if (seen.asks === 0) seen.both = isTold || has('#banner.show > span');
@@ -315,7 +310,7 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
       })();
     });
     await page.keyboard.press('Space');
-    await page.waitForFunction(() => !(window.__ce as unknown as Scene).prologue.isTold);
+    await page.waitForFunction(() => !window.told().prologue.isTold);
     await page.click('#solo');
     await inLobby(page);
     await page.click('#go');

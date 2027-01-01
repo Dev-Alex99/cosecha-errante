@@ -99,8 +99,9 @@ class Leaf {
   private seen(what: string): HTMLElement[] {
     return [...this.box.querySelectorAll<HTMLElement>(what)].filter((one) => one.checkVisibility());
   }
+  /** One for each row: that of what is beside another thing would go through its words. */
   private things(): HTMLElement[] {
-    return this.seen(this.hangs);
+    return this.seen(this.hangs).filter((one, i, all) => i === 0 || one.offsetTop !== all[i - 1].offsetTop);
   }
   private written(): HTMLElement[] {
     return this.seen(WRITTEN);

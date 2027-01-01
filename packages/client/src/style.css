@@ -291,6 +291,70 @@ h1 em {
   justify-self: start;
   color: var(--dry);
 }
+/*
+ * Under a finger, each row is as high as its tip, and they all fit in a phone: the room is taken from over them. What is
+ * drawn stays as large. It is known before anything is seen, so nothing moves.
+ */
+@media (pointer: coarse) {
+  #menu {
+    padding-top: calc(220 * var(--u));
+    padding-bottom: 0.3rem;
+  }
+  #menu .lead {
+    margin-bottom: 0;
+  }
+  #play,
+  .join {
+    gap: 0;
+  }
+  #menu button,
+  #play input {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .join {
+    align-items: center;
+  }
+  #play label {
+    margin: 0;
+  }
+  #play input {
+    margin: 0;
+    border: 0;
+    background: linear-gradient(var(--bark) 0 0) no-repeat 0 calc(50% + 0.6em + 2px) / 100% 2px;
+  }
+  #play > p,
+  #menu.short #play > p {
+    min-height: 1em;
+    margin-block: -2px;
+  }
+  #menu > .row,
+  #menu.short > .row {
+    margin-top: 0;
+  }
+  input[type='range'] {
+    height: 44px;
+  }
+  #credits a {
+    display: inline-block;
+    margin-block: -14px;
+    padding: 14px 0;
+  }
+  /* These have their places: only what the finger finds around them grows. */
+  :is(dialog, .curtain) button,
+  #difficulty label {
+    position: relative;
+    &::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      translate: -50% -50%;
+    }
+  }
+}
 /* Until theirs come, some that are not much wider. */
 #play label,
 #menu > .row {

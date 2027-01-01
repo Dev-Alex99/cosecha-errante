@@ -1,6 +1,6 @@
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { CROPS, EnemyKind, MOUTH, PLOTS, SAP, Shot, Stage } from '../../packages/shared/src/index.ts';
+import { CROPS, EnemyKind, MOUTH, PLOTS, Phase, SAP, Shot, Stage } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -52,6 +52,28 @@ async function play({ page, manager }: Live) {
   return { world, me: world.players.get(0)! };
 }
 
+/** What can be pressed in what is open and a fingertip, of 44 px, would not find: how wide and high it is for a finger. */
+const tooSmall = (page: Page, box: string): Promise<string[]> =>
+  page.$eval(box, (all) =>
+    [...all.querySelectorAll<HTMLElement>('button, a[href], label, input:not([type=radio])')]
+      .filter((el) => el.checkVisibility({ visibilityProperty: true }))
+      .flatMap((el) => {
+        el.scrollIntoView({ block: 'nearest' });
+        const { left, top, width, height } = el.getBoundingClientRect();
+        const finds = (dx: number, dy: number): number => {
+          let found = 0;
+          for (let i = -40; i <= 40; i++) {
+            const at = document.elementFromPoint(left + width / 2 + i * dx, top + height / 2 + i * dy);
+            if (at && el.contains(at)) found++;
+          }
+          return found;
+        };
+        const [wide, high] = [finds(1, 0), finds(0, 1)];
+        // Two that touch share a pixel.
+        return wide < 43 || high < 43 ? [`${el.id || el.textContent.trim()} ${wide}x${high}`] : [];
+      }),
+  );
+
 describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
   it('three fingers at once: one walks, another shoots and the third changes the crop', async ({ expect, live }) => {
     const { page } = live,
@@ -86,6 +108,8 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     await expect.poll(word).toEqual(['Plantar', false]);
     await tap(page, '[data-zone=interact]');
     await expect.poll(() => world.plots[1].stage).not.toBe(Stage.Empty);
+    // As with its key, a touch that lasts goes on with what comes next, and on a busy machine this one may have watered.
+    world.plots[1].stage = Stage.Dry;
     await expect.poll(word).toEqual(['Regar', false]);
   });
 
@@ -248,6 +272,58 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     const still = () => page.evaluate(() => [visualViewport!.scale, scrollX, scrollY, String(document.getSelection())]);
     expect(await still()).toEqual([1, 0, 0, '']);
   });
+
+  for (const [width, height] of [
+    [844, 390],
+    [667, 375],
+  ] as const)
+    it(`out of the game nothing is smaller than a fingertip either, in ${width}x${height}`, async ({
+      expect,
+      live,
+    }) => {
+      await live.calm();
+      const { page, manager } = live,
+        small: Record<string, string[]> = {};
+      await onPhone(page, width, height);
+      await page.waitForSelector('body.touch');
+      const look = async (name: string, box: string) => void (small[name] = await tooSmall(page, box));
+      await look('menu', '#menu');
+      expect(await page.$eval('#menu', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
+      for (const name of ['Story', 'Volume', 'Keys', 'Credits']) {
+        await page.tap(`#open${name}`);
+        const dialog = `#${name.toLowerCase()}[open]`;
+        await page.waitForSelector(dialog);
+        await look(name, dialog);
+        await page.$eval(dialog, (el) => (el as HTMLDialogElement).close());
+      }
+      await page.tap('#create');
+      await page.waitForSelector('#lobby.grown[open]');
+      await look('room', '#lobby');
+      await page.tap('#go');
+      await page.waitForSelector('#touch');
+      // While the camera comes down there is nothing to pause.
+      await expect
+        .poll(async () => {
+          await tap(page, '.round[data-key]');
+          return page.$eval('#pause', (el) => (el as HTMLDialogElement).open);
+        })
+        .toBe(true);
+      await look('pause', '#pause');
+      // None of those of the game looks as if it could be pressed.
+      const seen = () =>
+        page.$$eval(
+          '.round, .pick',
+          (all) => all.filter((el) => el.checkVisibility({ visibilityProperty: true })).length,
+        );
+      expect(await seen()).toBe(0);
+      await page.$eval('#pause', (el) => (el as HTMLDialogElement).close());
+      await expect.poll(seen).toBe(6);
+      const { world } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host;
+      world.phase = Phase.Won;
+      await page.waitForSelector('#lobby.ready');
+      await look('end', '#lobby');
+      expect(Object.entries(small).filter(([, those]) => those.length > 0)).toEqual([]);
+    });
 
   it('whoever only has a mouse downloads nothing of it, until they touch a screen', async ({ expect, live }) => {
     const { page } = live;

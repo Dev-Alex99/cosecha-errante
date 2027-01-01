@@ -51,6 +51,8 @@ export class Saying {
   private timer = 0;
   /** The screen is not where it is going to stay yet. Only what warns of a danger is said meanwhile. */
   private waits = false;
+  /** Everybody sleeps, and what is of the land before is still to go. */
+  private sleeps = false;
   /** When the game stopped, or 0. */
   private held = 0;
   /** What it says, if it is the last of `untold`, or if it was of use only now. */
@@ -100,13 +102,22 @@ export class Saying {
   begin(): void {
     this.hush();
     this.free = 0;
+    this.sleeps = false;
   }
 
+  /** Everybody falls asleep, to wake up in another land. */
+  sleep(): void {
+    this.sleeps = true;
+  }
   /**
-   * After the dark, in another land: what was still there of the one before goes at once, unseen, and the map that had not
-   * come out yet no longer does. What they wake up to has its turn.
+   * It is still dark: what there was of the land before goes at once, unseen, and what was waiting there is no longer said.
+   * The first time that it is asked for after each sleep, by what has just arrived or by the day that is going to be told:
+   * either may come before, and that day is not to be lost.
    */
   wake(): void {
+    if (!this.sleeps) return;
+    this.sleeps = false;
+    this.words = this.news = null;
     this.ahead = false;
     if (this.now === null) return;
     this.stop();

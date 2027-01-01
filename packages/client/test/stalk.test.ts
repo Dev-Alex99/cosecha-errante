@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { growStalk } from '../src/growth/stalk.ts';
+import { growStalk } from '../src/growth/limbs.ts';
 import { Pixels, element } from './interface.ts';
 
 it('la flor del volumen está donde dice lo que se mueve, y el tallo crece una sola vez', () => {

@@ -136,7 +136,7 @@ dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
     height: 44px;
   }
 }
-/* How loud each thing is: see stalk.ts. What is moved is over it, and it is not seen. */
+/* How loud each thing is: see `growStalk`. What is moved is over it, and it is not seen. */
 .stalk {
   position: relative;
   height: calc(17 * var(--px));

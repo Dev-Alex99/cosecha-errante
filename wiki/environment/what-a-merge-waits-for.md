@@ -17,6 +17,12 @@
 - **`luz` va en la máquina de `pages`, detrás de lo demás,** que acababa en 78-116 s. Al lado no: `medir` se queda sin tiempo.
 - **Lo que no sirvió:** quitar las ondas también en `pnpm ver --contra`. Abrir una página baja de 1,6 a 0,7 s, pero con cuatro núcleos y sin tarjeta gráfica tres escenarios tardaron 142 s en vez de 144: casi todo es pintar.
 
+## La prueba de `contra` que rozaba sus 60 s
+
+- 2027-01-01 (PR #339): «shows the first frame that changes both times» tardaba del 58 al 100% de su límite, y una vez se pasó. **No era lo que comprueba:** la que falla enseguida gastaba casi lo mismo. Las cuatro abrían ocho páginas a la vez, y cada una esperaba a las demás: de 9 s, 7 eran abrir.
+- Aquí, con cuatro núcleos y sin tarjeta gráfica: sin generar las ondas de los sonidos, de 11,9 a 8,2 s; en dos tandas, primero las que comparan imágenes, 5,6. El archivo entero, de 14,2 a 10,5.
+- **Lo que no sirvió:** que las que solo miran un mensaje no trajeran los dibujos. Ahorraba 0,2 s.
+
 ## Las pruebas que solo calculan
 
 - 2027-01-01 (issue #342): `situations.test.ts` agotó sus 60 s en `main` sin que el juego fallara. En 24 ejecuciones de ese día tardó de 27 a 59 s. En la CI nunca hay notas de una vez anterior, y sin ellas jugaba 60 de las 76 partidas, cada una dos veces: al grabarla y al mirarla.

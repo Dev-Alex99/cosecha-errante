@@ -87,7 +87,7 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
   // What the workshop makes also says what it takes, and nothing else does.
   expect(cards.flatMap(({ id, loses }) => (loses && 'upgrade' in id ? [[id.upgrade, loses]] : []))).toEqual([
     [SlowFire, 'La llamarada hiere 10 y no 20'],
-    [OakSling, 'Más lenta, y un cultivo cada 1,5\u00a0s'],
+    [OakSling, 'Más lenta, y un cultivo cada 1,3\u00a0s'],
     [TightCob, 'Ya no se abren a los lados'],
     [WickPumpkin, 'Revienta 0,7\u00a0s después de caer'],
     [WildSeed, 'Si despierta, 50% más de vida'],

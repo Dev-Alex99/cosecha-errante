@@ -287,17 +287,17 @@ describe('slow fire', () => {
 });
 
 describe('the oak sling', () => {
-  it('fires stones that hit harder and are told apart, and its owner waits three times as long between two crops', () => {
+  it('fires stones that hit harder and are told apart, and its owner waits two and a half times as long between two crops', () => {
     const fire = (...upgrades: UpgradeId[]) => {
       const w = playing(1, ...upgrades);
       use(w, Btn.Fire);
       const [{ kind, damage }] = w.projectiles;
       const before = w.stock[Crop.Corn];
-      use(w, Btn.Use, Crop.Corn, PLAYER.useCooldown * 3);
+      use(w, Btn.Use, Crop.Corn, PLAYER.useCooldown * 5);
       return { kind, damage, used: before - w.stock[Crop.Corn] };
     };
-    expect(fire()).toEqual({ kind: Shot.Pebble, damage: PEBBLE.damage, used: 3 });
-    expect(fire(OakSling)).toEqual({ kind: Shot.OakStone, damage: 7, used: 1 });
+    expect(fire()).toEqual({ kind: Shot.Pebble, damage: PEBBLE.damage, used: 5 });
+    expect(fire(OakSling)).toEqual({ kind: Shot.OakStone, damage: 7, used: 2 });
   });
 
   it('takes a bit longer between two stones: they do more all the same, but not by much', () => {

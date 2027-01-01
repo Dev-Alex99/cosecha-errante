@@ -241,6 +241,12 @@
 .pad #cards button.pointed {
   translate: 0 calc(-5 * var(--px));
 }
+/* There the line over them says which ones are of the workshop, and there is no room between it and them. */
+@media (max-width: 820px) and (min-width: 600px) and (max-height: 420px) {
+  .pad #cards button.pointed {
+    translate: none;
+  }
+}
 /* Whatever there is behind it, this one is being looked at. */
 .pad #hud #cards button.pointed::before {
   border-image-source: var(--leaf-lit);

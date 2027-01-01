@@ -23,7 +23,7 @@ function besideOf(bed: number): { x: number; y: number } {
 function comeFromTheRight(w: World, ticks: number): void {
   for (let i = 0; i < ticks; i++) w.spawnEnemy(EnemyKind.Tick, ARENA_RX - 40 - i * 34, 60 + i * 26);
 }
-const AFAR = { x: MOUTH.x - 60, y: MOUTH.y + 105 };
+const AFAR = { x: MOUTH.x - 50, y: MOUTH.y + 92 };
 
 export const INN_SCENARIOS = {
   /** Everything is about to wake up and the store is full. Whoever sings holds the bed around them, and only that one. */

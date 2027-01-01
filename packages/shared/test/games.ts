@@ -8,13 +8,13 @@ import {
   EnemyKind,
   Leg,
   RecordedHost,
-  MOUTH,
   Phase,
   RUINS,
   Stage,
   TICK_RATE,
   decodeInput,
   encodeInput,
+  isAtMouth,
   nearestPlot,
   sec,
   type Player,
@@ -27,7 +27,6 @@ import {
 import { roadsOf } from '../src/systems/stretches.ts';
 import { botInput } from './bot.ts';
 import { seeded } from './random.ts';
-import { hypot } from '../src/hypot.ts';
 
 /**
  * How the bots of a game play:
@@ -113,7 +112,7 @@ function teamBot(seed: number): Bot {
 const hungryBot: Bot = (w, p, seq) => {
   const input = botInput(w, p, seq, 22);
   const { x, y } = p.mover;
-  return hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r ? { ...input, buttons: input.buttons & ~Btn.Interact } : input;
+  return isAtMouth(x, y) ? { ...input, buttons: input.buttons & ~Btn.Interact } : input;
 };
 
 const crowdBot =

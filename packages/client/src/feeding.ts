@@ -1,4 +1,4 @@
-import { Deed, MOUTH, Phase, Stage, sec, type RosterEntry, type Snapshot } from '@ce/shared';
+import { Deed, Phase, Stage, isAtMouth, sec, type RosterEntry, type Snapshot } from '@ce/shared';
 import type { Hud } from './hud.ts';
 
 /** Whoever has not fed the beast for this long is no longer doing it. */
@@ -30,7 +30,7 @@ export class Feeding {
     this.seen = s.tick;
     let atMouth = false;
     for (const { id, downed, deed, deedAge, x, y } of s.players) {
-      if (id === me) atMouth = !downed && Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
+      if (id === me) atMouth = !downed && isAtMouth(x, y);
       if (deed !== Deed.Feed) continue;
       const at = s.tick - deedAge;
       if (id === me) {

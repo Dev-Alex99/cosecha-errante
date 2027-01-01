@@ -365,6 +365,8 @@ describe('la guía', () => {
     expect(isHinted(plant, by(PLOTS[2]))).toBe(false);
     expect(isHinted(plant, by(MOUTH))).toBe(false);
     expect(isHinted(asks('feed', MOUTH), by(MOUTH))).toBe(true);
+    // As close to its head as anybody can get.
+    expect(isHinted(asks('feed', MOUTH), by({ x: 294, y: 20 }))).toBe(true);
     expect(isHinted(asks('feed', MOUTH), by(PLOTS[2], 2))).toBe(false);
     const nest = asks('nest', { x: -300, y: 0 });
     expect(isHinted(nest, by({ x: -250, y: 0 }))).toBe(true);

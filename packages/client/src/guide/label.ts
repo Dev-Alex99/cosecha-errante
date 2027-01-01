@@ -1,4 +1,4 @@
-import { MOUTH, PLOTS } from '@ce/shared';
+import { MOUTH, PLOTS, isAtMouth } from '@ce/shared';
 import { LESSON_CARDS } from '../entities/lesson.ts';
 import { scatter } from '../growth/bits.ts';
 import { Living, isCalm, still } from '../growth/living.ts';
@@ -64,7 +64,7 @@ export function isHinted(
   { name, at, lesson }: Asked,
   { x, y, hintPlot }: Pick<FrameData, 'x' | 'y' | 'hintPlot'>,
 ): boolean {
-  if (Math.hypot(MOUTH.x - x, MOUTH.y - y) < MOUTH.r) return at === MOUTH;
+  if (isAtMouth(x, y)) return at === MOUTH;
   if (hintPlot >= 0) return at === PLOTS[hintPlot];
   return name === 'nest' && Math.hypot(at.x - x, at.y - y) <= lesson.reach + 8;
 }

@@ -81,6 +81,10 @@ export class Cast {
     this.lying = new OneShots(scene, scene.layers.emit);
   }
 
+  /** That one was already on the shell before the room opened: they do not climb on. */
+  isHere(id: number): void {
+    this.players.newcomers?.isHere(id);
+  }
   addNewcomers(them: Newcomers): void {
     this.players.newcomers = them;
   }

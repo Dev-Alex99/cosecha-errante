@@ -76,6 +76,9 @@ const SPROUTS = [
   [0.93, 1, 8],
 ] as const;
 
+/** Units from where it comes out of the heart, as thin as the roots it has, until it is as wide as it gets. */
+const THIN = 90;
+
 /** Out of the heart, under the name and down the edge of the window. */
 export function rootFromTheHeart({ width: w, height: h, heart, unit, edge, clear }: Room): Point[] {
   const bend = Math.min(heart.x - 40, Math.max(w * 0.42, clear + 14));
@@ -83,15 +86,16 @@ export function rootFromTheHeart({ width: w, height: h, heart, unit, edge, clear
   const by = (x: number, y: number): Point => [heart.x + x * unit, heart.y + y * unit];
   return lineThrough([
     // Between the two who wait on that side of it: see `createPlayer`.
-    by(-7, -22),
-    by(-30, -24),
-    by(-47, -29),
-    by(-64, -45),
+    by(-13, -3),
+    by(-24, -14),
+    by(-42, -27),
+    by(-66, -46),
     [Math.max(edge.x + 60, bend), edge.y + 14],
     [Math.max(edge.x + 40, bend - w * 0.12), edge.y - 1],
     ...downTheEdge(edge, h),
   ]);
 }
+export const trunkFromTheHeart = (room: Room): Growth => trunkOf(room, rootFromTheHeart(room), THIN * room.unit);
 export const downTheEdge = ({ x, y }: Spot, h: number): Point[] => [
   [x + 24, y - 1],
   [x + 7, y + 5],
@@ -144,7 +148,7 @@ const NEXT = 0.09;
 export class MenuRoots {
   private readonly box: HTMLElement;
   /** The big one. */
-  trunk = (room: Room): Growth => trunkOf(room, rootFromTheHeart(room));
+  trunk = trunkFromTheHeart;
   private flowers: Living[] = [];
   /** When it started to grow: see `growingFor`. */
   private since = 0;

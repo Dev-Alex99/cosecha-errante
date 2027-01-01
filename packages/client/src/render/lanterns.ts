@@ -17,6 +17,8 @@ const turnOf = lantern.places.map((one) => ORDER.indexOf(one));
 export class Lanterns {
   /** Those that the White Hunger has put out. */
   dimmed: readonly number[] = [];
+  /** How much is left of their light by day, from 0 to 1: they go out one by one. */
+  kept = 0;
   private readonly figures: Figure[];
   private readonly stance = createStance();
   private readonly scene: Scene;
@@ -32,7 +34,9 @@ export class Lanterns {
     this.stance.time = time;
     for (let i = 0; i < places.length; i++) {
       const { x, y } = places[i],
-        shining = this.dimmed.includes(i) ? 0 : Math.min(1, (lights.dark - FIRST - turnOf[i] * NEXT) / KINDLE);
+        shining = this.dimmed.includes(i)
+          ? 0
+          : Math.min(1, (Math.max(lights.dark, this.kept) - FIRST - turnOf[i] * NEXT) / KINDLE);
       // Each one flickers at its own time.
       this.stance.id = i;
       pose(assets, this.figures[i], shining > 0 ? clips.lit : clips.out, x, y, this.stance);

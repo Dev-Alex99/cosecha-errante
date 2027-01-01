@@ -99,6 +99,7 @@ export function farAway({ mates = 0 } = {}) {
     },
     tip() {},
     begin() {},
+    tell() {},
     hand() {},
   };
   const game = new Game(

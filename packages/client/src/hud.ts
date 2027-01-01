@@ -400,6 +400,8 @@ export class Hud {
   /** Another game starts: nothing that is different has just happened. */
   begin(): void {
     this.says.begin();
+    // The camera sets off after the first news: see `clear`.
+    this.says.wait(true);
     this.ate = 0;
     this.bitten = this.built = -Infinity;
     this.feeding?.begin();

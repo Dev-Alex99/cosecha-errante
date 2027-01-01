@@ -237,6 +237,7 @@ it('dice por su nombre quién da ya de comer a la bestia, si no hay nada más ur
   unsay(hud, feedingText('Alba'));
   expect(says()).toBe('');
   hud.begin();
+  hud.says.wait(false);
   expect(meet()).toBe(feedingText('Alba'));
 });
 

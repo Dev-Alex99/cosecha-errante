@@ -408,6 +408,10 @@ export class View {
   get travels(): boolean {
     return this.descent.goes;
   }
+  /** The same, or it has not even set off: what is seen goes some instants after the news. */
+  get isAway(): boolean {
+    return this.travels || this.shown.inMenu;
+  }
 
   /** Nothing is seen yet: the land has not arrived. */
   get isHidden(): boolean {

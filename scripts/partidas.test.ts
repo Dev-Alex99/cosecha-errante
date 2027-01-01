@@ -222,14 +222,14 @@ describe.each(['partidas', 'comparar'])('the workflow %s', (name) => {
 });
 
 describe('the machines at once', () => {
-  it('are as many as parts there are in comparar, which shares its line with romper', () => {
-    const [, list] = /part: \[([\d, ]+)\]/.exec(flow('comparar'))!;
+  it.each(['comparar', 'romper'])('are as many as parts there are in %s, and both share their line', (name) => {
+    const text = flow(name);
+    const [, list] = /part: \[([\d, ]+)\]/.exec(text)!;
     const parts = list.split(', ').map(Number);
     expect(parts).toEqual([1, 2, 3, 4, 5, 6]);
-    expect(flow('comparar')).toContain(`--parte \${{ matrix.part }}/${parts.length}\n`);
-    for (const name of ['comparar', 'romper']) {
-      expect(flow(name)).toContain('\nconcurrency:\n  group: comparar-romper\n  queue: max\n');
-    }
+    expect(text).toContain(`name: parte \${{ matrix.part }} de ${parts.length}\n`);
+    expect(text).toContain(`--parte \${{ matrix.part }}/${parts.length}`);
+    expect(text).toContain('\nconcurrency:\n  group: comparar-romper\n  queue: max\n');
   });
 
   it('are one for each line in partidas, whatever the orders there are', () => {

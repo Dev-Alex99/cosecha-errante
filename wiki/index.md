@@ -27,6 +27,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [El paisaje de los biomas](decisions/biome-scenery.md): qué se apartó de la prueba visual y por qué, qué hace que el paso no se note y cómo se mide (30 dic 2026).
 - [La cebolla y el semillero](decisions/the-onion.md): qué se buscaba, cuánto pesa cada cosa que hace y cómo se igualaron los tríos (1 ene 2027).
 - [La escena de entrada](decisions/the-entrance-scene.md): por qué la noche va después de comer, por qué no espera a nada y qué la hacía empezar a oscuras (31 dic 2026).
+- [El menú vivo](decisions/the-living-menu.md): por qué la granja del menú no es una partida, qué pasa con ella al zarpar y qué se quitó para que no costara más (1 ene 2027).
 - [Las escenas del final](decisions/the-end-scenes.md): por qué perder se ve siempre, por qué al llegar al paso no hay ninguna y qué no cuenta como saltarla (31 dic 2026).
 - [El mando](decisions/the-gamepad.md): por qué los botones se nombran por su sitio, por qué hay una mira en el suelo y por qué en la sala no bastaban las flores (1 ene 2027).
 - [Jugar con el dedo](decisions/playing-with-fingers.md): por qué la única ayuda es la del toque, por qué en los botones hay objetos y por qué `click` no basta (1 ene 2027).

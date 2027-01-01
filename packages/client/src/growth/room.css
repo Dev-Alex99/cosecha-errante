@@ -117,7 +117,8 @@ body:has(#lobby.grown[open]) #hud {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 0.8rem;
+  /* The flower of the second one goes in between. */
+  gap: 0 max(1.7rem, 52 * var(--u));
   margin-top: calc(8 * var(--u));
 }
 /* After the difficulty that it speaks of, whose flower stays at the edge. */

@@ -92,8 +92,9 @@
 #lobby.tight #guests {
   margin-top: calc(8 * var(--u));
 }
-/* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
-#lobby:not(.grown) .row {
+/* With so much to choose the window may be longer than the screen: what sets off is always in sight. By the tree of the
+   end that row is as large as all of it, and would cover it. */
+#lobby:not(.grown, .told) .row {
   --edge: 1.6rem;
   position: sticky;
   bottom: calc(-1 * var(--edge));
@@ -102,7 +103,7 @@
   background: var(--panel);
 }
 @media (max-height: 480px) {
-  #lobby:not(.grown) .row {
+  #lobby:not(.grown, .told) .row {
     --edge: 0.8rem;
   }
 }

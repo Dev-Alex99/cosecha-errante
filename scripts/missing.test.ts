@@ -59,6 +59,8 @@ describe('the table of what is missing', () => {
     // What needs no drawing, because something else shows it.
     expect(all.filter(({ clips }) => clips === null).map(({ who, what }) => `${who} ${what}`)).toEqual([
       'Jugador Dash',
+      'Jugador Sing',
+      'Jugador Sing.effect',
       'Reina del nido birth',
       'El Rescoldo birth',
       'El Hambre Blanca birth',
@@ -99,6 +101,7 @@ describe('the table of what is missing', () => {
       'Sucesos Relic',
       'Sucesos Built',
       'Sucesos Dull',
+      'Sucesos Toss',
     ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });

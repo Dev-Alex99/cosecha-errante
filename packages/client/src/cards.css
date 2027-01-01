@@ -214,7 +214,9 @@
   /* Over the cards, however tall they are. */
   #below:has(#cards:not([hidden])) #hint {
     grid-area: hint;
-    position: static;
+    /* Its leaf goes around it. */
+    position: relative;
+    inset: auto;
     translate: none;
   }
 }

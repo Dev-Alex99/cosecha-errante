@@ -392,7 +392,7 @@ export const SCENARIOS = {
       startWithBeds(w);
       fallNight(w, 2, 0);
       w.beastHp = ENDLESS;
-      w.stock.fill(ENDLESS);
+      for (const crop of w.seeds) w.stock[crop] = ENDLESS;
       ripenAll(w);
       surround(w, MAX_ENEMIES, 0.2, 1, [Tick, Wasp, Corn, Tick, Chili, Wasp, Tick, Pumpkin]);
       for (const who of [...w.players.values(), ...w.enemies]) who.hp = ENDLESS;

@@ -204,7 +204,7 @@ describe('lo que se dice en los bordes', () => {
   });
 
   it('su hoja es tan ancha como lo que dice, y se mide otra vez si dice otra cosa o cambia la ventana', () => {
-    const { step } = table();
+    const { step, edges, fronts } = table();
     const said = (): string | undefined => {
       vi.advanceTimersByTime(200);
       step();
@@ -215,11 +215,23 @@ describe('lo que se dice en los bordes', () => {
     expect(said()).toBe('252px');
     wide = 300;
     expect(said()).toBe('252px');
-    vi.stubGlobal('innerHeight', 700);
+    edges.fit();
     expect(said()).toBe('301px');
     wide = 100;
     banner.textContent = 'Otra cosa';
     expect(said()).toBe('101px');
+    // And so is what is at the edges: it goes to its place at once.
+    edges.warn([right]);
+    for (let i = 0; i < 2; i++) said();
+    const [front] = fronts(),
+      place = (): number => Number.parseFloat(String(front.style.translate));
+    expect([place(), front.classList.contains('slides')]).toEqual([1280 - 160 - 8, true]);
+    Object.assign(front, { getBoundingClientRect: () => ({ width: 240, height: 60 }) });
+    said();
+    expect(place()).toBe(1280 - 160 - 8);
+    edges.fit();
+    step();
+    expect([place(), front.classList.contains('slides')]).toEqual([1280 - 240 - 8, false]);
   });
 
   it('quien vuelve va por delante, diga quien diga que viene también por ahí', () => {

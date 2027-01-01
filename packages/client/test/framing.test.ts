@@ -76,8 +76,13 @@ describe('cuánto crece la interfaz', () => {
     [2560, 1080, 1, 1.5],
     [2560, 1440, 1, 2],
     [3840, 2160, 1, 3],
+    // With the zoom of the browser, the same pixels on the screen: as many as those of the world.
+    [2133, 1200, 0.9, 3 / 0.9 / 2],
+    [1745, 981, 1.1, 3 / 1.1 / 2],
+    [1706, 960, 1.5, 4 / 1.5 / 2],
+    [2194, 1234, 1.75, 6 / 1.75 / 2],
   ])('en %ix%i a %f, %f veces', (width, height, resolution, larger) => {
-    expect(interfaceScale(width, height, resolution)).toBe(larger);
+    expect(interfaceScale(width, height, resolution)).toBeCloseTo(larger);
   });
 
   it('sus puntos son enteros y nunca mayores que los del mundo, y cabe siempre como a 1280x561', () => {

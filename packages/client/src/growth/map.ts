@@ -157,11 +157,8 @@ export class JourneyMap {
   cross(): boolean {
     const { where } = this,
       { lands, stretch, light } = where;
-    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
     if (lands.length === 0 || light < LASTS + 2 * GOES || (stretch === 0 && isNew())) return false;
-    if (MAP.width * pixel > innerWidth - 2 * cornerOf(pixel)) return false;
-    // On a phone it would be over the ruins, and the pause has it too.
-    if (isStop(where) && document.body.classList.contains('touch')) return false;
+    if (!this.hasRoom) return false;
     const stops = isStop(where);
     const from = stops ? landAt(stretch) + WALKS.to : stretch > 0 ? villageAt(stretch - 1) : WALKS.enters,
       to = stops ? villageAt(stretch) : landAt(stretch) + WALKS.from;
@@ -184,6 +181,17 @@ export class JourneyMap {
         return true;
       }) === true
     );
+  }
+
+  private get hasRoom(): boolean {
+    const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
+    // On a phone it would be over the ruins, and the pause has it too.
+    if (isStop(this.where) && document.body.classList.contains('touch')) return false;
+    return MAP.width * pixel <= innerWidth - 2 * cornerOf(pixel);
+  }
+  /** The window has changed with it there: it is of another size by itself, and goes if it no longer fits. */
+  fit(): void {
+    if (this.isOut && !this.hasRoom) this.hide();
   }
 
   /** Whether it is over the game now. */

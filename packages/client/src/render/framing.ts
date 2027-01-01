@@ -64,19 +64,23 @@ export const menuCenter = (width: number): number => ARENA_RX + HEAD - 4 - width
 export const MENU_MIDDLE = -20;
 
 /**
- * CSS pixels per unit of the world in a window of that size. A whole number of pixels of the canvas, of which there are
- * `resolution` in each CSS pixel, so that all those of a drawing are the same size. Between 1 and 2 a whole number
- * could show almost twice as much as another window, and then the drawing gives way.
+ * Pixels of the canvas per unit of the world in a window of that size. `resolution`: how many there are in each CSS pixel. A
+ * whole number of them, so that all those of a drawing are the same size. Between 1 and 2 a whole number could show almost
+ * twice as much as another window, and then the drawing gives way.
  */
-export function gameScale(width: number, height: number, resolution: number, byTouch = false): number {
+function pixelsPerUnit(width: number, height: number, resolution: number): { fit: number; scale: number } {
   // Browsers round the size of the window down: with zoom, 1920 pixels can come as 1919.5.
   const fit = Math.min(
-    Math.ceil(width * resolution) / MIN_VIEW.width,
-    Math.ceil(height * resolution) / MIN_VIEW.height,
-  );
-  const whole = Math.floor(fit);
-  const scale = (fit > whole * MAX_EXTRA ? fit : whole) / resolution;
-  return byTouch ? Math.max(scale, Math.min(fit / resolution, ON_A_PHONE)) : scale;
+      Math.ceil(width * resolution) / MIN_VIEW.width,
+      Math.ceil(height * resolution) / MIN_VIEW.height,
+    ),
+    whole = Math.floor(fit);
+  return { fit, scale: fit > whole * MAX_EXTRA ? fit : whole };
+}
+/** CSS pixels per unit of the world. */
+export function gameScale(width: number, height: number, resolution: number, byTouch = false): number {
+  const { fit, scale } = pixelsPerUnit(width, height, resolution);
+  return (byTouch ? Math.max(scale, Math.min(fit, ON_A_PHONE * resolution)) : scale) / resolution;
 }
 
 /** Where a scene says that the screen looks, in the units of the world, and whether the beast keeps still under it. */
@@ -91,7 +95,7 @@ export interface Look {
   home?: boolean;
 }
 
-/** A window of that size, in CSS pixels, has room for the interface as it was designed, where each of its pixels takes two. */
+/** A canvas of that size has room for the interface as it was designed, where each of its pixels takes two. */
 const DESIGNED = { width: 1280, height: 561 } as const;
 /**
  * How many times larger than there the interface is: as the world, so that their pixels are of the same size, if it all
@@ -99,8 +103,10 @@ const DESIGNED = { width: 1280, height: 561 } as const;
  */
 export function interfaceScale(width: number, height: number, resolution: number, byTouch = false): number {
   if (byTouch) return 1;
-  const most = 2 * Math.min(Math.ceil(width) / DESIGNED.width, Math.ceil(height) / DESIGNED.height);
-  return Math.max(1, Math.floor(Math.min(gameScale(width, height, resolution), most) * resolution) / resolution / 2);
+  // It fits exactly in the usual screens, and 2560 pixels can come as 1706 of 1.5: as many as there can be in the window.
+  const pixels = (size: number): number => Math.ceil((size + 1) * resolution) - 1,
+    most = 2 * Math.min(pixels(width) / DESIGNED.width, pixels(height) / DESIGNED.height);
+  return Math.max(1, Math.floor(Math.min(pixelsPerUnit(width, height, resolution).scale, most)) / resolution / 2);
 }
 
 /** A part of the world, in its units. */

@@ -51,11 +51,9 @@ interface Panel {
 
 /** Marks the parts of the interface that have something to play with behind: style.css lets it be seen through them. */
 export class Veil {
-  /** Something on them has changed, and with it perhaps their size. */
+  /** Something on them has changed, or the window has, and with it perhaps their size. */
   stale = true;
   private latest: Scenery['b'] | null = null;
-  private width = 0;
-  private height = 0;
   private readonly area: Area = { left: 0, top: 0, right: 0, bottom: 0 };
   private readonly panels: Panel[];
 
@@ -132,10 +130,8 @@ export class Veil {
 
   /** Asking the browser is slow, so only when it may answer something else. */
   private measure(): void {
-    if (!this.stale && this.width === innerWidth && this.height === innerHeight) return;
+    if (!this.stale) return;
     this.stale = false;
-    this.width = innerWidth;
-    this.height = innerHeight;
     for (const panel of this.panels) panel.box = panel.el.getBoundingClientRect();
   }
 }

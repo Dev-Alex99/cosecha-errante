@@ -3,7 +3,7 @@ import { LESSON_CARDS } from '../entities/lesson.ts';
 import { scatter } from '../growth/bits.ts';
 import { Living, isCalm, still } from '../growth/living.ts';
 import { cropName, keyName } from '../input.ts';
-import { $, write } from '../page.ts';
+import { $, onSized, write } from '../page.ts';
 import type { FrameData } from '../render/moment.ts';
 import type { Sight } from '../sight.ts';
 import { ENDS, EDGES, REACH, Stalk, budOf, leafAround } from './leaf.ts';
@@ -119,6 +119,14 @@ export class Label {
     this.buds.setAttribute('aria-hidden', 'true');
     this.el.append(this.stalk.el, this.words, this.buds);
     $('#hud').append(this.el);
+    onSized(() => this.fit());
+  }
+
+  /** The interface has another size, or the window has: so has its leaf, and it looks for a place again. */
+  private fit(): void {
+    if (!this.leaf || !this.el.matches('.on, .known')) return;
+    this.grow(false);
+    this.place = -1;
   }
 
   /** Null: nothing. `isHinted`: the hint says the same. */

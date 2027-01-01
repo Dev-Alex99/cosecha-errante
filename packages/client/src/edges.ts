@@ -138,8 +138,6 @@ export class Edges {
   /** What there is to read, and how high it is. */
   private foot = 0;
   private text = '';
-  /** The window that it was measured in. */
-  private room = '';
   private readonly box = document.createElement('div');
   private readonly banner: HTMLElement;
   /** What there is to read has gone to another place. */
@@ -178,6 +176,16 @@ export class Edges {
   /** Something around has another size or says something else: it does not wait for the next look. */
   look(): void {
     this.looked = -Infinity;
+  }
+
+  /** All of it has another size, or the window has: it is measured again, and goes to its place without sliding. */
+  fit(): void {
+    this.text = '';
+    for (const one of this.shown) {
+      one.size = one.el.getBoundingClientRect();
+      one.isPlaced = false;
+    }
+    this.look();
   }
 
   /** The game stops, or goes on: what comes takes as much longer. */
@@ -232,10 +240,8 @@ export class Edges {
 
   /** As wide as what it says: what is said in several lines leaves its leaf as wide as it may be. */
   private trim(): void {
-    const { banner } = this,
-      room = `${innerWidth}x${innerHeight}`;
-    if (banner.textContent === this.text && room === this.room) return;
-    this.room = room;
+    const { banner } = this;
+    if (banner.textContent === this.text) return;
     banner.style.setProperty('--said', 'initial');
     const said = document.createRange();
     said.selectNodeContents(banner);

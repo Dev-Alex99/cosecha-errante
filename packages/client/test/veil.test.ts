@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import {
   ENEMIES,
   EnemyKind,
@@ -120,12 +120,6 @@ function panel(left: number, top: number, right: number, bottom: number) {
 }
 const veilOver = (...panels: ReturnType<typeof panel>[]) => new Veil(panels as unknown as HTMLElement[]);
 
-beforeEach(() => {
-  vi.stubGlobal('innerWidth', 1280);
-  vi.stubGlobal('innerHeight', 720);
-});
-afterEach(() => void vi.unstubAllGlobals());
-
 it('deja ver a través de la parte que tapa algo, y solo de esa, mientras lo tapa', () => {
   // Two units in from the corner of a screen that starts in (-320, -180), at two pixels per unit.
   const over = panel(600, 340, 680, 380),
@@ -175,7 +169,7 @@ it('una parte tapa hasta donde llega, también por la derecha y por abajo', () =
   expect([covers(125, 55), covers(140, 55), covers(110, 80), covers(110, 90)]).toEqual([true, false, true, false]);
 });
 
-it('solo vuelve a medir la interfaz si ha cambiado ella o la ventana', () => {
+it('solo vuelve a medir la interfaz si le dicen que ha cambiado', () => {
   const one = panel(0, 0, 10, 10),
     veil = veilOver(one);
   const look = (): number => {
@@ -185,10 +179,6 @@ it('solo vuelve a medir la interfaz si ha cambiado ella o la ventana', () => {
   expect([look(), look()]).toEqual([1, 1]);
   veil.stale = true;
   expect([look(), look()]).toEqual([2, 2]);
-  vi.stubGlobal('innerWidth', 1000);
-  expect([look(), look()]).toEqual([3, 3]);
-  vi.stubGlobal('innerHeight', 600);
-  expect([look(), look()]).toEqual([4, 4]);
 });
 
 it('donde hay mucho que leer se ve además si detrás hay alguien o algo que viene, y no un bancal', () => {

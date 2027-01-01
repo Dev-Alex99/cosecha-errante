@@ -130,6 +130,7 @@ function mapped() {
     /** What comes in every frame. */
     see: (at: ReturnType<typeof where>): void => one.see(at, at),
     hide: (): void => one.hide(),
+    fit: (): void => one.fit(),
     drop: (): void => one.drop(),
     cross(at: ReturnType<typeof where>): boolean {
       one.see(at, at);
@@ -194,7 +195,18 @@ it('antes de saber qué tierras son no hay mapa, tampoco donde taparía lo que s
   expect([box.children.length, box.classList.contains('show')]).toEqual([0, false]);
   vi.stubGlobal('innerWidth', MAP.width * 2 + 2 * 205);
   expect(map.cross(where())).toBe(true);
-  expect(box.classList.contains('show')).toBe(true);
+  const isOut = (): boolean => box.classList.contains('show');
+  expect(isOut()).toBe(true);
+  // With it there, only a window where it does not fit takes it away. Its pixels are larger, and so are the corners.
+  map.fit();
+  expect(isOut()).toBe(true);
+  vi.stubGlobal('getComputedStyle', () => ({ getPropertyValue: () => '3px' }));
+  vi.stubGlobal('innerWidth', MAP.width * 3 + 3 * 205);
+  map.fit();
+  expect(isOut()).toBe(true);
+  vi.stubGlobal('innerWidth', MAP.width * 3 + 3 * 205 - 1);
+  map.fit();
+  expect(isOut()).toBe(false);
 });
 
 it('en la primera etapa no sale si aún no se sabe nada, que es cuando la bestia pide lo primero', () => {

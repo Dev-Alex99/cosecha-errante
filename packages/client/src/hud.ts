@@ -66,7 +66,7 @@ const TREMBLE = 1;
 const MEAL = 3;
 /** Ticks before they leave the village in which everybody falls asleep. style.css takes a little less to cover it all. */
 const SLEEPS = 0.8 * TICK_RATE;
-/** With less than those seconds left of the day or of the night, the clock gives way to nothing. */
+/** With less than those seconds left of the day or of the night, the clock gives way to nothing. At the village it can wait. */
 const SOON = 10;
 const markSoon = (isSoon: boolean): void => void $('#when').classList.toggle('soon', isSoon);
 
@@ -361,6 +361,13 @@ export class Hud {
     if (!this.says.word && !this.dawns) this.banner(text, seconds);
   }
 
+  /** All of it has another size, or the window has. */
+  fit(): void {
+    this.says.fit();
+    this.reign?.fit();
+    this.edges?.fit();
+    this.moved();
+  }
   /** Something of the interface has another size or another place. */
   moved(): void {
     this.edges?.look();
@@ -399,6 +406,7 @@ export class Hud {
       ['#beast', '#trip', '#mine', '#slots', '#hint', '#cards', '#banner'].map((sel) => $(sel)),
       [$('#journey')],
       [$('#bane')],
+      [$('#cards')],
     );
   }
 
@@ -406,7 +414,6 @@ export class Hud {
     this.roster = players;
     this.limbs.mine.wear(me);
     this.moved();
-      [$('#cards')],
     $('#team').replaceChildren(...players.map((one) => teamMate(one, me)));
   }
 

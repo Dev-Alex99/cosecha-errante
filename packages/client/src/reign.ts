@@ -60,10 +60,8 @@ export class Reign {
   private life = 1;
   private least = 1;
   private gains = false;
-  private width = 0;
-  private height = 0;
-  /** There are buttons for the fingers, and that of the pause is beside the journey. */
-  private byTouch = false;
+  /** It no longer measures what it should. */
+  private isStale = false;
   private readonly name = document.createElement('p');
   private readonly box: HTMLElement;
   private readonly moved: () => void;
@@ -103,6 +101,11 @@ export class Reign {
     this.moved();
   }
 
+  /** The interface has another size, or the window has: another root grows, as long as there is room for. */
+  fit(): void {
+    this.isStale = true;
+  }
+
   /** Another game starts. */
   begin(): void {
     this.who = -1;
@@ -111,7 +114,6 @@ export class Reign {
 
   private meet({ id, kind }: EnemyView, now: number): void {
     this.clear();
-    this.width = 0;
     this.fits = true;
     this.least = this.life = 1;
     this.gains = false;
@@ -127,11 +129,9 @@ export class Reign {
     this.least = (this.gains || gains > 0) && hp > this.life ? hp : Math.min(this.least, hp);
     this.gains = gains > 0;
     this.life = hp;
-    if (now < this.from) return;
-    const byTouch = document.body.classList.contains('touch'),
-      isSame = this.width === innerWidth && this.height === innerHeight && this.byTouch === byTouch;
-    this.byTouch = byTouch;
-    if (!isSame || (!this.bane && this.fits)) this.grow(boss, this.bane === null);
+    // What is already out has its place also while something is said.
+    if (now < this.from && !(this.bane && this.isStale)) return;
+    if (this.isStale || (!this.bane && this.fits)) this.grow(boss, this.bane === null);
     const { bane } = this;
     if (!bane) return;
     const opened = bane.set(hp, this.least);
@@ -185,11 +185,13 @@ export class Reign {
   private grow({ hp }: EnemyView, anew: boolean): void {
     const { box, name } = this,
       card = BANES[this.kind!];
-    this.width = innerWidth;
-    this.height = innerHeight;
+    this.isStale = false;
     const beast = document.querySelector('#beast')!.getBoundingClientRect(),
       trip = document.querySelector('#trip')!.getBoundingClientRect(),
-      pause = this.byTouch && document.querySelector('#touch [data-key=Escape]')?.getBoundingClientRect(),
+      // That of the buttons for the fingers is beside the journey.
+      pause =
+        document.body.classList.contains('touch') &&
+        document.querySelector('#touch [data-key=Escape]')?.getBoundingClientRect(),
       to = pause && pause.width > 0 ? Math.min(pause.left, trip.left) : trip.left;
     const place = placeOf({ from: beast.right, to, width: innerWidth, px: beast.width / BEAST_WIDE });
     this.bane?.el.remove();

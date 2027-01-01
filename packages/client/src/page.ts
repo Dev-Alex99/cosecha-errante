@@ -31,12 +31,16 @@ export const write = (el: Element, text: string): void => writer(el, text);
 
 /** What the styles of the interface are made of: see `:root`, in style.css. */
 const MADE_OF = { '--unit': 1, '--px': 2, 'font-size': 19 } as const;
-/** All of it, that many times larger. With 1, as the styles say. */
+/** Whoever has measured something of the interface, or of its window, does it again. */
+const measuring: (() => void)[] = [];
+export const onSized = (again: () => void): void => void measuring.push(again);
+/** All of it, that many times larger. With 1, as the styles say. Also when it is as before and the window is not. */
 export function enlarge(by: number): void {
   const { style } = document.documentElement;
   for (const [name, size] of Object.entries(MADE_OF))
     if (by > 1) style.setProperty(name, `${size * by}px`);
     else style.removeProperty(name);
+  for (const again of measuring) again();
 }
 
 export const OUTDATED = 'Hay una versión nueva del juego. Recarga la página.';

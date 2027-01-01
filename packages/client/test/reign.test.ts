@@ -59,12 +59,13 @@ describe('la vida de quien hay que tumbar', () => {
     pass(1);
     expect([isOut(), reign.id, reign.low]).toEqual([false, -1, 0]);
     put(844, 620);
+    reign.fit();
     pass(0.1);
     expect([isOut(), reign.id]).toEqual([true, boss.id]);
   });
 
   it('con los botones del dedo deja sitio al de la pausa', () => {
-    const { w, box, pass, isOut } = table();
+    const { w, box, pass, isOut, reign } = table();
     vi.stubGlobal('innerWidth', 844);
     Object.assign(page.get('#trip')!, { getBoundingClientRect: () => ({ left: 630 }) });
     const pause = (document as unknown as { querySelector: (sel: string) => Fake }).querySelector(
@@ -75,6 +76,7 @@ describe('la vida de quien hay que tumbar', () => {
     pass(1);
     const alone = Number.parseFloat(String(box.style.left));
     page.get('body')!.classList.add('touch');
+    reign.fit();
     pass(0.1);
     expect([isOut(), alone, Number.parseFloat(String(box.style.left))]).toEqual([true, 435, 410]);
   });
@@ -239,19 +241,20 @@ describe('la vida de quien hay que tumbar', () => {
     expect([isOut(), reign.low]).toEqual([true, 60]);
     Object.assign(page.get('#beast')!, { getBoundingClientRect: () => ({ right: 130, width: 112 }) });
     vi.stubGlobal('innerHeight', 360);
+    reign.fit();
     Object.assign(box, { getBoundingClientRect: () => ({ bottom: 28 }) });
     pass(0.1);
     expect(reign.low).toBe(32);
   });
 
   it('si cambia la ventana se hace otra vez, sin volver a decir quién es', () => {
-    const { w, pass, box } = table();
+    const { w, pass, box, reign } = table();
     w.spawnEnemy(Boss.NestQueen, 0, 0);
     pass(5);
     const [root] = box.children;
     pass(0.1);
     expect(box.children[0]).toBe(root);
-    vi.stubGlobal('innerHeight', 600);
+    reign.fit();
     pass(0.1);
     expect(box.children[0]).not.toBe(root);
     expect(box.classList.contains('named')).toBe(false);
@@ -341,7 +344,7 @@ describe('la vida de quien hay que tumbar', () => {
   });
 
   it('sale de los bordes poco a poco; si solo cambia la ventana, ya está entera', () => {
-    const { w, pass, box } = table();
+    const { w, pass, box, reign } = table();
     /** How much of each of its pictures is on the page: what is left, its shine, what is lost and the two sides of a knot. */
     const inks = (): number[] => {
       const of = (tag: string): Fake[] => box.children[0].children.find((one) => one.tag === tag)!.children;
@@ -359,7 +362,7 @@ describe('la vida de quien hay que tumbar', () => {
     expect(whole).toHaveLength(5);
     expect(Math.min(...whole)).toBeGreaterThan(50);
     expect(whole[3]).not.toBe(whole[4]);
-    vi.stubGlobal('innerHeight', 600);
+    reign.fit();
     pass(0.1);
     growAll(0.1);
     expect(inks()[0]).toBe(whole[0]);
@@ -421,7 +424,7 @@ describe('la vida de quien hay que tumbar', () => {
       .map(({ classList, animated }) => [classList.contains('open'), animated.length]);
 
   it('un nudo abierto no se cierra porque coma, ni vuelve a anunciar lo que ya pasó, tampoco si cambia la ventana', () => {
-    const { w, pass, box } = table();
+    const { w, pass, box, reign } = table();
     const queen = w.spawnEnemy(Boss.LastQueen, 0, 0)!;
     const [first] = BANES[Boss.LastQueen].marks;
     pass(1);
@@ -432,7 +435,7 @@ describe('la vida de quien hay que tumbar', () => {
     queen.hp = queen.maxHp * (first + 0.06);
     pass(0.1);
     expect(knotsOf(box)[0]).toEqual([true, 1]);
-    vi.stubGlobal('innerHeight', 600);
+    reign.fit();
     pass(0.1);
     queen.hp = queen.maxHp * (first - 0.02);
     pass(0.1);

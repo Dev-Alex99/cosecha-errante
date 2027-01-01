@@ -13,7 +13,7 @@ import { onlyKnownRun } from './known.ts';
 import { isOfUse } from './learnt.ts';
 import { Opening, fillSeats, leaveMenu, linkTo, tellRoom } from './lobby.ts';
 import { OurVillage } from './our-village.ts';
-import { $, growDialogs, mark } from './page.ts';
+import { $, growDialogs, mark, onSized } from './page.ts';
 import { setUpPause, tellPause } from './pause.ts';
 import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
@@ -447,7 +447,7 @@ export function openSession(menu: Menu) {
     onGuide: () => coming.again(),
     onChange: attend,
   });
-  addEventListener('resize', () => hud.says.fit());
+  onSized(() => hud.fit());
 
   return {
     hud,

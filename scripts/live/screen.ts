@@ -383,26 +383,32 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
     expect(covered).toEqual([]);
   });
 
-  it('the alarm is never over what is said with large letters', async ({ expect, live: { page } }) => {
+  it('the alarm is never over what is said with large letters, nor over the corners', async ({
+    expect,
+    live: { page },
+  }) => {
     const wrong: string[] = [];
     for (const [width, height] of [
       [390, 844],
+      [600, 400],
       [640, 360],
+      [720, 480],
+      [820, 500],
       [820, 600],
+      [820, 1100],
       [1280, 720],
     ]) {
       await page.setViewport({ width, height });
-      const gap = await page.evaluate(() => {
-        document.querySelector('#menu')!.toggleAttribute('hidden', true);
-        document.querySelector('#hud')!.toggleAttribute('hidden', false);
-        const [alarm, banner] = ['#alarm', '#banner'].map((id) => document.querySelector(id)!);
-        alarm.textContent = '¡10 plantas van al corazón! Acércate';
+      await page.evaluate(fillScreen, storeText([BARN, 0, 0], BARN, true), LONGEST_HANDS[0]);
+      await page.evaluate(() => {
+        const banner = document.querySelector('#banner')!;
         banner.textContent = 'La Reina huye sin un cuerno. El paso se abre';
         banner.classList.add('under', 'show');
-        const [a, b] = [alarm, banner].map((el) => el.getBoundingClientRect());
-        return Math.max(a.top - b.bottom, b.top - a.bottom);
       });
-      if (gap < 0) wrong.push(`${width}x${height}: ${gap}`);
+      for (const other of ['banner', 'beast', 'trip']) {
+        const over = await page.evaluate(findCollisions, ['alarm', other]);
+        wrong.push(...over.filter((what) => what.startsWith('alarm')).map((what) => `${width}x${height} ${what}`));
+      }
     }
     expect(wrong).toEqual([]);
   });

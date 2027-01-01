@@ -1359,6 +1359,15 @@ input[type='range'] {
   #above {
     grid-template: 'beast trip' auto 'alarm trip' 1fr / minmax(0, 1fr) 17rem;
   }
+  /* Also while it is under the large letters, in two lines if it has to. */
+  #hud:has(> #banner.under.show) #alarm {
+    left: 1rem;
+    right: 18.5rem;
+    translate: none;
+    width: fit-content;
+    margin-inline: auto;
+    text-align: center;
+  }
 }
 /* In the lowest ones there is just enough height for the three, under the list and the heart. */
 @media (max-width: 820px) and (min-width: 600px) and (max-height: 420px) {

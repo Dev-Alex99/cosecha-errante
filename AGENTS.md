@@ -336,14 +336,14 @@ gh workflow run comparar.yml -f rama=<rama> -f orden='repetir --contra origin/ma
 
 - **La rama, subida y al día con `main`.** Si no, el informe empieza con un `AVISO` y cuenta también los cambios de otros.
 - **Si falta una parte no hay veredicto:** dice qué escenarios faltan y termina en rojo, igual que con un `DISTINTO`. Lee el informe antes de decidir.
-- **Va de una en una,** con su propia cola, aparte de la de `partidas.yml`. Un escenario distinto se juega dos veces, así que, si cambian todos, tarda cerca del doble.
+- **Va de una en una,** en la misma cola que `romper.yml` y aparte de las de `partidas.yml`, para que a una fusión siempre le queden máquinas. Un escenario distinto se juega dos veces, así que, si cambian todos, tarda cerca del doble.
 - **Sin tarjeta gráfica pinta Mesa,** punto por punto igual en las dos versiones. `medir` y `luz` siguen aquí: miden con la tarjeta, y sin ella `luz` da otras cifras.
 
 ## Atacar tus propias pruebas
 
 - `pnpm romper`: rompe de una en una las líneas de `packages/*/src` que añades y lista lo que ninguna prueba nota; unos 2 minutos, en los que puedes seguir editando: trabaja en una copia. **Ejecútalo antes de pedir revisión** y, para cada superviviente, escribe la prueba que falta o di en el PR por qué da igual.
 - `pnpm romper --supervivientes`: después de escribir esas pruebas. Solo repite lo que nadie notó, lo que quedó sin probar y las líneas nuevas; si únicamente cambiaste pruebas, ejecuta solo esas.
-- `gh workflow run romper.yml -f rama=<rama>`: lo mismo en cuatro máquinas de la CI, cuando no cabe aquí (si tocas `shared`, solo la pasada sin romper nada ya tarda más de un minuto). Se lanza a mano y va de una en una: si hay otra, la tuya espera en cola. El resumen de la ejecución trae los supervivientes; con su `romper.json` en `.verify/`, sigue `--supervivientes`. La rama tiene que estar al día con `main`.
+- `gh workflow run romper.yml -f rama=<rama>`: lo mismo en cuatro máquinas de la CI, cuando no cabe aquí (si tocas `shared`, solo la pasada sin romper nada ya tarda más de un minuto). Se lanza a mano y va de una en una, en la misma cola que `comparar.yml`. El resumen de la ejecución trae los supervivientes; con su `romper.json` en `.verify/`, sigue `--supervivientes`. La rama tiene que estar al día con `main`.
 - `scripts/ver/live.ts`: servidor, red y navegador reales para una prueba: cortar o enmudecer la red, recargar, duplicar la pestaña o dormir el equipo. Mira cómo lo usa `scripts/live/session.ts`.
 
 ## Flujo

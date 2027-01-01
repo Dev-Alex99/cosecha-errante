@@ -244,6 +244,8 @@ La línea final de `pnpm ver` dice qué sonó. `estado.json` añade cuándo, con
 
 `etapa` y `etapa-4` enseñan cómo se cruza un paso a la etapa siguiente; `llegada`, `ultima-noche`, `ultima-noche-4`, `reina`, `reina-48`, `reina-vuelve`, `reina-furiosa`, `reina-cae` y `ultimo-amanecer` enseñan el final de la primera etapa; `reina-anida`, `reina-se-rehace` (nadie la ataca), `reina-cortada` (alguien lo hace), `reina-se-rompe`, `reina-embiste` y `reina-choca`, sus otras dos fases; `aurora-falsa`, `ultima-reina`, `ultima-reina-embiste`, `ultima-reina-furiosa` y `ultima-reina-cae`, el final del viaje, casi todos también con `-4`; `final-4` y `final-solo`, la pantalla del final, ganada y perdida; los `rescoldo…`, al jefe del volcán, y los `hambre…`, al de las tierras heladas.
 
+`pnpm trailer todo` vuelve a grabar el tráiler, con su sonido, y lo deja en `.verify/trailer-planos/`. Los planos están en `scripts/trailer/shots.ts`; si un cambio toca lo que sale en uno, `pnpm trailer <plano>` y `pnpm trailer unir` lo rehacen. El vídeo no se sube.
+
 `--guia toda`, o una lista como `--guia feed,plant`, juega como quien aún no ha aprendido eso. Sin ella, la bestia no enseña nada.
 
 Si falta la situación que necesitas, añádela a `packages/shared/src/scenarios.ts` (las del paso y la última noche, a `scenarios-pass.ts`; las del Rescoldo, a `scenarios-ember.ts`; las del Hambre Blanca, a `scenarios-hunger.ts`, y las de la pantalla del final, a `scenarios-end.ts`) con su prueba.

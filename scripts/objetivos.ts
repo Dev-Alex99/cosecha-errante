@@ -6,13 +6,13 @@ import { PARTS, choosePlayer, type Player } from './equilibrio/parts.ts';
 import { bandsTable, gapsTable, placesTable, stretchesTable } from './equilibrio/report.ts';
 import { APART, check, playTargets } from './equilibrio/targets.ts';
 
-const USAGE = `uso: pnpm objetivos [--partidas 200] [--semilla 0] [--parte 1/8 | --juntar carpeta]
+const USAGE = `uso: pnpm objetivos [--partidas 200] [--semilla 0] [--parte 1/8 | --juntar carpeta | --repartir 1]
 Todo lo que debe cumplir el viaje (scripts/equilibrio/targets.ts): lo que gana cada bot en las dos dificultades, que no
 dependa del orden de los biomas y que irse no compense. Enseña además cada bioma de principio a fin, que nadie juega así.
 Falla si algo no se cumple. Con 200 partidas tarda alrededor de un cuarto de hora, en tandas de unos dos minutos que
 sueltan el turno entre una y otra.
 --parte juega solo la primera de ocho partes y la deja en ${PARTS}; --juntar no juega nada: lo dice todo con las que hay en
-esa carpeta. Lo hace la CI: gh workflow run partidas.yml -f rama=<rama> -f orden=objetivos.`;
+esa carpeta; --repartir cuenta cuántas partes hacen falta. Lo hace la CI: gh workflow run partidas.yml -f rama=<rama> -f orden=objetivos.`;
 const DIFFICULTIES = { normal: Difficulty.Normal, alta: Difficulty.Hard };
 
 async function measure(games: number, seed: number, { play, end }: Player): Promise<boolean> {
@@ -49,6 +49,7 @@ try {
       semilla: { type: 'string', default: '0' },
       parte: { type: 'string' },
       juntar: { type: 'string' },
+      repartir: { type: 'string' },
     },
   });
   const [games, seed] = [Number(values.partidas), Number(values.semilla)];

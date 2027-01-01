@@ -3,7 +3,7 @@ import { once } from 'node:events';
 import { cpSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PARTS } from './equilibrio/parts.ts';
+import { PARTS, PLAN, SLOTS, shareOut } from './equilibrio/parts.ts';
 import { readOrder } from './share/order.ts';
 
 const orders = (text: string): string[] => readOrder(text, ['equilibrio', 'objetivos']);
@@ -118,11 +118,43 @@ describe('the games that several machines play', { timeout: 60_000 }, () => {
   it.each([
     [['--parte', '9/8'], '"9/8" no vale'],
     [['--parte', '1'], '"1" no vale'],
-    [['--parte', '1/2', '--juntar', 'partes'], '--parte no vale con --juntar'],
+    [['--parte', '1/2', '--juntar', 'partes'], '--parte, --juntar y --repartir no valen juntos'],
+    [['--parte', '1/2', '--repartir', '1'], '--parte, --juntar y --repartir no valen juntos'],
+    [['--repartir', 'x'], '"x" no vale'],
   ])('are not shared out with %j', async (args, message) => {
     const { status, stderr } = await run(LAB, 'objetivos.ts', args);
     expect(status).toBe(1);
     expect(stderr).toContain(message);
+  });
+});
+
+describe('how an order is shared out', () => {
+  const partsOf = (seconds: number): number => shareOut(seconds, 0).length;
+
+  it('is in parts of ten minutes, and never in more than an order can number', () => {
+    expect([0, 1, 600, 601, 6000].map(partsOf)).toEqual([1, 1, 1, 2, 10]);
+    expect(partsOf(1e9)).toBe(99);
+    expect(shareOut(1300, 0).map(({ part, of }) => `${part}/${of}`)).toEqual(['1/3', '2/3', '3/3']);
+  });
+
+  it('goes through all the lines, one after another, from the one it is told', () => {
+    const slots = (first: number): number[] => shareOut(600 * (SLOTS + 1), first).map(({ slot }) => slot);
+    expect(slots(0)).toEqual([1, 2, 3, 4, 5, 6, 7, 1]);
+    expect(slots(SLOTS + 5)).toEqual([6, 7, 1, 2, 3, 4, 5, 6]);
+  });
+
+  it('counts every game of every round, and plays none', { timeout: 60_000 }, async () => {
+    const machine = join(LAB, 'plan');
+    mkdirSync(machine, { recursive: true });
+    const plan = async (orden: string, n: number): Promise<unknown> => {
+      const said = await run(machine, 'partidas.ts', ['--repartir', String(n)], { ORDEN: orden });
+      expect(said).toEqual({ status: 0, stdout: '', stderr: '' });
+      return JSON.parse(readFileSync(join(machine, PLAN), 'utf8'));
+    };
+    const one = 'equilibrio --partidas 2000 --jugadores 4 --estrategias adaptativa';
+    // 800 seconds, and three times as many with two more sets of numbers.
+    expect(await plan(one, 2)).toEqual({ include: shareOut(800, 6) });
+    expect(await plan(`${one} --variante "BEAST.hp=60|240"`, 3)).toEqual({ include: shareOut(2400, 9) });
   });
 });
 
@@ -156,6 +188,7 @@ describe('the order that somebody writes in a field', () => {
     ['equilibrio --variante "BARN=1', 'comillas sin cerrar'],
     ['equilibrio --parte 1/2', '--parte lo pone el flujo'],
     ['objetivos --juntar=x', '--juntar=x lo pone el flujo'],
+    ['objetivos --repartir 1', '--repartir lo pone el flujo'],
   ])('is refused: %s', (text, message) => {
     expect(() => orders(text)).toThrow(message);
   });
@@ -169,21 +202,31 @@ describe('the order that somebody writes in a field', () => {
   });
 });
 
-describe.each(['partidas', 'comparar'])('the workflow %s', (name) => {
-  const FLOW = readFileSync(join(ROOT, `.github/workflows/${name}.yml`), 'utf8');
+const flow = (name: string): string => readFileSync(join(ROOT, `.github/workflows/${name}.yml`), 'utf8');
 
-  it('starts as many machines as parts there are, and at most eight', () => {
-    const [, list] = /part: \[([\d, ]+)\]/.exec(FLOW)!;
+describe.each(['partidas', 'comparar'])('the workflow %s', (name) => {
+  it('only reads and runs on free machines', () => {
+    expect(flow(name)).toMatch(/^permissions:\n {2}contents: read\n\n/m);
+    expect(flow(name).match(/permissions:/g)).toHaveLength(1);
+    expect(new Set(flow(name).match(/runs-on: .*/g))).toEqual(new Set(['runs-on: ubuntu-latest']));
+  });
+});
+
+describe('the machines at once', () => {
+  it('are as many as parts there are in comparar, one order after another', () => {
+    const [, list] = /part: \[([\d, ]+)\]/.exec(flow('comparar'))!;
     const parts = list.split(', ').map(Number);
-    expect(parts).toEqual(Array.from({ length: parts.length }, (_, i) => i + 1));
-    expect(parts.length).toBeLessThanOrEqual(8);
-    expect(FLOW).toContain(`--parte \${{ matrix.part }}/${parts.length}\n`);
+    expect(parts).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(flow('comparar')).toContain(`--parte \${{ matrix.part }}/${parts.length}\n`);
+    expect(flow('comparar')).toContain('\nconcurrency:\n  group: comparar\n  queue: max\n');
   });
 
-  it('only reads, waits in line and runs on free machines', () => {
-    expect(FLOW).toMatch(/^permissions:\n {2}contents: read\n\n/m);
-    expect(FLOW.match(/permissions:/g)).toHaveLength(1);
-    expect(FLOW).toContain(`\nconcurrency:\n  group: ${name}\n  queue: max\n`);
-    expect(new Set(FLOW.match(/runs-on: .*/g))).toEqual(new Set(['runs-on: ubuntu-latest']));
+  it('are one for each line in partidas, whatever the orders there are', () => {
+    const text = flow('partidas');
+    expect(text).toContain(`\n      max-parallel: ${SLOTS}\n`);
+    expect(text).toContain('\n    concurrency:\n      group: partidas-${{ matrix.slot }}\n      queue: max\n');
+    // Not even the whole order waits for another one.
+    expect(text.match(/concurrency:/g)).toHaveLength(1);
+    expect(text).toContain('--parte ${{ matrix.part }}/${{ matrix.of }}\n');
   });
 });

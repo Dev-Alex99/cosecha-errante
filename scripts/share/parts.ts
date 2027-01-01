@@ -15,6 +15,9 @@ interface Label<T> extends Part {
 }
 const LABEL = 'parte.json';
 
+/** Two figures in `--parte`. */
+export const MOST_PARTS = 99;
+
 /** `1/8`, as each machine is told. */
 export function readPart(text: string): Part {
   const [, n, of] = (/^([1-9]\d?)\/([1-9]\d?)$/.exec(text) ?? []).map(Number);

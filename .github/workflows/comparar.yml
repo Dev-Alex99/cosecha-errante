@@ -19,8 +19,8 @@ on:
 permissions:
   contents: read
 
-# One at a time, and in line, as in partidas.yml. Each has its own line, so neither waits for the other. GitHub gives this
-# account 20 machines at once: with the eight of partidas.yml, these six leave the six that a pull request needs.
+# One at a time, and in line. It is not the line of partidas.yml, so neither waits for the other. GitHub gives this account
+# 20 machines at once: with the seven of partidas.yml, these six leave seven, and a pull request needs six.
 concurrency:
   group: comparar
   queue: max

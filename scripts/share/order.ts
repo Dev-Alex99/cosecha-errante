@@ -14,7 +14,7 @@ export function readOrder(text: string, commands: readonly string[]): string[] {
   if (!commands.includes(words[0]))
     throw new Error(`"${words[0] ?? ''}" no vale; la orden empieza por ${commands.join(' o ')}, sin pnpm`);
   // Here they are what each machine is told, not what somebody asks for.
-  const own = words.find((word) => /^--(parte|juntar)(=|$)/.test(word));
+  const own = words.find((word) => /^--(parte|juntar|repartir)(=|$)/.test(word));
   if (own) throw new Error(`${own} lo pone el flujo: en la orden no vale`);
   return words;
 }

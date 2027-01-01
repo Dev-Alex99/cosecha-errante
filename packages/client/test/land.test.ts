@@ -58,6 +58,19 @@ it('el que ha apagado el Hambre Blanca no da luz, y los demás siguen encendidos
   expect(at(1)).toBe(COUNT);
 });
 
+it('los de la granja del menú dan luz de día, y se apagan uno a uno', () => {
+  lanterns.kept = 1;
+  expect(at(0)).toBe(COUNT);
+  const out = Array.from({ length: 101 }, (_, i) => {
+    lanterns.kept = 1 - i / 100;
+    return at(0);
+  });
+  expect(new Set(out.map((n, i) => (out[i - 1] ?? COUNT) - n))).toEqual(new Set([0, 1]));
+  expect(at(0)).toBe(0);
+  // At night all of them are lit, whatever is left of that.
+  expect(at(1)).toBe(COUNT);
+});
+
 it('ningún farol estorba en una parcela, en el corazón ni fuera de la granja', () => {
   for (const { x, y } of lantern.places) {
     expect(Math.hypot(x / ARENA_RX, y / ARENA_RY)).toBeLessThan(1);

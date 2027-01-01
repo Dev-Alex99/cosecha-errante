@@ -155,6 +155,9 @@ const HEART: Place = { x: 0, y: 0 };
 const HUNGRY = BEAST.contentUntil,
   SATED = BEAST.wellFed;
 
+/** Part of the day from which the night is near. */
+const DUSK = 0.6;
+
 const isLoose = ({ kind, state }: EnemyView): boolean =>
   ENEMIES[kind].family === 'awakened' && !ENEMY_CARDS[kind].alarms?.[state];
 const nests = ({ s }: Now): EnemyView[] =>
@@ -227,6 +230,18 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
     times: 3,
     brave: true,
   },
+  // Nobody has to find out with the first of them on top which key it is.
+  dusk: {
+    at: (now) => (!now.s.night && now.s.clock > DUSK && !now.knows('shoot') ? now : null),
+    say: () => ({ press: 'fire', text: 'Dispara a lo que venga de noche' }),
+    warns: true,
+    reach: Infinity,
+    up: 40,
+    wide: 0,
+    // It says less than the other one.
+    done: ({ knows }) => knows('shoot'),
+    reads: 4,
+  },
   harvest: {
     at: (now) => plot(now, Stage.Ripe),
     say: () => ({ press: 'interact', text: 'Cosecha: ya está madura' }),
@@ -240,11 +255,15 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
     // It does not change its mind with each thing it eats. With nothing left to give it, what is ripe comes first.
     at(now) {
       if (now.s.food >= (now.kept ? SATED : HUNGRY)) return null;
-      return eats(now) ? MOUTH : (plot(now, Stage.Ripe, Stage.Restless) ?? plot(now, Stage.Dry, Stage.Empty));
+      const ripe = plot(now, Stage.Ripe, Stage.Restless);
+      // Whoever is on their way to it goes on, though somebody else brings something.
+      if (ripe !== null && ripe === now.kept) return ripe;
+      return eats(now) ? MOUTH : (ripe ?? plot(now, Stage.Dry, Stage.Empty));
     },
     say(now) {
-      if (eats(now)) return asks(now, 'Dame más %, o me pararé', 'Dame más, o me pararé');
       const stage = now.s.plots[PLOTS.findIndex((at) => at === now.kept)]?.stage;
+      if (stage !== Stage.Ripe && stage !== Stage.Restless && eats(now))
+        return asks(now, 'Dame más %, o me pararé', 'Dame más, o me pararé');
       const what = stage === Stage.Empty ? 'Planta más' : stage === Stage.Dry ? 'Riega esa' : 'Cosecha algo';
       return { press: 'interact', text: `${what}, que tengo hambre` };
     },
@@ -258,7 +277,7 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
   },
   heart: {
     at: ({ s }) => (s.night && pests(s).length > 0 ? HEART : null),
-    say: () => ({ press: null, text: 'Defiende mi corazón hasta que amanezca' }),
+    say: ({ knows }) => ({ press: knows('shoot') ? null : 'fire', text: 'Defiende mi corazón hasta que amanezca' }),
     warns: true,
     reach: 100,
     up: 46,
@@ -333,7 +352,17 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
 };
 
 /** What happens at any moment. The first one with an occasion is said. */
-const ANY_MOMENT: readonly LessonName[] = ['fallen', 'restless', 'awakened', 'heart', 'shoot', 'hungry', 'full'];
+const ANY_MOMENT: readonly LessonName[] = [
+  'fallen',
+  'restless',
+  'awakened',
+  // The key goes before what it is for.
+  'shoot',
+  'heart',
+  'dusk',
+  'hungry',
+  'full',
+];
 /** And the first day. */
 const FIRST_DAY: readonly LessonName[] = [
   'feed',

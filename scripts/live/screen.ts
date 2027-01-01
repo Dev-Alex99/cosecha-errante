@@ -6,12 +6,14 @@ import {
   ARENA_RY,
   BARN,
   BARN_MOST,
+  BEAST,
   Crop,
   DAY_TICKS,
   EnemyKind,
   NESTS,
   NIGHT_TICKS,
   PLOTS,
+  Stage,
 } from '../../packages/shared/src/index.ts';
 import { unwatched, type OpenBrowser } from '../ver/browser.ts';
 import { LONGEST_HANDS, OF_A_BOSS, fillScreen, findCollisions } from '../ver/filled.ts';
@@ -143,6 +145,35 @@ describe.concurrent('the screen', { timeout: 60_000 }, () => {
       );
     }
     expect(wrong).toEqual([]);
+  });
+
+  it('over a ripe plant it is read that the key harvests, though the beast asks to plant beside it', async ({
+    expect,
+    live,
+  }) => {
+    await live.forget();
+    const { world } = await live.play(0);
+    const { mover } = world.players.get(0)!,
+      plant = { crop: Crop.Corn, t: 0, patience: 1, compost: false, frozen: false };
+    // Nothing else to ask for: it is full, and only one bed is empty.
+    world.food = BEAST.foodMax;
+    world.enemies = [];
+    for (let i = 0; i < PLOTS.length; i++) world.plots[i] = { ...plant, stage: Stage.Growing };
+    world.plots[0] = { ...plant, stage: Stage.Empty };
+    world.plots[1] = { ...plant, stage: Stage.Ripe };
+    const read = () =>
+      live.page.evaluate(() =>
+        ['lesson', 'hint'].map((id) => {
+          const el = document.getElementById(id)!;
+          return getComputedStyle(el).visibility === 'visible' ? el.textContent : null;
+        }),
+      );
+    Object.assign(mover, { x: PLOTS[1].x, y: PLOTS[1].y + 12 });
+    await expect
+      .poll(read, { timeout: 20_000 })
+      .toEqual([expect.stringContaining('Planta aquí'), expect.stringContaining('Cosechar')]);
+    Object.assign(mover, { x: PLOTS[0].x, y: PLOTS[0].y + 12 });
+    await expect.poll(read).toEqual([expect.stringContaining('Planta aquí'), null]);
   });
 
   it('with all there is to say at once, no part of the interface is over another', async ({

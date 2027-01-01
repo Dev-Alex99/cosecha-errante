@@ -82,9 +82,8 @@ describe('escenarios', () => {
 
   it('en aviso se inquieta una planta de cada cultivo, cuando la anterior ya ha despertado', () => {
     expect(warnings('aviso', 24)).toEqual({ 7: [0.5, 6.5], 10: [8.5, 14.5], 1: [16.5, 22.5] });
-    const w = buildWorld(SCENARIOS.aviso);
-    expect(new Set([7, 10, 1].map((i) => w.plots[i].crop))).toEqual(new Set(USUAL_SEEDS));
-    expect(w.enemies).toEqual([]);
+    const { plots, enemies } = buildWorld(SCENARIOS.aviso);
+    expect([new Set([7, 10, 1].map((i) => plots[i].crop)), enemies]).toEqual([new Set(USUAL_SEEDS), []]);
     const late = buildWorld(SCENARIOS['aviso-noche']);
     for (let i = 0; i < TICK_RATE; i++) late.step();
     expect([late.night, late.plots[7].stage]).toEqual([true, Stage.Restless]);

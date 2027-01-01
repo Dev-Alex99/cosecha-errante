@@ -411,8 +411,9 @@ describe('before and after', SLOW, () => {
   });
 });
 
-// Together: most of what each one takes is starting.
-describe.concurrent('the command', SLOW, () => {
+// Together: most of what each one takes is starting. Not in CI: with four cores they end no sooner, and each one would be
+// charged for the time of the others.
+describe('the command', { ...SLOW, concurrent: !process.env['CI'] }, () => {
   const few = ['--partidas', '5', '--procesos', '1', '--jugadores', '1'];
 
   it('ends with 1 when the hash is another one, and names both', async ({ expect }) => {

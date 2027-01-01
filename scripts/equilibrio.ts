@@ -18,7 +18,7 @@ import {
 } from '../packages/shared/src/index.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
-import { alarms, judge, measureTeam, ofStretches } from './equilibrio/compare.ts';
+import { alarms, judge, measureTeam, ofStretches, rivalOf } from './equilibrio/compare.ts';
 import { METRIC_NAMES, type Metric } from './equilibrio/metrics.ts';
 import { PARTS, choosePlayer, type Player } from './equilibrio/parts.ts';
 import {
@@ -238,7 +238,9 @@ async function tryVariants({ variants, metrics, player, ...options }: Options): 
     });
     say(name, teams);
   }
-  console.log(`▲ gana más que adaptativa · * cambia más de lo que explica el azar · las demás cifras, en ${FIGURES}`);
+  console.log(
+    `▲ gana más que adaptativa (soloTaller, más que ${rivalOf('soloTaller')}) · * cambia más de lo que explica el azar · las demás cifras, en ${FIGURES}`,
+  );
   if (copied)
     console.log(
       `= copiada de los números de ahora, sin ▲ ni *: en ${SAMPLE} partidas de cada tamaño de equipo no cambia nada. Con --exacto se juegan todas`,
@@ -266,7 +268,9 @@ async function run(options: Options): Promise<boolean> {
   }
   if (before) console.log(`${movesReport(before, teams)}\n`);
   else if (teams.some(({ strategy }) => !Object.hasOwn(bands, strategy))) {
-    console.log(`${winsTable(teams)}\n▲ gana más que adaptativa, ▼ gana menos: solo cuando el azar no lo explica\n`);
+    console.log(
+      `${winsTable(teams)}\n▲ gana más que adaptativa, ▼ gana menos: solo cuando el azar no lo explica. A soloTaller se le compara con ${rivalOf('soloTaller')}\n`,
+    );
     console.log(
       `${stretchesTable(teams)}\nde las que empiezan cada etapa, las que la superan (vida de la bestia al empezarla)\n`,
     );

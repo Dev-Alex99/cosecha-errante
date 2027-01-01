@@ -167,6 +167,15 @@ describe('the strategies against the one that adapts', () => {
     expect(alarms(teamsWinning({ adaptativa: [10], medio: [90], todosFuera: [90] }))).toEqual([]);
   });
 
+  it('compares whoever takes all of the workshop with who never does, which is all that they differ in', () => {
+    const more = teamsWinning({ adaptativa: [0], sinTaller: [50], soloTaller: [90] });
+    expect(alarms(more)).toContain('soloTaller gana 40 puntos más que sinTaller con 1 jugador');
+    const same = contest(teamsWinning({ adaptativa: [0], sinTaller: [90], soloTaller: [90] }));
+    expect(same.find((c) => c.strategy === 'soloTaller')?.verdict).toBe('same');
+    // Without it there is nobody to compare it with.
+    expect(alarms(teamsWinning({ adaptativa: [0], soloTaller: [90] }))).toEqual([]);
+  });
+
   it('shows it in the table', () => {
     const [, , ripe, noFarm] = winsTable(teams).split('\n');
     expect(ripe).toMatch(/^madura +90 ±6 ▲ +95 ±\d\s*$/);

@@ -192,7 +192,7 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
     const errors: unknown[] = [];
     live.page.on('pageerror', (error) => errors.push(error));
     // Neither yes nor no: its time passes. Not on the clock, or on a busy machine it would be over before it was asked for.
-    meet(() => void live.page.evaluate(() => dispatchEvent(new Event('patience-ends'))));
+    meet(() => live.meanwhile((page) => page.evaluate(() => dispatchEvent(new Event('patience-ends')))));
     expect(await live.page.evaluate(() => performance.getEntriesByType('resource').map(({ name }) => name))).toEqual(
       expect.not.arrayContaining([expect.stringMatching(new RegExp(`/(${LATER.join('|')})-[^/]*\\.webp$`))]),
     );

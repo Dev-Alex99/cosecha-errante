@@ -401,6 +401,16 @@ describe('reading what was written', () => {
 
   it.each([null, 3, 'x', [], {}])('does not accept %j', (raw) => expect(readSaved(raw)).toBeNull());
 
+  it('a plot remembers whether it grows wild, and one of before the workshop does not', () => {
+    const { world } = atTheVillage();
+    world.plots[2].wild = true;
+    const saved = JSON.parse(JSON.stringify(savedOf(world)));
+    const wild = (): unknown[] => readSaved(saved)!.journey!.plots.map((plot) => plot.wild);
+    expect(wild()).toEqual(world.plots.map((_, i) => i === 2));
+    for (const plot of saved.journey.plots) delete plot.wild;
+    expect(wild()).toEqual(world.plots.map(() => false));
+  });
+
   it('what has other limits gets those of now, and the game can go on with it', () => {
     const saved = readSaved({
       ...sample(),

@@ -1,11 +1,14 @@
-import { TextureSource } from 'pixi.js';
+import { Container, Point, Texture, TextureSource, type Sprite, type TilingSprite } from 'pixi.js';
 import { beforeEach, expect, it } from 'vitest';
-import { Crop, Ev, TICK_RATE } from '@ce/shared';
+import { Biome, Crop, Ev, TICK_RATE, World, decodeSnapshot, encodeSnapshot } from '@ce/shared';
 import { frameAt } from '../src/art/timeline.ts';
 import { SWALLOWS } from '../src/entities/beast.ts';
 import { cardOf } from '../src/entities/events.ts';
-import type { Scene } from '../src/render/layers.ts';
+import { Beast } from '../src/render/beast.ts';
+import { Layers, type Scene } from '../src/render/layers.ts';
+import type { FrameData } from '../src/render/moment.ts';
 import { Savour } from '../src/render/savour.ts';
+import { Scenery } from '../src/render/scenery.ts';
 import { packedClips } from './packed.ts';
 
 // What is seen of the beast when somebody seasons what it eats.
@@ -73,4 +76,32 @@ it('lo que sale de su boca es de su cultivo y empieza cuando la cierra', () => {
     // The first four are on their way up.
     expect([SWALLOWS - 1, SWALLOWS].map((tick) => frameAt(timeline, tick))).toEqual([3, 4]);
   }
+});
+
+it('se estremece su cabeza entera y las motas salen de ella, y antes de que llegue esa parte, nada', () => {
+  const nothing = { add() {}, puff() {} },
+    assets = {
+      sprite: () => Texture.EMPTY,
+      clip: (name: string) => clips.get(name)!,
+      leg: new Texture(),
+      shell: new Texture(),
+    };
+  const all = { assets, layers: new Layers(), lights: nothing, fx: nothing, time: 0, frame: 0 } as unknown as Scene;
+  const ground = Object.assign(new Container(), { tilePosition: new Point() }) as unknown as TilingSprite;
+  const beast = new Beast(all, new Scenery(all, ground));
+  const w = new World(1);
+  w.addPlayer(0);
+  w.start();
+  const s = decodeSnapshot(encodeSnapshot(w));
+  const heads = (): number[] => {
+    beast.draw(0, { a: s, b: s, t: 1, biome: Biome.Forest } as FrameData, { x: 0, y: 0, width: 100, height: 100 });
+    return (all.layers.land.children as Sprite[]).filter(({ visible }) => visible).map(({ x }) => x);
+  };
+  const still = heads();
+  let side = 0,
+    drawn = 0;
+  beast.savour = { shiver: () => side, draw: () => (drawn += 1) } as unknown as Savour;
+  expect([heads(), drawn]).toEqual([still, 1]);
+  side = 3;
+  expect(new Set(heads().map((x, i) => Math.round(x - still[i])))).toContain(3);
 });

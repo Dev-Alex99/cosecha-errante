@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   Btn,
+  BUILDINGS,
   Building,
   CHILI_CONE,
   CROPS,
@@ -68,6 +69,14 @@ function offers(level: number, has: readonly UpgradeId[] = [], seeds = USUAL_SEE
   });
 }
 const enemy = (w: World, kind: EnemyKind, x: number): Enemy => w.spawnEnemy(kind, x, 60)!;
+
+it('asks for more of everything to make the second half of them', () => {
+  const { Corn, Chili, Pumpkin } = Crop;
+  expect(BUILDINGS[Building.Workshop].levels.map(({ needs }) => [needs[Corn], needs[Chili], needs[Pumpkin]])).toEqual([
+    [5, 3, 1],
+    [7, 5, 2],
+  ]);
+});
 
 describe('what the workshop makes', () => {
   it('is not offered until it stands, and then one at most, with some of the usual ones next to it', () => {

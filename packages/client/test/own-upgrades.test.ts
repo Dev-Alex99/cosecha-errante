@@ -119,6 +119,15 @@ describe('con las mejoras de la granja', () => {
     expect([brambles(true), brambles(false)]).toEqual([new Set([true]), new Set([false])]);
   });
 
+  it('lo que planta quien tiene semilla brava no lleva zarza hasta que alguien la riega', () => {
+    const far = having(WildSeed, (w) => void Object.assign(w.plots[0], { stage: Stage.Empty, wild: false }));
+    press(far, Btn.Interact);
+    far.pass(ROUND);
+    const planted = far.drawn.filter(({ plots }) => plots[0].stage === Stage.Dry);
+    expect(planted.length).toBeGreaterThan(0);
+    expect(planted.some(({ plots }) => plots[0].wild)).toBe(false);
+  });
+
   it('lo que da quien sazona lleva su especia desde que pulsa si le hace algo más que alimentarla, y si no, no', () => {
     const seasoned = (crop: CropKind, mine = true): Act[] => {
       const far = having(Seasoning, hungry, mine);

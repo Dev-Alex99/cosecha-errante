@@ -24,6 +24,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      # The disk of a machine that has just started takes up to 25 s to give the first Chrome: it is read meanwhile.
+      - run: cat /opt/google/chrome/chrome > /dev/null 2>&1 &
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7

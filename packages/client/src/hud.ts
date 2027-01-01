@@ -433,7 +433,7 @@ export class Hud {
     if (this.told.has(text)) return;
     if (now && this.word === '' && !this.danger && $('#alarm').textContent === '') {
       // What was good to know is told again another time.
-      this.told.delete($('#banner').textContent);
+      if ($('#banner').classList.contains('show')) this.told.delete($('#banner').textContent);
       this.cut();
       this.endBanner(0);
     }

@@ -4,6 +4,7 @@ import { hypot } from '../../hypot.ts';
 import { clampToArena } from '../../movement.ts';
 import type { World } from '../../world.ts';
 import type { BossMind, EnemyState } from '../defs.ts';
+import { CHILI_CONE } from '../crops/chili.ts';
 import { QUEEN, statesOf, type QueenState, type Reign } from '../enemies/queen.ts';
 import { Nest, Shot } from '../ids.ts';
 import { biteHeart, enter, isAtHeart, isCrowded, losesPart, moveTo, strikeAround, wearOut } from './moves.ts';
@@ -61,6 +62,9 @@ export function tastiest({ plots }: Pick<World, 'plots'>, { x, y }: { x: number;
 /** Whether she has that plot under her jaws. */
 const isAt = ({ x, y }: Enemy, plot: number): boolean =>
   hypot(PLOTS[plot].x - x, PLOTS[plot].y - QUEEN.behind - y) <= QUEEN.reach;
+
+/** She burns, and somebody has set her on fire. */
+const isLit = (e: Enemy): boolean => e.burn > 0 && e.lastHitBy !== NO_OWNER;
 
 /** That part of all her life. */
 const gets = (e: Enemy, part: number): void => void (e.hp = Math.min(e.maxHp, e.hp + part * e.maxHp));
@@ -194,14 +198,18 @@ export function queenMind(reign: Reign): BossMind<State> {
     else if (e.cooldown === 0) enter(e, 'gnash');
   }
 
+  /** Whoever hurts her keeps her from mending, also with fire: her gown is of paper. */
+  function bother(e: Enemy<State>, damage: number): void {
+    if (e.state === 'mend') {
+      e.alone = 0;
+      enter(e, 'torn');
+    } else if (mends) e.alone = Math.max(0, e.alone - (damage / e.maxHp / mends.minds) * mends.alone);
+  }
+
   return {
     struck(e, damage, by) {
       if (by === NO_OWNER) wearOut(e, damage, parts[e.brood]);
-      // Whoever hurts her keeps her from mending.
-      else if (e.state === 'mend') {
-        e.alone = 0;
-        enter(e, 'torn');
-      } else if (mends) e.alone = Math.max(0, e.alone - (damage / e.maxHp / mends.minds) * mends.alone);
+      else bother(e, damage);
       if (e.state === 'eat' && damage > QUEEN.grip) enter(e, 'reel');
       hide(e);
     },
@@ -224,7 +232,8 @@ export function queenMind(reign: Reign): BossMind<State> {
       // Until she lays the next one.
       else if (e.dx > 0) e.dx--;
       // While nobody can reach her, nobody leaves her alone.
-      if (!isAway) e.alone++;
+      if (!isAway && mends) e.alone = Math.min(e.alone + 1, mends.alone);
+      if (isLit(e)) bother(e, CHILI_CONE.burnPerSec * DT);
       if (e.state === 'eat') return eat(w, e, lasts('eat'), reign.heals, isDone(w));
       if (e.age < lasts(e.state)) return;
       switch (e.state) {
@@ -253,7 +262,7 @@ export function queenMind(reign: Reign): BossMind<State> {
           lay(w, e.x + (e.x > 0 ? -QUEEN.beside : QUEEN.beside), e.y + 8);
       }
       if (e.state !== 'walk') enter(e, 'walk');
-      if (mends && e.hp < e.maxHp && e.alone >= mends.alone) return enter(e, 'mend');
+      if (mends && e.hp < e.maxHp && e.alone >= mends.alone && !isLit(e)) return enter(e, 'mend');
       const plot = isDone(w) ? -1 : tastiest(w, e);
       // Once she has lost her patience, nobody stops her.
       if (e.cooldown === 0 && !isDone(w) && isCrowded(w, e, QUEEN.near)) return enter(e, 'raise');

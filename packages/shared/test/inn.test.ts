@@ -181,6 +181,49 @@ describe('la cantora', () => {
   });
 });
 
+describe('quien se hospeda, con cebollas', () => {
+  const { Growing, Restless, Dry } = Stage,
+    { food } = CROPS[Crop.Onion],
+    { grows } = CROPS[Crop.Onion].effect!.weeps!;
+  const gives = (w: World, id: number): void =>
+    w.applyInput(id, input({ buttons: Btn.Interact, crop: Crop.Onion, ax: 0 }));
+  const AT_MOUTH = { guest: Guest.Usual, x: MOUTH.x, y: MOUTH.y },
+    AFAR = { guest: Guest.Muleteer, x: MOUTH.x - 50, y: MOUTH.y + 90 };
+
+  it('lo que llora la bestia no hace crecer lo que oye a la cantora, y sí lo demás', () => {
+    const w = playing(singer(1), AT_MOUTH);
+    w.seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+    const far = PLOTS.findIndex(({ x, y }) => Math.hypot(x - PLOTS[1].x, y - PLOTS[1].y) >= SONG.radius);
+    while (w.plots.length <= far) w.plots.push({ ...w.plots[0] });
+    for (const i of [1, far]) Object.assign(w.plots[i], { stage: Growing, t: 10, crop: Crop.Corn });
+    w.players.get(0)!.deed = Deed.Sing;
+    gives(w, 1);
+    expect([w.plots[1].t, w.plots[far].t]).toEqual([10, 10 + grows]);
+  });
+
+  it('una cebolla inquieta no despierta mientras le cantan, ni pierde lo que le quedaba', () => {
+    const w = playing(singer(1));
+    Object.assign(w.plots[1], { stage: Restless, t: CROPS[Crop.Onion].restless - 1 - SONG.after, crop: Crop.Onion });
+    run(w, SONG.after + 90);
+    expect([w.players.get(0)!.deed, w.plots[1].stage]).toEqual([Deed.Sing, Restless]);
+    w.applyInput(0, input({ mx: 1 }));
+    Object.assign(w.players.get(0)!.mover, { x: 0, y: 150 });
+    run(w, 3);
+    expect(w.plots[1].stage).toBe(Stage.Empty);
+  });
+
+  it.each([40, BEAST.foodMax - 2])('el arriero la da desde lejos con %i de comida, y riega igual', (before) => {
+    const w = playing(AFAR);
+    w.seeds = [Crop.Corn, Crop.Chili, Crop.Onion];
+    Object.assign(w, { food: before });
+    Object.assign(w.plots[1], { stage: Dry, crop: Crop.Corn });
+    gives(w, 0);
+    expect(w.food).toBeCloseTo(Math.min(BEAST.foodMax, before + food * 0.75));
+    expect(w.plots[1].stage).toBe(Growing);
+    expect(w.events.map(({ type }) => type)).toEqual(expect.arrayContaining([Ev.Toss, Ev.Weep]));
+  });
+});
+
 describe('el arriero', () => {
   const REACH = GUESTS[Guest.Muleteer].stats.mouthReach!;
   /** As far as that from the mouth, over the edge of the shell that is closest to it. */

@@ -124,7 +124,9 @@ function wakeUp(w: World, i: number): void {
 function weep(w: World, crop: CropKind): void {
   const { waters = 0, grows = 0 } = CROPS[crop].effect?.weeps ?? {};
   if (grows === 0) return;
-  for (const plot of w.plots) if (plot.stage === Stage.Growing && !plot.frozen) plot.t += grows;
+  const singers = singersOf(w);
+  for (const [i, plot] of w.plots.entries())
+    if (plot.stage === Stage.Growing && !plot.frozen && !isSung(singers, i)) plot.t += grows;
   const dry = OUTWARDS.filter((i) => w.plots[i]?.stage === Stage.Dry && !w.plots[i].frozen);
   for (const i of dry.slice(0, waters)) {
     Object.assign(w.plots[i], { stage: Stage.Growing, t: 0, patience: 1 });

@@ -1,6 +1,19 @@
 import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
-import { CROPS, EnemyKind, MOUTH, PLOTS, Phase, SAP, Shot, Stage } from '../../packages/shared/src/index.ts';
+import {
+  Building,
+  CROPS,
+  EnemyKind,
+  Guest,
+  MOUTH,
+  PLOTS,
+  Phase,
+  RUINS,
+  SAP,
+  Shot,
+  Stage,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -38,19 +51,25 @@ async function tap(page: Page, sel: string): Promise<void> {
 }
 
 /** All of it with taps: a mouse that moves takes the buttons away. */
-async function begin(page: Page, way: '#create' | '#solo'): Promise<void> {
+async function begin(page: Page, way: '#create' | '#solo', before = (): void => {}): Promise<void> {
   await page.waitForSelector('body.touch');
   await page.tap(way);
   await page.waitForSelector('#lobby[open]');
+  before();
   await page.tap('#go');
   await page.waitForSelector('#lobby:not([open])');
   await page.waitForSelector('#touch');
 }
-async function play({ page, manager }: Live) {
-  await begin(page, '#create');
-  const { world } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host;
+const worldOf = ({ page, manager }: Live): World =>
+  manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host.world;
+/** `before`: what is done to the world before setting off. */
+async function play(live: Live, before?: (world: World) => void) {
+  await begin(live.page, '#create', () => before?.(worldOf(live)));
+  const world = worldOf(live);
   return { world, me: world.players.get(0)! };
 }
+
+const INN = { ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } };
 
 /** What can be pressed in what is open and a fingertip, of 44 px, would not find: how wide and high it is for a finger. */
 const tooSmall = (page: Page, box: string): Promise<string[]> =>
@@ -111,6 +130,31 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
     // As with its key, a touch that lasts goes on with what comes next, and on a busy machine this one may have watered.
     world.plots[1].stage = Stage.Dry;
     await expect.poll(word).toEqual(['Regar', false]);
+  });
+
+  it('whoever throws the food does it from afar with a touch each time, and not by leaving the finger', async ({
+    expect,
+    live,
+  }) => {
+    const { page } = live,
+      { world, me } = await play(live, (lobby) => {
+        lobby.setVillage(INN);
+        lobby.setGuest(0, Guest.Muleteer);
+      });
+    world.stock = [9, 9, 9, 9];
+    world.food = 10;
+    Object.assign(me.mover, { x: MOUTH.x - 50, y: MOUTH.y + 92 });
+    await expect.poll(() => page.$eval('[data-zone=interact]', (el) => el.textContent)).toBe('Lanzar');
+    const left = () => world.stock.reduce((sum, units) => sum + units, 0);
+    const stays = await touch(page, '[data-zone=interact]');
+    await expect.poll(left).toBe(35);
+    // Longer than it takes to rest from one.
+    const { tick } = world;
+    await expect.poll(() => world.tick).toBeGreaterThan(tick + 30);
+    expect(left()).toBe(35);
+    await stays.end();
+    await tap(page, '[data-zone=interact]');
+    await expect.poll(left).toBe(34);
   });
 
   it('over the crops there is one line at a time, and first what can be done there', async ({ expect, live }) => {
@@ -282,7 +326,7 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       live,
     }) => {
       await live.calm();
-      const { page, manager } = live,
+      const { page } = live,
         small: Record<string, string[]> = {};
       await onPhone(page, width, height);
       await page.waitForSelector('body.touch');
@@ -299,6 +343,15 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       await page.tap('#create');
       await page.waitForSelector('#lobby.grown[open]');
       await look('room', '#lobby');
+      const world = worldOf(live);
+      world.setVillage(INN);
+      await page.waitForSelector('#guests:not([hidden])');
+      // There is so much to choose that the link gives way to the button that copies it.
+      await expect.poll(() => page.$eval('#lobbyLink', (el) => el.checkVisibility())).toBe(false);
+      await look('inn', '#lobby');
+      expect(await page.$eval('#lobby', (el) => el.scrollHeight - el.clientHeight)).toBe(0);
+      await tap(page, '#guests label:nth-of-type(3)');
+      await expect.poll(() => world.players.get(0)!.guest).toBe(Guest.Muleteer);
       await page.tap('#go');
       await page.waitForSelector('#touch');
       // While the camera comes down there is nothing to pause.
@@ -318,7 +371,6 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       expect(await seen()).toBe(0);
       await page.$eval('#pause', (el) => (el as HTMLDialogElement).close());
       await expect.poll(seen).toBe(6);
-      const { world } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host;
       world.phase = Phase.Won;
       await page.waitForSelector('#lobby.ready');
       await look('end', '#lobby');

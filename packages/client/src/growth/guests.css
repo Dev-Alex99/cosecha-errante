@@ -248,3 +248,30 @@
     image-rendering: pixelated;
   }
 }
+/* As high as a fingertip: see that of the menu, in style.css. By the tree they go in one line, and only what the finger
+   finds around them grows. */
+@media (pointer: coarse) {
+  #lobby:not(.told) #guests label {
+    min-height: 44px;
+  }
+  #lobby.grown:not(.told) #guests {
+    margin-top: 12px;
+  }
+  #lobby.told > #guests:not([hidden]) {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0 1rem;
+  }
+  #lobby.told > #guests legend {
+    margin-bottom: 5px;
+  }
+  #lobby.told > #guests label::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: 44px;
+    translate: -50% -50%;
+  }
+}

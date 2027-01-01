@@ -75,8 +75,10 @@ function copies(button: HTMLElement, text: () => string): void {
       say('Copiado');
       mark('copied', button);
     } catch {
-      const range = document.createRange();
-      range.selectNodeContents($('#lobbyLink'));
+      const range = document.createRange(),
+        link = $('#lobbyLink');
+      link.classList.add('wanted');
+      range.selectNodeContents(link);
       getSelection()?.removeAllRanges();
       getSelection()?.addRange(range);
       say('Cópialo a mano');

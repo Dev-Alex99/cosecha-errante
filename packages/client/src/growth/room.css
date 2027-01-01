@@ -145,7 +145,7 @@ body:has(#lobby.grown[open]) #hud {
 /* As high as a fingertip: see that of the menu, in style.css. */
 @media (pointer: coarse) {
   #lobby.grown #difficulty {
-    gap: 0;
+    row-gap: 0;
     margin-top: calc(8 * var(--u));
   }
   #lobby.grown #difficulty legend {
@@ -157,5 +157,12 @@ body:has(#lobby.grown[open]) #hud {
   }
   #lobby.grown .row {
     margin-top: 0;
+  }
+  /* A button copies it. Unless the browser does not let it: see `copies`, in room.ts. */
+  #lobby.tight #lobbyLink:not(.wanted) {
+    display: none;
+  }
+  #lobby.tight .row {
+    margin-top: 8px;
   }
 }

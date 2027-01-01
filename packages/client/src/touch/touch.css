@@ -277,12 +277,17 @@
   position: fixed;
   top: max(46px, env(safe-area-inset-top));
   left: max(1rem, env(safe-area-inset-left));
-  right: calc(max(1rem, env(safe-area-inset-right)) + 172px);
+  /* As far as the button to dodge. */
+  right: calc(max(1rem, env(safe-area-inset-right)) + 208px);
   max-width: 31rem;
   margin-inline: auto;
 }
 .touch #cards[hidden] {
   translate: 0 -130%;
+}
+/* One over the other, in the narrowest ones. */
+.touch #cards button {
+  min-height: 44px;
 }
 .touch #cards:not([hidden]) button {
   pointer-events: auto;
@@ -300,8 +305,39 @@
 .touch #journey {
   top: 56px;
 }
+/* Between the left thumb and the button of the crop, which there is nearer. */
+@media (max-width: 620px) {
+  .touch #below,
+  .touch #below:has(#cards:not([hidden])) {
+    right: 60px;
+  }
+  .pick {
+    translate: -30px 0;
+  }
+}
+/* Under the list of who plays is the button that does things: there is only room for the shape of each one. */
+@media (max-height: 340px) {
+  .touch #team {
+    display: flex;
+    justify-content: end;
+    gap: 0.6rem;
+  }
+  .touch #team li {
+    gap: 0;
+    font-size: 0;
+  }
+  [data-zone='interact'] {
+    --bottom: 140px;
+  }
+}
 @media (max-width: 740px) {
-  /* There they do not fit beside the journey. What is left of the night stays. */
+  .touch #cards {
+    right: calc(max(1rem, env(safe-area-inset-right)) + 172px);
+  }
+  /* There they do not fit beside the journey. What is left of the night stays, in two lines if it is long. */
+  .touch #hud:has(#cards:not([hidden])) {
+    --trip: 170px;
+  }
   .touch #hud:has(#cards:not([hidden])) :is(#route, #stages) {
     visibility: hidden;
   }

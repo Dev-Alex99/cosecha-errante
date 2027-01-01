@@ -304,6 +304,8 @@ Para un cambio de estructura. Graba partidas de bots con el código de `origin/m
 
 Si un dato pasa a decirse con otros campos, `IGUAL` se convierte en `INCOMPLETO`: calcula los antiguos en `scripts/repetir/former.ts` para que también se comparen.
 
+Aquí ocupa el turno unos 40 s. En la CI, nada: [así](#en-la-ci-sin-ocupar-el-turno).
+
 ## Demostrar que la imagen no cambió
 
 ```sh
@@ -316,6 +318,20 @@ Las dos versiones juegan a la vez y se compara cada cuadro, punto por punto, y l
 - **Si cambias un dibujo a propósito,** pon en el PR qué escenarios salen `DISTINTO` y comprueba que son los que esperabas. Uno de más es un accidente.
 - **`IGUAL` solo vale para lo que se ve en esos pasos.** Si lo que tocaste no sale (nadie arde en `noche-48`), elige otro escenario o escribe `--pasos` que lo enseñen. El menú y la sala no se comparan.
 - **`en una sola de las dos veces`** no es tu cambio: la tarjeta gráfica pinta a veces algún punto de otra manera, y solo cuenta lo que cambia también al repetir.
+
+### En la CI, sin ocupar el turno
+
+```sh
+gh workflow run comparar.yml -f rama=<rama> -f orden='ver todos --contra origin/main'       # unos 8 minutos
+gh workflow run comparar.yml -f rama=<rama> -f orden='repetir --contra origin/main'         # unos 2
+```
+
+**Es lo normal para `todos` y para `repetir`.** Aquí, solo los escenarios que estés arreglando. Seis máquinas se reparten los escenarios o las partidas, y el informe, el mismo que saldría aquí, está en el resumen de la ejecución y en `gh run download <id> -n comparar`, con el `distinto.png` de cada escenario que cambia. Búscala con `gh run list -w comparar.yml`.
+
+- **La rama, subida y al día con `main`.** Si no, el informe empieza con un `AVISO` y cuenta también los cambios de otros.
+- **Si falta una parte no hay veredicto:** dice qué escenarios faltan y termina en rojo, igual que con un `DISTINTO`. Lee el informe antes de decidir.
+- **Va de una en una,** con su propia cola, aparte de la de `partidas.yml`. Un escenario distinto se juega dos veces, así que, si cambian todos, tarda cerca del doble.
+- **Sin tarjeta gráfica pinta Mesa,** punto por punto igual en las dos versiones. `medir` y `luz` siguen aquí: miden con la tarjeta, y sin ella `luz` da otras cifras.
 
 ## Atacar tus propias pruebas
 

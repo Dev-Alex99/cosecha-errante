@@ -47,24 +47,40 @@ export function alarmText({ phase, enemies }: Pick<Snapshot, 'phase' | 'enemies'
   return loose === 1 ? `¡${name} va al corazón! Acércate` : `¡${loose} plantas van al corazón! Acércate`;
 }
 
-/**
- * Whether something does not fit in the store: a harvest of that many units within reach, or what is already on the
- * ground. A full store is not news by itself: every game starts with one.
- */
-export const isTight = (stock: readonly number[], barn: number, onGround: number, harvest: number): boolean =>
-  harvest > roomIn(stock, barn) || (onGround > 0 && roomIn(stock, barn) === 0);
+/** How many heaps there are on the ground that will run out, or that will not: what a boss left. */
+export function heapsOf(pickups: Snapshot['pickups'], stays: boolean): number {
+  let heaps = 0;
+  for (const heap of pickups.values()) if (heap.stays === stays) heaps++;
+  return heaps;
+}
 
-/** `barn`: the room that is not taken by what is under the ice. */
+/**
+ * Whether something that will be lost does not fit in the store: a harvest of that many units within reach, or what is
+ * already on the ground. A full store is not news by itself: every game starts with one.
+ */
+export const isTight = (
+  stock: readonly number[],
+  barn: number,
+  pickups: Snapshot['pickups'],
+  harvest: number,
+): boolean => harvest > roomIn(stock, barn) || (roomIn(stock, barn) === 0 && heapsOf(pickups, false) > 0);
+
+/** With a full store: what a boss left is in no hurry. */
+const WAITS = ' · lo que dejó el jefe espera en el suelo';
+
+/** `barn`: the room that is not taken by what is under the ice. `waits`: what a boss left does not fit. */
 export function storeText(
   stock: readonly number[],
   barn: number,
   tight: boolean,
   iced: readonly number[] = [],
+  waits = false,
 ): string {
   let ice = 0;
   for (const units of iced) ice += units;
   const frozen = ice > 0 ? ` · ${ice} en el hielo` : '';
-  return `Almacén ${barn + ice - roomIn(stock, barn)}/${barn + ice}${frozen}${tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : ''}`;
+  const more = tight ? ` · lo que no cabe cae al suelo y dura ${PICKUP.life / TICK_RATE} s` : waits ? WAITS : '';
+  return `Almacén ${barn + ice - roomIn(stock, barn)}/${barn + ice}${frozen}${more}`;
 }
 
 /** What a harvest leaves on the ground, or nothing if it all fits. */

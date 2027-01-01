@@ -336,8 +336,8 @@ describe('lo que se crea a mitad de un recorrido', () => {
       if (type === Ev.Pickup && rest[2] === Crop.Corn) w.dropPickup(Crop.Pumpkin, 200, 0);
     };
     w.pickups.push(
-      { id: 900, crop: Crop.Corn, x, y, lives: [9] },
-      { id: 901, crop: Crop.Chili, x: -200, y: 0, lives: [9] },
+      { id: 900, crop: Crop.Corn, x, y, lives: [9], stays: false },
+      { id: 901, crop: Crop.Chili, x: -200, y: 0, lives: [9], stays: false },
     );
     w.step();
     expect(w.pickups.map((k) => k.crop)).toEqual([Crop.Chili, Crop.Pumpkin]);

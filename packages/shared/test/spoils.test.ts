@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
   ARENA_RX,
   Biome,
+  DAY_TICKS,
   EnemyKind,
   Ev,
   Leg,
+  PICKUP,
   SPOILS,
   World,
   clampToArena,
@@ -97,5 +99,26 @@ describe('lo que deja un jefe', () => {
       clampToArena(kept);
       expect(kept).toEqual(at);
     }
+  });
+
+  it('espera en el suelo del caparazón hasta que la bestia deja el pueblo', () => {
+    // The ice is the second land or the third: after it there is a village only if it is not the last one.
+    const w = fallen(EnemyKind.WhiteHunger);
+    run(w, SPOILS.lands + 1);
+    const places = (): { x: number; y: number }[] =>
+      w.pickups.filter(({ stays }) => stays).map(({ x, y }) => ({ x, y }));
+    const there = places();
+    expect(there).toHaveLength(3);
+    expect(w.leg).toBe(Leg.Descent);
+    w.dropPickup(w.seeds[0], 0, 100);
+    while (w.leg !== Leg.Village || w.choice.length > 0) run(w, 1);
+    for (let i = 0; i < PICKUP.life * 2 && w.clock < DAY_TICKS - 5; i++) run(w, 1);
+    expect(w.leg).toBe(Leg.Village);
+    expect(places()).toEqual(there);
+    w.dropPickup(w.seeds[0], 0, 100);
+    while (w.leg === Leg.Village) run(w, 1);
+    expect(w.leg).toBe(Leg.Road);
+    // What had just fallen goes on, as always.
+    expect(w.pickups.map(({ stays }) => stays)).toEqual([false]);
   });
 });

@@ -162,8 +162,10 @@ export function encodeSnapshot(w: World): Uint8Array {
   listWithIds(w.pickups, (k) => {
     out.put(k.crop, CROP);
     place(k);
-    out.put(Math.min(MOST_UNITS, k.lives.length), UNITS);
-    out.put(Math.min(MOST_UNITS, countGoing(k.lives)), UNITS);
+    const units = Math.min(MOST_UNITS, k.lives.length);
+    // No heap has none, so that says that it stays, and then how many there are goes where those about to go would.
+    out.put(k.stays ? 0 : units, UNITS);
+    out.put(k.stays ? units : Math.min(MOST_UNITS, countGoing(k.lives)), UNITS);
   });
   list(w.events, (e) => {
     out.put(e.type, KIND);

@@ -200,6 +200,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   mirador: 'captura interactuar esperar:500 usar:3 interactuar rafaga:16:120:todo captura',
   'rumbo-4': 'captura mejoras esperar:600 captura elegir:1 rafaga:8:90:todo captura mejoras esperar:600 captura',
   'pueblo-en-pie': 'captura rafaga:12:300:todo captura',
+  botin: 'el pueblo con el almacén lleno y lo que dejó el Rescoldo en el suelo, que se va con la bestia a los 12 s',
   partida: 'captura esperar:3500 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
   'boca-4': 'mover:d:700 esperar:500 captura',

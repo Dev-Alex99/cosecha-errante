@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ARENA_RX,
   BARN_MOST,
   BUILDINGS,
   Biome,
@@ -13,6 +14,7 @@ import {
   Keeper,
   Leg,
   NIGHT_TICKS,
+  PICKUP,
   PLAYER,
   PLOTS,
   Phase,
@@ -20,6 +22,7 @@ import {
   RecordedHost,
   Replay,
   SAP,
+  SPOILS,
   STOP,
   STRETCHES,
   Stage,
@@ -30,6 +33,7 @@ import {
   readSaved,
   savedOf,
   sec,
+  spoilAt,
   type Saved,
   type Village,
   type World,
@@ -80,6 +84,44 @@ const back = (w: World, seats: number[] = [0]): GameHost => {
 const shape = (w: World) => ({ ...journeyOf(w), village: w.village });
 
 describe('a journey that waits at the village', () => {
+  it('still has what a boss left, and nothing else of what was on the ground', () => {
+    const { world: before } = atTheVillage();
+    const here = { crop: Crop.Corn, x: 50, y: 40 };
+    before.pickups = [
+      { id: 900, ...here, lives: [700], stays: true },
+      { id: 901, ...here, x: 90, lives: [700, 700], stays: false },
+    ];
+    const { world: after } = back(before);
+    after.start();
+    expect(after.pickups).toEqual([{ id: expect.any(Number), ...here, lives: [PICKUP.life], stays: true }]);
+  });
+
+  it('has it even if it was still in the air on the way down', () => {
+    const { world: before } = atTheVillage();
+    Object.assign(before, { leg: Leg.Descent, pickups: [], spoils: [{ x: 60, y: 0, yields: 1, left: 9 }] });
+    const { world: after } = back(before);
+    expect(after.spoils).toEqual([]);
+    expect(after.pickups.map(({ crop, x, y }) => ({ crop, x, y }))).toEqual(
+      before.seeds.map((crop, slot) => ({ crop, ...spoilAt({ x: 60, y: 0 }, slot) })),
+    );
+  });
+
+  it('is read from a file that does not say it, and nobody writes in one more than a boss leaves', () => {
+    const { world } = atTheVillage(),
+      saved = JSON.parse(JSON.stringify(savedOf(world)));
+    const read = (pickups: unknown) =>
+      readSaved({ ...saved, journey: { ...saved.journey, pickups } })?.journey?.pickups;
+    expect(read(undefined)).toEqual([]);
+    const one = { crop: Crop.Corn, x: 50, y: 40 };
+    expect(read(Array(60).fill(one))).toHaveLength(SPOILS.slots);
+    // Another version may have had a larger shell, or the crops that this journey does not carry.
+    const [far] = read([{ ...one, x: 5000 }])!;
+    expect(far.x).toBeLessThan(ARENA_RX);
+    expect(read([{ ...one, crop: Crop.Onion }])).toEqual([]);
+    for (const wrong of ['corn', [3], [{ ...one, crop: 99 }], [{ ...one, y: null }]])
+      expect(read(wrong)).toBeUndefined();
+  });
+
   it('goes on another day as it was, with what each one has', () => {
     const { world: before } = atTheVillage();
     const host = back(before, [0, 1]);
@@ -422,8 +464,7 @@ const LEFT_OUT: Record<string, string> = {
   luck: 'how the last vote ended, which everybody has seen',
   enemies: 'none at the village',
   projectiles: 'nobody shoots there',
-  pickups: 'what is on the ground is lost',
-  spoils: 'they have already fallen on the way down to the village',
+  spoils: 'as if they had already fallen, with the rest of what is on the ground',
   events: 'what happened in the last step',
   iced: 'the ice melts when the White Hunger falls',
   dimmed: 'the lanterns are lit again when she falls',

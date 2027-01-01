@@ -190,4 +190,6 @@ export interface Pickup {
   y: number;
   /** The ticks that each unit has left, the oldest one first: to fall on others neither lengthens nor shortens them. */
   lives: number[];
+  /** What a boss left: it does not run out. It is there until the beast leaves the village. */
+  stays: boolean;
 }

@@ -136,7 +136,7 @@ describe('jugador ausente', () => {
     place(host, 1, 105, 60);
     Object.assign(player(host, 0), { hp: 0, downed: true });
     host.setAbsent(1, true);
-    host.world.pickups.push({ id: 1, crop: Crop.Corn, x: 105, y: 60, lives: [900] });
+    host.world.pickups.push({ id: 1, crop: Crop.Corn, x: 105, y: 60, lives: [900], stays: false });
     const [corn] = host.world.stock;
     run(host, PLAYER.reviveTicks + 5);
     expect(player(host, 0).downed).toBe(true);

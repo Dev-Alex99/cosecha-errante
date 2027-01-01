@@ -2,6 +2,7 @@ import { DAY_TICKS, HILL, STOP, WAY, sec } from './config.ts';
 import { BUILDINGS, Biome, Building } from './content/index.ts';
 import { Leg } from './entities.ts';
 import { fillStore, place, plantFor, ripenAll, type Scenario } from './scenario-parts.ts';
+import { layDown, spoilsOf } from './systems/pickups.ts';
 import { RUINS, withRelic, type Village } from './village.ts';
 import type { World } from './world.ts';
 
@@ -144,6 +145,18 @@ export const VILLAGE_SCENARIOS = {
       w.pointTo(1, Biome.Volcano);
       w.pointTo(2, Biome.Ice);
       w.pointTo(3, Biome.Volcano);
+    },
+  },
+
+  /** With a full store and what the Rescoldo left still on the shell: the beast goes on in twelve seconds. */
+  botin: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      atTheVillage(w);
+      Object.assign(w, { clock: DAY_TICKS - sec(12), route: Biome.Volcano });
+      for (const spoil of spoilsOf({ x: 80, y: -20, yields: 4 }, w.seeds)) layDown(w, spoil);
+      place(w, 0, 30, 60);
     },
   },
 

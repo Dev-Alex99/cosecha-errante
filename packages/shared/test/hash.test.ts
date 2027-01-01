@@ -9,7 +9,7 @@ function fullWorld(): World {
   const w = buildWorld(SCENARIOS['noche-48']);
   w.projectiles.push({ id: 900, kind: 0, owner: 0, x: 1, y: 2, vx: 3, vy: 4, life: 5, damage: 6, hits: 1, struck: 7 });
   w.spoils.push({ x: 5, y: 6, yields: 7, left: 8 });
-  w.pickups.push({ id: 901, crop: 0, x: 1, y: 2, lives: [3, 4] });
+  w.pickups.push({ id: 901, crop: 0, x: 1, y: 2, lives: [3, 4], stays: false });
   w.events.push({ type: Ev.Hit, x: 1, y: 2, a: 3, target: 0 });
   for (const p of w.players.values())
     Object.assign(p, { upgrades: [Upgrade.Trial], offer: [Upgrade.Trial], vote: Boon.Well, road: Biome.Ice });

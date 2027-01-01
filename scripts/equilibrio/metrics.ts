@@ -112,6 +112,11 @@ export const METRICS = {
     read: (r) => r.ember && r.ember.plants * 100,
     unit: '% de su vida que le quitan las plantas despiertas',
   },
+  botinJefe: { read: (r) => r.spoils?.left ?? null, unit: 'unidades que dejan los jefes, si dejan algo' },
+  botinRecogido: {
+    read: (r) => r.spoils && (r.spoils.taken / r.spoils.left) * 100,
+    unit: '% de ellas que alguien recoge',
+  },
   hambreCae: { read: (r) => r.hunger?.seconds ?? null, unit: 'segundos hasta que cae el Hambre Blanca, si cae' },
   hambreEscarcha: { read: (r) => r.hunger?.frost ?? null, unit: 'segundos que dura la escarcha' },
   hambreVentisca: { read: (r) => r.hunger?.blizzard ?? null, unit: 'segundos que dura la ventisca' },

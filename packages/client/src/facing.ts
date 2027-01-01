@@ -1,5 +1,5 @@
-import { Phase, sec, type Snapshot } from '@ce/shared';
-import { bossOf } from './alerts.ts';
+import { Phase, isStop, sec, type Snapshot } from '@ce/shared';
+import { bossOf, heapsOf } from './alerts.ts';
 import { ENEMY_CARDS } from './entities/index.ts';
 import type { Hud } from './hud.ts';
 
@@ -18,6 +18,14 @@ export function bossTip(s: Pick<Snapshot, 'enemies' | 'phase'>): string | null {
 function isForNow(s: Pick<Snapshot, 'enemies'>): boolean {
   const boss = bossOf(s);
   return boss !== null && ENEMY_CARDS[boss.kind].words?.now?.[boss.state] === true;
+}
+
+/** Of what one leaves, when it is on the ground. At the end of the journey no village comes after it. */
+export function spoilsTip(s: Pick<Snapshot, 'pickups' | 'phase' | 'leg'>): string | null {
+  if (s.phase !== Phase.Playing || heapsOf(s.pickups, true) === 0) return null;
+  return isStop(s)
+    ? 'Lo que deja un jefe no caduca: espera en el suelo hasta que la bestia salga del pueblo'
+    : 'Lo que deja un jefe no caduca: espera en el suelo hasta el final';
 }
 
 /** A cut in the network shorter than this is not somebody leaving. What is said of the boss at that moment also goes first. */
@@ -70,7 +78,7 @@ export class Facing {
 
   explain(hud: Pick<Hud, 'tip' | 'advise'>, s: Snapshot): void {
     // Asked for as long as it does that: the news of its arrival are longer than what it takes to climb.
-    const tip = bossTip(s),
+    const tip = bossTip(s) ?? spoilsTip(s),
       fewer = this.fewer.see(s);
     if (tip) hud.tip(tip, BOSS_TIP, isForNow(s));
     if (fewer && hud.advise(fewer, 3)) this.fewer.said();

@@ -125,6 +125,7 @@ Un tick son 33,3 ms. Los fotogramas son una referencia, no una cuota.
 | Despertar | 6 | La tierra revienta, con un anillo en el suelo, y sale el cuerpo |
 | Cosechada, devorada, perdida | 4-6 | Tirón y hojas al aire, bocados, o se marchita |
 | Botín | 4, bucle | Bota y destella; los últimos 5 s parpadea más deprisa |
+| Lo que deja un jefe | 5, una vez | El mismo fruto, quieto, y una corona de hierba y flores (`wreath`) que se abre al caer: no tiene prisa |
 
 ### La planta que va a despertar
 

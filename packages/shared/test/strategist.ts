@@ -15,6 +15,7 @@ import {
   angleDiff,
   computeStats,
   isInTears,
+  isStop,
   sec,
   type CropKind,
   type Enemy,
@@ -401,10 +402,11 @@ export class Strategist {
     // A full store takes nothing, and what is on the ground waits a while.
     if (w.room() === 0) return false;
     let best: Point | null = null,
-      bestD = 110;
+      bestD = Infinity;
     for (const pickup of w.pickups) {
       const d = distance(pickup, me);
-      if (d < bestD) {
+      // At the village there is time to go for what a boss left, wherever it is.
+      if (d < bestD && (d < 110 || (pickup.stays && isStop(w)))) {
         bestD = d;
         best = pickup;
       }

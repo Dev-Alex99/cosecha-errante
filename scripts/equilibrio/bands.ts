@@ -13,7 +13,7 @@ export type Bands = Partial<Record<Judged, readonly Partial<Record<Metric, Band>
 
 /** Shown with every report. Change it together with the bands. */
 export const BANDS_ORIGIN =
-  'solo se juzga la primera etapa: medio con 1 jugador en la normal, el objetivo (60-75%), y el resto, lo que daba el juego el 2026-12-31. ' +
+  'solo se juzga la primera etapa, con lo que daba el juego el 2026-12-31: no es un objetivo. ' +
   'El viaje entero se enseña sin juzgarlo hasta que cada etapa tenga su jefe';
 
 /** The rest of the journey: it gets its bands when the volcano and the ice have a boss. */
@@ -28,45 +28,43 @@ const JOURNEY = {
 };
 
 /**
- * Only the first stretch is judged. One figure is the DESIGN TARGET: who plays alone without a plan gets over it from 60 to
- * 75% of the times (docs/DISENO.md). The others are what the game gave on 2026-12-31, in at least 100 games with room
- * around it, and only say that the balance has moved: also those of `aLoMismo`, the beginners, whose own plants beat them
- * (issue #130).
+ * Only the first stretch is judged. None of these is a target: they are what the game gave on 2026-12-31, in 300 games
+ * with room around it, and only say that the balance has moved. Where it is easier it is hardly seen in `medio`, who
+ * always gets out of the forest, and it is in `aLoMismo`, the beginners.
  *
  * The targets of the whole journey are in targets.ts.
  */
 const NORMAL: Bands = {
   medio: [
-    // Measured: 68%
-    { etapa1: [60, 75], ...JOURNEY },
-    // Measured in a team: 100%
+    // Measured: 99%, and 100% in a team
+    { etapa1: [94, 100], ...JOURNEY },
     { etapa1: [94, 100], ...JOURNEY },
     { etapa1: [94, 100], ...JOURNEY },
     { etapa1: [94, 100], ...JOURNEY },
   ],
   aLoMismo: [
-    // Measured: 94%, 53%, 75%, 48%
-    { etapa1: [87, 100], ...JOURNEY },
-    { etapa1: [46, 60], ...JOURNEY },
-    { etapa1: [68, 82], ...JOURNEY },
-    { etapa1: [41, 55], ...JOURNEY },
+    // Measured: 86%, 83%, 93%, 92%
+    { etapa1: [79, 93], ...JOURNEY },
+    { etapa1: [76, 90], ...JOURNEY },
+    { etapa1: [86, 100], ...JOURNEY },
+    { etapa1: [85, 99], ...JOURNEY },
   ],
 };
 
 /**
  * In the normal difficulty a team of `medio` always gets out of the forest, and what makes the game a little easier or
  * harder is not seen. Here it almost never does, so what tells is how: how long it lasts and what its corn does. Nothing is
- * a target. With three players only one in a hundred goes on, and all their figures are of the first stretch: the margin is
- * 0.15 times the spread of one game, in 1000 on 2026-12-31. With four, the others are of more than one.
+ * a target. With three players one in seven goes on, so these are only judged in games that end there (`ofStretches`): the
+ * margin is 0.15 times the spread of one game, in 1000 on 2026-12-31. With four, half of them do.
  */
 const HARD: Bands = {
   medio: [
     {},
     {},
-    // Measured: 250 s, 236, 2195, 152
-    { segundos: [237, 263], bajas: [219, 253], porMaiz: [2010, 2380], prisa: [146, 158] },
-    // Measured: 21%
-    { etapa1: [14, 28], ...JOURNEY },
+    // Measured: 272 s, 255, 2632, 141
+    { segundos: [258, 286], bajas: [239, 271], porMaiz: [2410, 2850], prisa: [135, 147] },
+    // Measured: 52%
+    { etapa1: [45, 59], ...JOURNEY },
   ],
 };
 

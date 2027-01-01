@@ -257,7 +257,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 **Pausa.** Con Escape, quien juega solo detiene la partida entera. En una sala el juego sigue, y quien mira el menú se queda quieto donde está.
 
 **Qué se busca**, medido con bots (`pnpm equilibrio`):
-- En la dificultad normal, quien juega solo y sin plan (`medio`) supera la primera etapa entre el 60 y el 75% de las veces. El viaje entero lo acaba el 44% (31 de diciembre de 2026, con dos jefes), y se busca que sea entre el 25 y el 40% cuando cada etapa tenga el suyo. Quien juega bien lo acaba casi siempre. Un equipo mata más deprisa, aunque en la segunda y la tercera etapa le toquen más enemigos por persona: uno que ya juega bien verá la normal tranquila, y para él está la alta.
+- En la dificultad normal, quien empieza (`aLoMismo`) acaba el viaje entre el 50 y el 80% de las veces si juega solo, y entre el 20 y el 45% en un equipo que no se reparte nada. Quien ya sabe jugar, aunque no tenga un plan (`medio`), lo acaba el 80% o más, y quien juega bien, casi siempre: los dos verán la normal tranquila, y para ellos está la alta.
 - Ninguna regla fija gana más que mirar la situación, e ignorar la granja pierde. Se compara en la alta: en la normal, un equipo coordinado gana casi siempre con cualquier regla.
 
 ## Ritmo

@@ -18,6 +18,7 @@ Registro fechado de decisiones y aprendizajes. No describe el estado actual del 
 - [El Hambre Blanca](decisions/the-white-hunger.md): por qué el hielo guarda y no rompe, por qué se derrite solo y quién mataba de verdad a quien jugaba solo (31 dic 2026).
 - [Una bestia contenta ayuda, pero poco](decisions/content-beast.md): por qué un 4% y no un 10%, y por qué un bot puede ganar 30 puntos más por un cambio del 0,5% (30 dic 2026).
 - [Cada día, un bioma](decisions/a-biome-a-day.md): por qué el hielo crece × 1,15 y no × 1,25, por qué el volcán sale fácil y qué aprendió el bot (30 dic 2026).
+- [Quién dice si la normal está bien](decisions/who-tells-the-normal.md): qué fallaba en los dos bots de referencia, por qué cambiaron los objetivos y no el juego, y qué hunde a quien no se va de la boca (31 dic 2026).
 - [Tres etapas](decisions/three-stretches.md): cuánto recobra la bestia en cada paso y por qué no una cantidad fija, por qué las noches crecen también con la etapa, qué aprendió el bot y por qué hay un tope de cosas en el suelo (31 dic 2026).
 - [El pueblo entre etapas](decisions/the-village.md): por qué la parada es un día más y no un menú, qué frena la reconstrucción y cuánto cambia el juego con el granero terminado; con qué se comparó cada mejora del taller; por qué lo que deja un jefe no caduca (31 dic 2026).
 - [El aviso de que una planta despierta](decisions/waking-warning.md): por qué una flor de pétalos, por qué solo la primera tiene ondas y raíces, y qué no cupo (30 dic 2026).

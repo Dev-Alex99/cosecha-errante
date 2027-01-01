@@ -9,10 +9,10 @@ import { playAll, type Team } from './equilibrio/run.ts';
 import { byOrder, check, playTargets, type ByBiome } from './equilibrio/targets.ts';
 
 describe('the targets of the journey', () => {
-  const ALIKE: ReadonlySet<StrategyName> = new Set(['adaptativa', 'medio']);
+  const ALIKE: ReadonlySet<StrategyName> = new Set(['adaptativa', 'medio', 'aLoMismo']);
   const four = (won: number): number[] => [won, won, won, won];
   const good = {
-    normal: { adaptativa: four(97), medio: [33, 55, 55, 55], aLoMismo: four(30) },
+    normal: { adaptativa: four(97), medio: four(92), aLoMismo: [65, 30, 30, 30] },
     hard: { adaptativa: four(60), madura: four(40), faltaUno: four(50) },
     biome: { adaptativa: four(60), medio: four(30) },
   };
@@ -44,9 +44,10 @@ describe('the targets of the journey', () => {
   });
 
   it('say which one is not, on both sides and in each difficulty', () => {
-    expect(problems({ normal: { medio: [80, 10, 55, 55] } })).toEqual([
-      'normal: medio con 1 jugador, victorias 80, y el objetivo es 25-40',
-      'normal: medio con 2 jugadores, victorias 10, y el objetivo es 45-75',
+    expect(problems({ normal: { medio: [92, 70, 92, 92], aLoMismo: [90, 10, 30, 30] } })).toEqual([
+      'normal: medio con 2 jugadores, victorias 70, y el objetivo es 80-100',
+      'normal: aLoMismo con 1 jugador, victorias 90, y el objetivo es 50-80',
+      'normal: aLoMismo con 2 jugadores, victorias 10, y el objetivo es 20-45',
     ]);
     expect(problems({ hard: { adaptativa: [60, 60, 60, 95] } })).toEqual([
       'alta: adaptativa con 4 jugadores, victorias 95, y el objetivo es 45-75',
@@ -108,7 +109,14 @@ describe('the targets of the journey', () => {
         return [];
       },
     );
-    expect(asked.toSorted()).toEqual(['adaptativa 0 8', 'adaptativa 1 40', 'medio 0 40', 'medio 1 8']);
+    expect(asked.toSorted()).toEqual([
+      'aLoMismo 0 40',
+      'aLoMismo 1 8',
+      'adaptativa 0 8',
+      'adaptativa 1 40',
+      'medio 0 8',
+      'medio 1 8',
+    ]);
   });
 
   it('only tell how a whole journey through one biome is, also in its first stretch', () => {

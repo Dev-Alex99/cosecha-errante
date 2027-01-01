@@ -14,15 +14,18 @@ const OUTLASTS: Bands = {
 /**
  * What the whole journey should be like, agreed in the issues #159 and #141. The bands say that the game has moved; these,
  * where it should be. `pnpm objetivos` measures all of them at once, and no other command looks at them.
+ *
+ * Those of `medio` and `aLoMismo` in the normal difficulty changed in the issue #287, and the game did not: their bots were
+ * wrong and lost far more than somebody who plays like them, so the former figures (25-40 and 45-75 for `medio`, 10 or more
+ * for a team of beginners) asked for a game that was never the one being played. Whoever owns it had just found the normal
+ * one right, and almost easy. Whoever already plays well has the hard one.
  */
 export const TARGETS: Readonly<Record<Difficulty, Bands>> = {
   [Difficulty.Normal]: {
     adaptativa: Array.from({ length: 4 }, () => ({ victorias: [90, 100] as const })),
-    medio: [
-      { etapa1: [60, 75], victorias: [25, 40] },
-      ...Array.from({ length: 3 }, () => ({ victorias: [45, 75] as const })),
-    ],
-    aLoMismo: [{}, ...Array.from({ length: 3 }, () => ({ victorias: [10, 100] as const }))],
+    medio: Array.from({ length: 4 }, () => ({ victorias: [80, 100] as const })),
+    // Nobody tells them what to do, and the more they are, the more of them go to the same place.
+    aLoMismo: [{ victorias: [50, 80] }, ...Array.from({ length: 3 }, () => ({ victorias: [20, 45] as const }))],
     ...OUTLASTS,
   },
   [Difficulty.Hard]: { adaptativa: Array.from({ length: 4 }, () => ({ victorias: [45, 75] as const })), ...OUTLASTS },
@@ -36,12 +39,12 @@ export const APART = 10;
 /** Times as many games as the rest for those whose orders are looked at. With 200, chance alone explains 17 points. */
 const MORE = 5;
 /** Who tells whether an order is easier in each difficulty: in the other one, almost all of theirs end the same. */
-const TELLS = { [Difficulty.Normal]: 'medio', [Difficulty.Hard]: 'adaptativa' } as const satisfies Record<
+const TELLS = { [Difficulty.Normal]: 'aLoMismo', [Difficulty.Hard]: 'adaptativa' } as const satisfies Record<
   Difficulty,
   StrategyName
 >;
 /** Those that are compared, and those that leave the game, which must never be better than to stay. */
-const ALIKE = ['adaptativa', 'medio'] as const satisfies StrategyName[];
+const ALIKE = ['adaptativa', 'medio', 'aLoMismo'] as const satisfies StrategyName[];
 const LEAVE = ['todosFuera', 'faltaUno'] as const satisfies StrategyName[];
 
 /** Teams that only differ in where they walk: in a whole journey through that biome, or in one that has it second. */

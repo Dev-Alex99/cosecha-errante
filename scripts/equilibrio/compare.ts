@@ -1,3 +1,4 @@
+import { STRETCHES } from '../../packages/shared/src/index.ts';
 import type { StrategyName } from '../../packages/shared/test/strategies.ts';
 import type { Band, Bands, Judged } from './bands.ts';
 import { METRIC_NAMES, metricDef, type Metric } from './metrics.ts';
@@ -20,6 +21,13 @@ export interface Row extends Estimate {
   band: Band;
   ok: boolean;
 }
+
+/**
+ * The rows that mean something in games of that many stretches. What nothing judges is of the whole journey, and the bands
+ * are of the first stretch: whoever goes on lasts longer, shoots more and so on, and only `etapa1` stays the same.
+ */
+export const ofStretches = (rows: readonly Row[], stretches: number): Row[] =>
+  rows.filter(({ band, metric }) => (band === null ? stretches === STRETCHES : stretches === 1 || metric === 'etapa1'));
 
 /**
  * The bots that have bands against them. A result fails when its whole margin is outside the band, that is, when chance

@@ -34,6 +34,8 @@ interface Reach {
   /** -1 if there is none. */
   plot: number;
   atMouth: boolean;
+  /** The beast wants no more. */
+  full: boolean;
   /** Of the village. Null if there is none. */
   door: BuildingId | null;
   village: Village;
@@ -43,7 +45,7 @@ interface Reach {
 }
 
 /** What the interact key does there, or what is happening to them. */
-export function hintText({ s, farm, me, plot, atMouth, door, village, crop, stats, shell }: Reach): string {
+export function hintText({ s, farm, me, plot, atMouth, full, door, village, crop, stats, shell }: Reach): string {
   if (s.phase !== Phase.Playing || !me) return '';
   if (me.downed)
     return s.players.some((p) => p.id !== me.id && !p.absent)
@@ -53,7 +55,7 @@ export function hintText({ s, farm, me, plot, atMouth, door, village, crop, stat
   const name = CROPS[crop].name.toLowerCase();
   if (atMouth) {
     if (farm.stock[crop] === 0) return `No queda ${name}`;
-    return farm.food >= 99 ? 'La bestia está llena' : `${E} · ${mealText(crop, farm.food, s, stats)}`;
+    return full ? 'La bestia está llena' : `${E} · ${mealText(crop, farm.food, s, stats)}`;
   }
   if (plot < 0) return nestText(s, farm.stock, me, crop);
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);

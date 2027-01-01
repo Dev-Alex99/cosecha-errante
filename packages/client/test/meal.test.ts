@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, sec } from '@ce/shared';
-import { mealText } from '../src/meal.ts';
+import { BEAST, CROPS, Crop, Leg, Upgrade, computeStats, sec, type CropKind } from '@ce/shared';
+import { isLost, mealText } from '../src/meal.ts';
 
 const [corn, chili, pumpkin] = CROPS;
 const BASE = computeStats([]);
@@ -40,4 +40,21 @@ it('avisa del cultivo con el que se pondrá contenta', () => {
   expect(told(BEAST.content - corn.food + 1, HURT)).toBe(false);
   // With what feeds more, before.
   expect(told(BEAST.content - corn.food, sad, computeStats([Upgrade.BigRation]))).toBe(true);
+});
+
+it('lo que no cabe en la bestia se pierde, salvo que le haga algo más', () => {
+  const WHOLE = { ...HURT, beastHp: BEAST.hp as number };
+  const lost = (crop: CropKind, food: number, how = WHOLE, stats = BASE): boolean => isLost(crop, food, how, stats);
+  expect(lost(Crop.Corn, BEAST.foodMax - corn.food / 2)).toBe(false);
+  expect(lost(Crop.Corn, BEAST.foodMax - corn.food / 2 + 0.1)).toBe(true);
+  // Bigger rations are lost sooner.
+  expect(lost(Crop.Corn, BEAST.foodMax - corn.food / 2, WHOLE, computeStats([Upgrade.BigRation]))).toBe(true);
+  // A chilli makes it run, a pumpkin heals it, and what an onion makes it cry waters the plants.
+  const full = BEAST.foodMax - 1;
+  expect(lost(Crop.Chili, full)).toBe(false);
+  expect(lost(Crop.Chili, full, { ...WHOLE, haste: BEAST.hasteMax })).toBe(true);
+  expect(lost(Crop.Chili, full, { ...WHOLE, leg: Leg.Pass })).toBe(true);
+  expect(lost(Crop.Pumpkin, full, HURT)).toBe(false);
+  expect(lost(Crop.Pumpkin, full)).toBe(true);
+  expect(lost(Crop.Onion, full)).toBe(false);
 });

@@ -206,6 +206,9 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   botin: 'el pueblo con el almacén lleno y lo que dejó el Rescoldo en el suelo, que se va con la bestia a los 12 s',
   partida: 'captura esperar:3500 rafaga:24:200:todo captura',
   boca: 'elegir:2 captura interactuar rafaga:12:180:todo captura',
+  // It eats one and another, and then nothing more fits: once, and as whoever holds the key gives it.
+  harta:
+    'elegir:1 apuntar:390:10 interactuar esperar:1200 interactuar esperar:900 interactuar rafaga:12:110:mira captura interactuar esperar:200 interactuar esperar:200 interactuar esperar:200 interactuar rafaga:12:110:mira captura',
   'boca-4': 'mover:d:700 esperar:500 captura',
 };
 

@@ -153,6 +153,20 @@ export class OwnDeeds {
     return this.farm && !happened(this.ahead.get(i) ?? -Infinity, now) ? this.farm.plots[i] : null;
   }
 
+  /** What their body does, `k` of a tick later. */
+  draw(to: DeedNow, k: number): void {
+    const { deed, crop, age } = this.now;
+    to.deed = deed;
+    to.crop = crop;
+    to.age = age + k;
+  }
+
+  /** The plots of the screen, with what this player has done to them. */
+  drawPlots(to: PlotView[], seen: readonly PlotView[], now: number): void {
+    to.length = seen.length;
+    for (let i = 0; i < seen.length; i++) to[i] = this.plot(i, now) ?? seen[i];
+  }
+
   private guess(s: Snapshot): void {
     this.village = this.known;
     if (this.waiting.length === 0) {

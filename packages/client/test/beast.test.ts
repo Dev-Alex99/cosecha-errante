@@ -370,7 +370,7 @@ it('lo que se le da llega a su boca cuando la cierra', () => {
     const fx = {
       add(name: string, x: number, y: number, { vx, vy, g, life }: Record<'vx' | 'vy' | 'g' | 'life', number>) {
         const height = (t: number): number => y + vy * t + (g * t * t) / 2;
-        sent.push({ name, lands: x + vx * life, height: height(life), top: height(life / 2), life });
+        sent.push({ name, lands: x + vx * life, height: height(life), top: height((ARENA_RX + 76 - x) / vx), life });
       },
     };
     const feed = cardOf({ type: Ev.Feed, x: MOUTH.x, y: 0, a: crop, target: 0 });
@@ -381,9 +381,9 @@ it('lo que se le da llega a su boca cuando la cierra', () => {
     expect(life * TICK_RATE).toBeCloseTo(packed.get(BEAST_GESTURES[feed.beast!].clip)!.timeline.ends[1], 0);
     expect(lands).toBeGreaterThan(ARENA_RX + 90);
     expect(lands).toBeLessThan(ARENA_RX + 130);
-    // Over the shell, and down to its lips.
-    expect(top).toBeLessThan(-10);
-    expect(Math.abs(height)).toBeLessThan(10);
+    // Over its eye, and down between its beak and its jaw.
+    expect(top).toBeLessThan(-15);
+    expect(Math.abs(height - 18)).toBeLessThan(8);
   }
 });
 

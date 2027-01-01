@@ -91,6 +91,7 @@ Mirar solo cuánto alimenta cada cultivo no es una decisión. Por eso las dos me
 - **Curar solo devuelve lo perdido.** Es la única forma de recuperar vida de la bestia, y por eso es poca.
 - **Correr ahorra noches,** no segundos: quien llega al paso antes de que anochezca hace allí esa noche, que es la última; quien llega después tiene que esperar a la siguiente, que además viene más grande. En el paso ya no sirve, y la pista lo dice. La barra de la travesía lo enseña: la luna está donde estará la bestia al anochecer si nadie le da nada más que la haga correr. Cuenta la prisa solo mientras dure y el paso de bien alimentada solo hasta que se le pase, así que cada chile la adelanta lo que de verdad se gana con él. No cuenta con que se quede sin comida. Si llega antes, no hay luna y la meta brilla.
 - **Se nota sin leer nada.** Con prisa le late el corazón al doble, echa chispas por la nariz y levanta polvo; al curarse, del corazón brotan hojas. Junto a la boca, la pista dice qué hará lo que llevas en la mano.
+- **Llena, lo dice ella.** Si se pierde más de la mitad de lo que se le da y no le hace nada más, no abre la boca: la comida le rebota, echa la cabeza atrás y dice que no. La unidad se gasta igual. Mientras siga llena y haya alguien delante, mantiene la boca cerrada y mira al camino.
 
 ## Una bestia contenta ayuda
 Antes, entre 20 y 70 de comida daba igual cuánta hubiera. Ahora hay dos marcas en la barra de la comida:

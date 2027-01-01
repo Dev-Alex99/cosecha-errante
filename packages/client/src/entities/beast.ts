@@ -32,7 +32,7 @@ export const BREATH = {
 /** The sparks that its nose throws while it hurries. */
 export const SPARKS: Light = { radius: 34, color: 0xffa050, night: 0.9, halo: 0, up: 0 };
 
-/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. At the pass it does not walk: it waits, and the last night it braces itself. Beside the village it lies down and dozes. */
+/** What the beast goes on doing. In `content` it has more than half its food, and in `trot` even more. In `full` nothing more fits in it and somebody is at its mouth. In `run` it hurries because of what it ate. `hungry` still walks, and `stop` is what it does when there is nothing left to eat. At the pass it does not walk: it waits, and the last night it braces itself. Beside the village it lies down and dozes. */
 export type Mood =
   | 'rest'
   | 'doze'
@@ -41,6 +41,7 @@ export type Mood =
   | 'walk'
   | 'content'
   | 'trot'
+  | 'full'
   | 'run'
   | 'hungry'
   | 'stop'
@@ -58,6 +59,8 @@ export type Reaction =
   | 'go'
   | 'pleased'
   | 'sigh'
+  | 'refuse'
+  | 'shun'
   | 'talk'
   | 'thanks'
   | 'cower'
@@ -70,6 +73,7 @@ export const BEAST_CLIPS: Readonly<Record<Mood, Clip>> = {
   walk: stride('beast.walk'),
   content: stride('beast.content'),
   trot: stride('beast.trot'),
+  full: stride('full-beast.calm'),
   run: stride('beast.run'),
   hungry: play('beast.hungry'),
   wait: play('beast.wait'),
@@ -87,6 +91,8 @@ export const BEAST_SOUNDS: Readonly<Record<Mood, Cue>> = {
   // Becoming it is what sounds: from a trot it also gets here, and that is no good news.
   content: 'silent',
   trot: 'beastSnort',
+  // What it does not want is what sounds.
+  full: 'silent',
   run: 'beastRun',
   hungry: 'beastRumble',
   // Getting there is what sounds, and the night that falls.
@@ -107,6 +113,8 @@ export const BEAST_GESTURES: Readonly<Record<Reaction, Clip>> = {
   go: play('beast.go'),
   pleased: play('beast.pleased'),
   sigh: play('beast.sigh'),
+  refuse: play('full-beast.refuse'),
+  shun: play('full-beast.shun'),
   // To whoever plays for the first time: see guide/.
   talk: play('beast.talk'),
   thanks: play('beast.thanks'),

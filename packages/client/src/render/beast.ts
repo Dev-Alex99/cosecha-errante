@@ -1,5 +1,5 @@
-import { Container, type Sprite, type Texture } from 'pixi.js';
-import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, type Snapshot } from '@ce/shared';
+import { Container, Texture, type Sprite } from 'pixi.js';
+import { ARENA_RX, ARENA_RY, BEAST, Phase, TICK_RATE, isAtMouth, type Snapshot } from '@ce/shared';
 import { framesOf, type Frame as Picture } from '../art/atlas.ts';
 import { LIP } from '../art/land.ts';
 import { frameAt, lengthOf } from '../art/timeline.ts';
@@ -27,6 +27,7 @@ import { addSprite, crisp, show, type Scene } from './layers.ts';
 import { OneShots } from './one-shots.ts';
 import { arrived, moodOf, Swallowed, type FrameData } from './moment.ts';
 import type { Pass } from './pass.ts';
+import { Sated } from './sated.ts';
 import type { Village } from './village.ts';
 import type { Frame, Scenery } from './scenery.ts';
 import { Way } from './way.ts';
@@ -44,6 +45,9 @@ const STEP_SECONDS = Math.PI / 1.7;
 const STRIDE = STEP_SECONDS * 34;
 /** Where its neck comes out, under the edge of the shell. */
 const NECK = ARENA_RX + 14;
+/** Of the times in a row that it refuses something, in how many it shakes its head; and seconds after which it is as the first time. */
+const SHAKES_EVERY = 4;
+const FORGETS = 4;
 const EYE = { x: NECK + 62, y: 3 };
 const NOSE = { x: NECK + 100, y: -14 };
 /** The middle of the fire. */
@@ -93,6 +97,9 @@ export class Beast {
   private readonly dust: OneShots;
   private readonly hurry = new Swallowed();
   private readonly fed = new Swallowed();
+  private readonly sated = new Sated();
+  /** How many times in a row it has not wanted what it was given. */
+  private refusals = 0;
   private readonly blooms: Blooms;
   private readonly crown: Figure;
   /** The mountains where each stretch ends, a few minutes later, and their place. */
@@ -159,7 +166,15 @@ export class Beast {
       return;
     }
     if (reaction === 'sigh') this.pleased = false;
-    this.reaction = reaction;
+    if (reaction === 'refuse') {
+      // Whoever goes on giving it more does not make it start again, nor shake its head every time.
+      if (this.reaction === 'refuse' || this.reaction === 'shun') return;
+      if (this.scene.time - this.reactedAt > FORGETS) this.refusals = 0;
+      this.reaction = this.refusals++ % SHAKES_EVERY === 0 ? 'refuse' : 'shun';
+    } else {
+      this.refusals = 0;
+      this.reaction = reaction;
+    }
     this.reactedAt = this.scene.time;
   }
 
@@ -221,7 +236,8 @@ export class Beast {
     this.stance.time = time;
     const does = now ? moodOf(now, this.hurry.seen(now.haste > 0, time * TICK_RATE)) : 'walk',
       // Until it has looked at the sun enough: then it goes on.
-      mood = f && way.rests ? 'arrive' : does === 'arrive' ? 'content' : does === 'doze' && low < 0.6 ? 'rest' : does,
+      usual = f && way.rests ? 'arrive' : does === 'arrive' ? 'content' : does === 'doze' && low < 0.6 ? 'rest' : does,
+      mood = now && this.isFull(now) && usual === 'trot' ? 'full' : usual,
       runs = mood === 'run',
       content = this.fed.seen(now !== null && blossoms(now), time * TICK_RATE);
     this.glad = Math.max(0, Math.min(1, this.glad + (content ? dt : -dt) / GLADDENS));
@@ -286,6 +302,16 @@ export class Beast {
     const frame = timeline.loop ? frameAt(timeline, time * TICK_RATE) : 0;
     show(hat, layers.body?.[frame]);
     hat.position.set(Math.round(NECK + HAT.x + this.nod('x')), Math.round(HAT.y + this.drop + this.nod('y')));
+  }
+
+  /** Nothing more fits in it, and somebody is at its mouth. Until its drawing arrives, it goes on as it was. */
+  private isFull({ food, players }: Snapshot): boolean {
+    if (!this.sated.see(food) || this.scene.assets.sprite('full-beast.calm') === Texture.EMPTY) return false;
+    for (let i = 0; i < players.length; i++) {
+      const { absent, downed, x, y } = players[i];
+      if (!absent && !downed && isAtMouth(x, y)) return true;
+    }
+    return false;
   }
 
   private drawCrown(): void {

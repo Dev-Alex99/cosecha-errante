@@ -256,6 +256,8 @@ export interface CropCard {
   sounds: Readonly<Record<Growth | 'awaken', Cue>>;
   /** The beast eats it. */
   given: Act;
+  /** The same when it is full, and does not want it. Null if it always does something to it: then it eats it. */
+  refused: Act | null;
   /** A player uses it as a weapon. */
   use: DeedCard;
 }

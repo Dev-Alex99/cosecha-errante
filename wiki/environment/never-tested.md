@@ -5,7 +5,7 @@ Recuento de lo que los PR #30 a #52 declararon sin probar, a 26 dic 2026. Cuando
 | Qué | Lo más cerca que se llegó |
 |---|---|
 | Personas jugando: si divierte, si se entienden el almacén lleno y las plantas sueltas, esquivar | Bots; el issue #21 las espera |
-| Alguien escuchando el juego | Medidas sobre la mezcla (PR #48). Tampoco se oyeron los dos sonidos nuevos de `2b70b05` |
+| Alguien escuchando el juego | Medidas sobre la mezcla (PR #48). Tampoco se oyeron los dos sonidos nuevos de `2b70b05` ni `beastFull`, de la bestia llena (issue #288) |
 | Safari: imagen, sonido y pestaña oculta | Chrome y Firefox. El AAC, forzado en esos dos |
 | Un móvil de verdad: táctil, memoria del sonido, altavoz | Toques simulados en Chrome y ventanas pequeñas |
 | Suspender un portátil | Detener Chrome entero 85 s, y el reloj del servidor adelantado en la prueba (PR #34) |

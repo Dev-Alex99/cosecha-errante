@@ -39,7 +39,6 @@ import {
 import { isTight, newsOf } from './alerts.ts';
 import { soundOf, type Act } from './entities/card.ts';
 import { BedNews, changesBetween, type Change } from './changes.ts';
-import { cardOf } from './entities/events.ts';
 import { aimByte } from './entities/aim.ts';
 import { UPGRADED, deedCard } from './entities/player.ts';
 import { JUST_IN_TIME } from './entities/waking.ts';
@@ -48,6 +47,7 @@ import { hintText, isDenied } from './hint.ts';
 import type { Hud } from './hud.ts';
 import type { Controls } from './input.ts';
 import { SETS_OUT, onlyKnown, onlyKnownRun } from './known.ts';
+import { cardSeen } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { Playback } from './playback.ts';
@@ -62,6 +62,7 @@ import {
   type Ghost,
 } from './render/moment.ts';
 import type { Cast } from './render/cast.ts';
+import { Sated } from './render/sated.ts';
 import type { View } from './render/view.ts';
 import { listenFrom, play, prepare, silence } from './sound/audio.ts';
 import type { fallsFor, passing } from './passing.ts';
@@ -119,6 +120,7 @@ export class Game {
   private readonly slip = new Slip();
   private ghosts: Ghost[] = [];
   private readonly own = new OwnDeeds();
+  private readonly sated = new Sated();
   /** When each player started the last thing they were seen doing. */
   private readonly started = new Map<number, number>();
   private readonly deed = createDeed();
@@ -300,7 +302,8 @@ export class Game {
       // Before doing it: with the last thing it needs, there is nothing left to hand over.
       const denied = isDenied(input, this.buttons, m, farm, this.own.village);
       if (input.buttons & Btn.Interact) {
-        for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s)) this.trigger(e, input.seq);
+        for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s))
+          this.trigger(e, input.seq, farm.food);
       }
       if (denied) this.hud.hand('denied', input.crop);
       this.buttons = input.buttons;
@@ -372,8 +375,9 @@ export class Game {
     play(soundOf(act, a), { x, y, maker: born });
   }
 
-  private trigger(e: GameEvent, seq?: number): void {
-    const card = cardOf(e);
+  private trigger(e: GameEvent, seq?: number, food = this.playback.a.food): void {
+    const card = cardSeen(e, food, this.latest, seq === undefined ? null : this.stats);
+    if (!card) return;
     if (e.type === Ev.Kill) {
       this.cast.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);
@@ -473,6 +477,7 @@ export class Game {
         me,
         plot,
         atMouth,
+        full: this.sated.see(farm.food),
         door: doorAt(farm, x, y),
         village: this.own.village,
         crop: this.controls.crop as CropKind,
@@ -487,14 +492,9 @@ export class Game {
 
   /** `k`: the part of the next tick that has gone by. */
   private drawOwn(f: FrameData, k: number): void {
-    const { deed, crop, age } = this.own.now;
     f.mine.moving = this.moving;
     f.mine.dashT = this.mover.dashT;
-    f.mine.deed.deed = deed;
-    f.mine.deed.crop = crop;
-    f.mine.deed.age = age + k;
-    const { plots } = arrived(f) ? f.b : f.a;
-    this.plots.length = plots.length;
-    for (let i = 0; i < plots.length; i++) this.plots[i] = this.own.plot(i, this.playback.now) ?? plots[i];
+    this.own.draw(f.mine.deed, k);
+    this.own.drawPlots(this.plots, (arrived(f) ? f.b : f.a).plots, this.playback.now);
   }
 }

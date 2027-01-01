@@ -97,7 +97,55 @@ El 1 de enero de 2027, con los bots que ya saben hasta dónde llega su llama, en
 | Sin calabaza | 72 | 82 | 81 | 71 | 77 |
 
 - **Con cuatro y sin maíz la ventaja baja de 18 puntos a 8,** con las mismas semillas. En parte puede ser azar: cada casilla tiene un margen de unos 6.
-- **Con tres y sin chile sigue en 17.** Se creía que ahí el trío de siempre flojeaba por la llama, y no era eso: sin ese fallo la distancia es la misma. Por qué pasa no se sabe.
+- **Con tres y sin chile sigue en 17.** Se creía que ahí el trío de siempre flojeaba por la llama, y no era eso: sin ese fallo la distancia es la misma. Lo que se ha averiguado está [más abajo](#tres-sin-chile-qué-explica-la-ventaja).
+- **Con dos y sin calabaza hay otra igual de grande:** 82 contra 64, +18. Por qué pasa no se ha mirado.
+
+## Tres sin chile: qué explica la ventaja
+
+El 1 de enero de 2027. La sospecha era que la cebolla puede demasiado contra las Reinas. Es verdad a medias: explica unos 10 puntos de 22.
+
+Se quitaron las lágrimas a una sola clase de enemigo, con un bot que lo sabe. Tres jugadores en la alta, con las mismas 200 semillas (de la 1 a la 200) en cada fila:
+
+| | Gana | Contra el trío sin chile tal cual | Pasa la tercera etapa, de las veces que llega |
+|---|---|---|---|
+| El de siempre | 61 | -22 ±9 | 67 |
+| Sin chile | 83 | | 90 |
+| Las Reinas no lloran | 73 | -10 ±8 | 80 |
+| El Rescoldo y el Hambre Blanca no lloran | 22 | -61 ±7 | 38 |
+| Los parásitos y las plantas despiertas no lloran | 0 | -82 ±5 | 0 |
+
+- **Aun sin esas lágrimas, la última Reina le hace menos daño a la bestia:** le quita 41 de vida de media, contra 82 con el trío de siempre. Con lágrimas, 15.
+- **Pista abierta: el trío de siempre pasa más hambre.** En la tercera etapa, el hambre le quita a la bestia 92 de vida, contra 64 sin chile, lloren o no las Reinas. No se sabe por qué. Lo primero que habría que descartar es el 20 % menos de hambre que da la cebolla.
+
+### Los números que se probaron
+
+En la alta, con la semilla 0 y 200 partidas por casilla. En cada fila cambia un solo número; victorias con 1, 2, 3 y 4 jugadores. La cebolla no cambia al trío de siempre, que gana el 80 64 68 71.
+
+| | Sin maíz | Sin chile | Sin calabaza | Distancia con tres y sin chile |
+|---|---|---|---|---|
+| Como está | 82 70 67 79 | 84 67 85 65 | 72 82 81 71 | 17 |
+| `TEARS.boss` de 0.6 a 0.8 | 75 64 61 70 | 86 67 78 61 | 71 84 81 71 | 10 |
+| `TEARS.exposes` de 1.4 a 1.25 | 77 51 50 75 | 86 50 75 59 | 72 87 76 70 | 7 |
+| `TEARS.stings` de 9 a 7 | 75 67 64 73 | 83 72 83 71 | 69 85 80 71 | 15 |
+| `TEARS.tires` de 240 a 150 | 72 61 58 76 | 88 65 81 59 | 72 84 78 66 | 13 |
+| `onion.food` de 7 a 6 | 74 61 67 77 | 83 73 81 65 | 69 79 86 70 | 13 |
+
+- **`exposes` es el único que baja de 8,** y hunde a las parejas: sin maíz pasan del 70 al 51 %, y sin chile, del 67 al 50. A tres sin maíz también los baja del 67 al 50.
+- **`boss` se lo cobra al trío sin maíz,** que pierde entre 6 y 9 puntos en los cuatro tamaños. Con la semilla 1 solo le quita 3 puntos al de sin chile, no 7: parte de la primera medida era azar.
+- **`stings`, `tires` y la comida** dejan al trío sin chile entre el 81 y el 83 %.
+- **Ninguno acerca a las parejas sin calabaza,** que siguen entre el 79 y el 87 %.
+
+También se probó la vida de la última Reina con tres jugadores (`toughness`, en `last-queen.ts`), que es mayor que con dos o con cuatro. Solo con tres:
+
+| | El de siempre | Sin maíz | Sin chile | Sin calabaza | Distancia sin chile | Qué estropea |
+|---|---|---|---|---|---|---|
+| 1.35, como está | 68 | 67 | 85 | 81 | 17 | |
+| 1.25 | 74 | 73 | 88 | 81 | 14 | Deja a `adaptativa` a un punto de su tope, 75 |
+| 1.15 | 78 | 82 | 89 | 81 | 11 | `adaptativa` se pasa de su tope |
+
+**La mejor combinación tampoco llega.** `boss` a 0.8 y la Reina a 1.25, con la semilla 1, bajan la distancia de 19 a 11: el de siempre pasa del 65 al 71 %, y el de sin chile, del 84 al 82. No se midió con 1, 2 y 4 jugadores. Ninguno de estos cambios se probó en la normal.
+
+**Se deja como está,** por decisión de quien coordina el trabajo. Son tríos distintos, no una regla fija, y quien renuncia al chile ya tarda más con el Rescoldo. La regla de abajo sigue pidiendo 8 puntos a la media de los cuatro tamaños, no a cada uno, y ahí el trío sin chile está 4,5 por encima.
 
 ## Qué se le pide a un trío, y quién lo cambió
 

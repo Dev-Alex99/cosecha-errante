@@ -442,9 +442,9 @@ describe('the command', { ...SLOW, ...TOGETHER }, () => {
   });
 
   it('goes through the biomes that it is told, without the bands of the forest', async ({ expect }) => {
-    const { status, stdout } = await command(...few, '--estrategias', 'medio', '--bioma', 'volcan');
+    const { status, stdout } = await command(...few, '--estrategias', 'medio', '--bioma', 'hielo');
     expect(status).toBe(0);
-    expect(stdout).toMatch(/^Volcán, días +[1-9]/m);
+    expect(stdout).toMatch(/^Tierras heladas, días +[1-9]/m);
     expect(stdout).toMatch(/^Bosque, días +0 /m);
     expect(stdout).not.toContain('bandas:');
   });
@@ -478,7 +478,7 @@ describe('the command', { ...SLOW, ...TOGETHER }, () => {
     [['--dificultad', 'otra'], '"otra" no existe; hay normal, alta'],
     [['--etapas', '4'], 'usa un entero de 1 a 3'],
     [['--etapas', '1', '--contra', 'HEAD'], '--etapas no vale con --contra'],
-    [['--bioma', 'otro'], '"otro" no existe; hay bosque, volcan, tierras-heladas, sorteo'],
+    [['--bioma', 'otro'], '"otro" no existe; hay bosque, volcan, hielo, sorteo'],
     [['--hash', 'x'], 'no es un hash'],
     [['--contra', 'nada'], 'no es un commit'],
   ])('rejects %j', async ([args, message], { expect }) => {

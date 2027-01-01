@@ -303,7 +303,7 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
         }));
         return {
           small: boxes.filter(({ box }) => box.width < 44 || box.height < 44).map(({ name }) => name),
-          out: boxes
+          out: [...boxes, { name: 'clock', box: document.querySelector('#clock')!.getBoundingClientRect() }]
             .filter(({ box }) => box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight)
             .map(({ name }) => name),
           over: boxes.flatMap(({ name, box: a }, i) =>

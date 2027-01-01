@@ -97,7 +97,9 @@ export function storeText(
 export function spillText(units: number, stock: readonly number[], barn: number): string {
   const room = roomIn(stock, barn);
   if (units <= room) return '';
-  return room === 0 ? ' · al suelo: no cabe' : ` · caben ${room} de ${units}`;
+  return room === 0
+    ? inShort(' · no cabe', ' · al suelo: no cabe')
+    : inShort(` · caben ${room}`, ` · caben ${room} de ${units}`);
 }
 
 /** Next to a plot, with that crop in the hand and for whoever has those statistics. */
@@ -119,7 +121,7 @@ export function plotText(
   const { restlessYield } = stats,
     what =
       plot.stage === Stage.Restless
-        ? `¡Arrancar ${crop} ya! (${TIMES[restlessYield]}${plot.wild ? ` y ${WILD.more} más` : ''})`
+        ? `¡Arrancar ${inShort('', `${crop} `)}ya! (${TIMES[restlessYield]}${plot.wild ? ` y ${WILD.more} más` : ''})`
         : `Cosechar ${crop}`;
   return withName('interact', `${what}${spillText(unitsOf(plot, stats), stock, barn)}`);
 }

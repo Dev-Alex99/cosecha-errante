@@ -321,6 +321,36 @@ function teamOf(w: World, wave: Wave): number {
   return Math.max(w.activePlayers(), workers(w, wave));
 }
 
+/** Just born, with nothing done to it yet. */
+export function createEnemy(w: World, wave: Wave, kind: EnemyKind, x: number, y: number): Enemy {
+  const def = ENEMIES[kind];
+  const hp = lifeOf(w, wave, def);
+  return {
+    id: w.newId(),
+    kind,
+    x,
+    y,
+    hp,
+    maxHp: hp,
+    kx: 0,
+    ky: 0,
+    state: Object.keys(def.states)[0],
+    age: 0,
+    cooldown: sec(0.7),
+    brood: 0,
+    dx: 0,
+    dy: 0,
+    alone: 0,
+    burn: 0,
+    embers: false,
+    crying: 0,
+    wept: 0,
+    thorns: false,
+    hurt: 0,
+    lastHitBy: NO_OWNER,
+  };
+}
+
 /** The life with which one is born now. */
 export function lifeOf(w: World, wave: Wave, def: EnemyDef): number {
   // One unit breaks a nest, however many they are.

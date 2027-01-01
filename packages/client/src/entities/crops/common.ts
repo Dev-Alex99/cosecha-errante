@@ -64,7 +64,7 @@ export const plantClips = (
 });
 
 /** How what it is given goes over its eye and into its open mouth, whole until it shuts on it: see `SWALLOWS`. */
-const GIVEN = { from: { x: MOUTH.x + 26, y: -6 }, vx: 270, vy: -370, g: 1981, life: 0.43 } as const;
+const GIVEN = { from: { x: MOUTH.x + 26, y: -6 }, vx: 270, vy: -520, g: 2678, life: 0.43 } as const;
 
 /** What is different from the one in the middle. `back`: how far behind it starts. */
 interface Toss {
@@ -87,7 +87,7 @@ export const given = (fruit: Fruit, beast: Reaction, sound: Cue): Act => ({
 
 /** It lands on its shut mouth, higher and further out, and falls to pieces there. */
 export const refused = (fruit: 'corn' | 'chili' | 'pumpkin'): Act => ({
-  show: (fx) => toss(fx, `${fruit}.lie`, { vx: 284, g: 1852 }),
+  show: (fx) => toss(fx, `${fruit}.lie`, { vx: 284, g: 2548 }),
   clip: `full-beast.${fruit}Crumbs`,
   beast: 'refuse',
   sound: 'beastFull',

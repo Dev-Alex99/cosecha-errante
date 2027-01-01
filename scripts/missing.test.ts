@@ -45,6 +45,7 @@ describe('the table of what is missing', () => {
       'expiring',
       'lost',
       'given',
+      'refused',
       'use',
     ]);
     expect(of('Sucesos')).toContain('Boom');

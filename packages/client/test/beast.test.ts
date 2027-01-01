@@ -382,7 +382,7 @@ it('lo que se le da llega a su boca cuando la cierra', () => {
     expect(lands).toBeGreaterThan(ARENA_RX + 90);
     expect(lands).toBeLessThan(ARENA_RX + 130);
     // Over its eye, and down between its beak and its jaw.
-    expect(top).toBeLessThan(-15);
+    expect(top).toBeLessThan(-28);
     expect(Math.abs(height - 18)).toBeLessThan(8);
   }
 });

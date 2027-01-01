@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { asleepFor, shutEyes, sleepFor } from '../src/asleep.ts';
-import { RAMPS } from '../src/art/palette.ts';
+import { INK, RAMPS } from '../src/art/palette.ts';
 import { toPixel } from '../src/growth/brush.ts';
 import { BigEye, opennessAt } from '../src/render/eye.ts';
 import { Pixels, element } from './interface.ts';
@@ -118,5 +118,72 @@ describe('de una tierra a otra', () => {
     until(1.5, 0.9);
     expect([is('eye'), is('gone')]).toEqual([true, false]);
     expect(wide()).toBeLessThan(200);
+  });
+
+  it('es un ojo: la pupila negra, el iris alrededor, y la piel de la bestia más allá de los párpados', () => {
+    shutEyes(true);
+    until(1.3, 0.9);
+    const { width, height } = eye.el,
+      middle = (height / 2) * width + width / 2;
+    expect(shown).toHaveLength(width * height);
+    const black = toPixel(INK),
+      skin = new Set(RAMPS.hide.map(toPixel));
+    expect(shown[middle]).toBe(black);
+    expect([-20, 20].every((x) => shown[middle + x] !== black && !skin.has(shown[middle + x]))).toBe(true);
+    // Around the iris there is no more eye, but no skin either until the lid.
+    expect([shown[middle - 45], shown[middle + 45]]).toEqual([black, black]);
+    expect(shown.filter((one) => skin.has(one)).length).toBeGreaterThan(1000);
+    // Nothing gets to the corners of the picture, or it would be seen that it is one.
+    expect([shown[0], shown[width - 1], shown[shown.length - width], shown.at(-1)]).toEqual([0, 0, 0, 0]);
+    // It shines, and under the lid it is darker.
+    expect(shown.filter((one) => one === toPixel(RAMPS.straw[4])).length).toBeGreaterThan(20);
+    const shaded = [...shown].flatMap((one, i) =>
+      one === toPixel(RAMPS.pumpkin[0]) ? [Math.floor(i / width) - height / 2] : [],
+    );
+    expect(shaded.length).toBeGreaterThan(5);
+    expect(Math.max(...shaded)).toBeLessThan(-10);
+  });
+
+  it('sale de la oscuridad, y la tierra lo rodea a lo alto igual que a lo ancho', () => {
+    const append = vi.spyOn(place, 'append');
+    shutEyes(true);
+    const clear: number[] = [];
+    for (let t = 0; t < 1.3; t += 0.1) {
+      until(t, 0.9);
+      clear.push(Number(eye.el.style.opacity ?? 0));
+    }
+    expect(append.mock.calls).toEqual([[eye.el]]);
+    expect([clear[1], clear.at(-1)]).toEqual([0, 1]);
+    expect(clear).toEqual(clear.toSorted((a, b) => a - b));
+    until(1.5, 0.9);
+    const high = (): number => Number.parseFloat(place.style.getPropertyValue('--ry'));
+    // As its pupil, higher than it is wide. In the end it goes out of the screen on every side.
+    expect(high()).toBeGreaterThan(wide());
+    expect(Number.parseFloat(place.style.getPropertyValue('--px'))).toBeGreaterThanOrEqual(1);
+    until(1.9, 0.9);
+    expect(high()).toBeGreaterThan(360);
+  });
+
+  it('solo se pinta cuando se mueve', () => {
+    const before = (): Uint32Array => shown;
+    shutEyes(true);
+    until(1.5);
+    const open = before();
+    until(2.5);
+    expect(before()).toBe(open);
+  });
+
+  it('la segunda vez, lo que tardó la primera ya no cuenta', () => {
+    shutEyes(true);
+    until(3);
+    until(4.1, 3.1);
+    expect(is('gone')).toBe(true);
+    time = 0;
+    shutEyes(true);
+    until(1.25, 0.9);
+    expect([is('eye'), wide()]).toEqual([true, 0]);
+    expect(iris()).toBeGreaterThan(300);
+    until(2, 0.9);
+    expect([is('eye'), is('gone')]).toEqual([false, true]);
   });
 });

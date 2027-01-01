@@ -1,4 +1,4 @@
-import { Deed, type Chore, type CropKind } from '@ce/shared';
+import { Deed, type Chore, type CropKind, type Farm } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { still } from '../growth/living.ts';
 import type { Icons } from '../icons.ts';
@@ -15,8 +15,9 @@ const SAYS = {
   [Deed.Give]: 'Entregar',
 } as const;
 type Done = keyof typeof SAYS;
-/** `afar`: only who throws the food does it from there. */
-const wordOf = ({ deed, afar }: Chore): string => (afar ? 'Lanzar' : SAYS[deed as Done]);
+/** `afar`: only who throws the food does it from there. Under the ice nothing is watered: it melts. */
+const wordOf = ({ deed, afar, plot }: Chore, { plots }: Pick<Farm, 'plots'>): string =>
+  afar ? 'Lanzar' : plots[plot]?.frozen ? 'Deshelar' : SAYS[deed as Done];
 
 /** Of each button, in pixels of its drawing: two of the page each. */
 const SIDES = { fire: 44, use: 36, interact: 32, dash: 30, pause: 24 } as const;
@@ -85,7 +86,8 @@ export class Board {
   }
 
   /** In each frame. */
-  show(fingers: Fingers, crop: CropKind, units: number, chore: Chore | null): void {
+  show(fingers: Fingers, crop: CropKind, farm: Pick<Farm, 'plots' | 'stock'>, chore: Chore | null): void {
+    const units = farm.stock[crop];
     for (const zone of ZONES) {
       const has = fingers.has(zone);
       if (has === this.held.has(zone)) continue;
@@ -102,7 +104,7 @@ export class Board {
       this.units.textContent = String(units);
       this.buttons.use.classList.toggle('off', units === 0);
     }
-    const says = chore ? wordOf(chore) : '';
+    const says = chore ? wordOf(chore, farm) : '';
     if (says !== this.says) this.offer(says, (chore?.deed ?? null) as Done | null);
     this.walk(fingers.walker);
   }

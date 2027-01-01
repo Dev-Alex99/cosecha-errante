@@ -48,6 +48,7 @@ export function startTouch({ view, session, isPhone }: Desk): void {
       return latest ? nearest(latest, weapon, s!.controls.crop as CropKind, from) : null;
     },
     lands: () => CROPS[session()!.controls.crop as CropKind].reach.lands,
+    refuse: () => session()!.hud.hand('denied', session()!.controls.crop),
   });
   const stage = $('#stage'),
     hud = $('#hud'),
@@ -67,6 +68,9 @@ export function startTouch({ view, session, isPhone }: Desk): void {
   turn.setAttribute('role', 'status');
   document.body.append(turn);
 
+  function look(): void {
+    fingers.face(session()?.game?.drawn?.aim ?? 0);
+  }
   function use(on: boolean): void {
     // Somebody may have had a gamepad meanwhile, with other names.
     if (on) nameWith(nameOnScreen, true);
@@ -74,8 +78,10 @@ export function startTouch({ view, session, isPhone }: Desk): void {
     isOn = on;
     view.byTouch = on;
     document.body.classList.toggle('touch', on);
-    if (on) next ||= requestAnimationFrame(frame);
-    else {
+    if (on) {
+      look();
+      next ||= requestAnimationFrame(frame);
+    } else {
       unname(nameOnScreen);
       fingers.release();
       sight?.hide();
@@ -122,7 +128,7 @@ export function startTouch({ view, session, isPhone }: Desk): void {
   // The browser only makes a click of the first finger, and the other thumb is already walking: here `up` does it for all.
   hud.addEventListener('touchend', (e) => e.cancelable && e.preventDefault(), { passive: false });
   // The keyboard that comes out to write a name is not that of somebody who plays with it.
-  addEventListener('keydown', (e) => e.isTrusted && session()?.controls.enabled && use(false), quiet);
+  addEventListener('keydown', (e) => e.isTrusted && !e.repeat && session()?.controls.enabled && use(false), quiet);
   // A finger that stays still asks for nothing of the browser.
   addEventListener('contextmenu', (e) => isOn && session()?.controls.enabled && e.preventDefault());
   for (const type of ['blur', 'visibilitychange'] as const) addEventListener(type, () => fingers.release());
@@ -148,6 +154,7 @@ export function startTouch({ view, session, isPhone }: Desk): void {
     const { controls } = s;
     if (controls !== mine) {
       mine = controls;
+      look();
       controls.also.add((intent, from) => isOn && fingers.add(intent, from));
       board = new Board(s.hud.icons, (crop) => CROP_CARDS[crop].pickup.lie.clip);
       board.el.append(pick.el);
@@ -159,7 +166,7 @@ export function startTouch({ view, session, isPhone }: Desk): void {
     if (played && !plays) fingers.release();
     played = plays;
     const crop = controls.crop as CropKind;
-    board!.show(fingers, crop, (game.own.farm ?? game.latest).stock[crop], choreOf(game, crop));
+    board!.show(fingers, crop, game.own.farm ?? game.latest, choreOf(game, crop));
     pick.show(s.hud, game.latest);
     if (plays && game.drawn && fingers.aims) {
       sight ??= new Sight(view.scene);

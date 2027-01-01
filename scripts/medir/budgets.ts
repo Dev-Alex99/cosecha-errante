@@ -121,8 +121,10 @@ export const BUDGETS = {
   /**
    * From #164. It was 2 while there was only a drawing for each level. Now the buildings go up piece by piece, there are
    * people, and the beast lays the way there. Nobody waits for it. Those of #166 are only cards, which weigh little.
+   * And 7, until the inn (#262): 6.980 before it and 6.991 with it, and the names of the files alone move it by 0.03, so
+   * what fitted here did not in CI. What is only of the inn comes in `part:guests`.
    */
-  'part:village': { label: 'código del pueblo', unit: 'kB', max: 7, ci: 7 },
+  'part:village': { label: 'código del pueblo', unit: 'kB', max: 7.5, ci: 7.5 },
   /** What the light does when a day ends and when a night does. */
   'part:twilight': { label: 'código del anochecer y el amanecer', unit: 'kB', max: 4, ci: 4 },
   /** From #226. The one of the village had no room for what happens at home meanwhile. */

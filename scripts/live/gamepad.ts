@@ -9,6 +9,7 @@ import {
   Building,
   Crop,
   EnemyKind,
+  Grip,
   Guest,
   MOUTH,
   Phase,
@@ -198,6 +199,8 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     await expect.poll(() => world.tick).toBeGreaterThan(tick + 60);
     expect(world.stock[me.crop]).toBe(5);
     await player.up(Pad.South);
+    // On a busy machine no tick may see it up between the two, and both would be the same one.
+    await expect.poll(() => me.grip).toBe(Grip.Open);
     await player.tap(Pad.South);
     await expect.poll(() => world.stock[me.crop]).toBe(4);
     world.hurtBeast(9999);

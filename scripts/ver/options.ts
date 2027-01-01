@@ -50,6 +50,8 @@ export interface Options {
   biome?: BiomeId | null;
   /** Only the first pack of drawings arrives. */
   plain?: boolean;
+  /** On a phone: with fingers, and with two pixels of the screen in each one of the page. */
+  touch?: boolean;
   /** What the beast has not taught yet. Without it, whoever plays knows it all. */
   lessons?: readonly LessonName[];
 }
@@ -64,7 +66,7 @@ export interface Contest {
   joins?: string;
 }
 
-export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--bioma <nombre>] [--sin-partes] [--guia toda|<lección>,...]
+export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--bioma <nombre>] [--sin-partes] [--dedo] [--guia toda|<lección>,...]
      pnpm ver <escenarios|todos> --contra <commit> [--pasos "..."] [--red ms,variación] [--tam 1280x720]
                                                    [--parte 1/8 | --juntar <carpeta>]
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
@@ -85,6 +87,7 @@ Una acción empieza con el paso siguiente: "usar:3 rafaga:12:50" muestra la bomb
 --red retrasa cada mensaje ms ± variación en cada sentido, sin desordenarlos, y añade un parón cada pocos segundos.
 --bioma empieza en ese bioma: ${BIOME_NAMES.join(', ')}.
 --sin-partes enseña el juego mientras solo ha llegado la primera parte de los dibujos: el resto son figuras sencillas.
+--dedo es un teléfono, con los botones en la pantalla. Su tamaño en horizontal: --tam 844x390 o --tam 667x375.
 --guia juega como quien aún no sabe esas cosas, y la bestia se las enseña: toda, o ${LESSONS.join(', ')}.
 estado.json lista cada sonido del juego con su ms, para comprobar que lo que se ve también se oye. sonido.wav es la mezcla.
 --contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
@@ -344,6 +347,7 @@ export function parseOptions(argv: string[]): Options {
       navegador: { type: 'string', default: 'chrome' },
       bioma: { type: 'string' },
       'sin-partes': { type: 'boolean' },
+      dedo: { type: 'boolean' },
       guia: { type: 'string' },
     },
   });
@@ -357,6 +361,7 @@ export function parseOptions(argv: string[]): Options {
     size: readSize(values.tam),
     biome: values.bioma === undefined ? undefined : BIOMES[oneOf(values.bioma, BIOME_NAMES, '--bioma')],
     plain: values['sin-partes'] ?? false,
+    touch: values.dedo ?? false,
     lessons: values.guia === 'toda' ? LESSONS : values.guia?.split(',').map((name) => oneOf(name, LESSONS, '--guia')),
   };
 }

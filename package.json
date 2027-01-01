@@ -17,6 +17,7 @@
     "equilibrio": "sh scripts/turn.sh node scripts/equilibrio.ts",
     "equilibrio:corto": "sh scripts/turn.sh node scripts/equilibrio.ts --estrategias medio,aLoMismo --partidas 20 --etapas 1 --procesos 1 && sh scripts/turn.sh node scripts/equilibrio.ts --dificultad alta --estrategias medio --jugadores 3,4 --partidas 40 --etapas 1 --procesos 1",
     "objetivos": "node scripts/objetivos.ts",
+    "dedos": "node scripts/dedos.ts",
     "ritmo": "sh scripts/turn.sh node scripts/ritmo.ts",
     "sonidos": "sh scripts/turn.sh node scripts/sonidos.ts",
     "repetir": "sh scripts/turn.sh node scripts/repetir.ts",

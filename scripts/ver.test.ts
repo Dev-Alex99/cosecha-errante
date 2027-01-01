@@ -26,8 +26,13 @@ describe('the command line', () => {
       net: { ms: 120, jitter: 20 },
       browser: 'firefox',
       size: { width: 800, height: 600 },
+      touch: false,
       plain: false,
     });
+  });
+
+  it('is a phone if it is asked to', () => {
+    expect(parseOptions(['humo', '--dedo']).touch).toBe(true);
   });
 
   it('plays as whoever has not learnt some things, or any', () => {

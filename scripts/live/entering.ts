@@ -226,6 +226,39 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     }
   });
 
+  it.for([
+    ['is blocked', '#create'],
+    ['is blocked', '#solo'],
+    ['is full', '#create'],
+    ['is full', '#solo'],
+  ] as const)(
+    'with what the browser keeps for a page, which %s, %s starts a game',
+    async ([how, button], { expect, door }) => {
+      const { live } = door,
+        failed: unknown[] = [];
+      await live.open(async (page) => {
+        page.on('pageerror', (error) => failed.push(error));
+        await page.evaluateOnNewDocument((isBlocked) => {
+          const no = (): never => {
+            throw new DOMException('no', isBlocked ? 'SecurityError' : 'QuotaExceededError');
+          };
+          if (!isBlocked) Storage.prototype.setItem = no;
+          else for (const name of ['localStorage', 'sessionStorage']) Object.defineProperty(window, name, { get: no });
+        }, how === 'is blocked');
+      }, true);
+      const { page } = live;
+      await opens(page);
+      await page.type('#name', 'Ana');
+      await page.type('#code', 'AB');
+      await page.click(button);
+      await inLobby(page);
+      expect(await page.$eval('#team', (el) => el.textContent)).toContain('Ana');
+      await page.click('#go');
+      await expect.poll(live.tick).toBeGreaterThan(0);
+      expect(failed).toEqual([]);
+    },
+  );
+
   it('whoever changes their mind while they go back gets only what they asked for last', async ({ expect, door }) => {
     const page = await door.open('arrives');
     const { code } = await door.live.play(0);

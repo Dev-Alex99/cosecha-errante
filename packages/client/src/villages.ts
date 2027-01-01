@@ -1,3 +1,5 @@
+import { ofBrowser } from './storage.ts';
+
 /** A village in which this browser has played, as it was then. The server keeps it: here there is only what opens it. */
 export interface KnownVillage {
   code: string;
@@ -17,24 +19,6 @@ const KEY = 'ce:villages';
 /** Far more than anybody has: it is only so that the list has an end. */
 const MOST = 50;
 
-/** What the browser keeps, which may be nothing: then it is as if it had never been written. */
-export function stored(key: string): string | null {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
-/** Whether it could. */
-export function store(key: string, text: string): boolean {
-  try {
-    localStorage.setItem(key, text);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const isKnown = (raw: unknown): raw is KnownVillage => {
   const { code, seat, token, at, levels, next } = (raw ?? {}) as Record<string, unknown>;
   return (
@@ -48,7 +32,7 @@ const isKnown = (raw: unknown): raw is KnownVillage => {
 /** The last one goes first. */
 export function knownVillages(): KnownVillage[] {
   try {
-    const raw: unknown = JSON.parse(stored(KEY) ?? '[]');
+    const raw: unknown = JSON.parse(ofBrowser.read(KEY) ?? '[]');
     return Array.isArray(raw) ? raw.filter(isKnown) : [];
   } catch {
     return [];
@@ -65,7 +49,7 @@ export const forgetVillage = (code: string): void => keep(others(code));
 
 const others = (code: string): KnownVillage[] => knownVillages().filter((one) => one.code !== code);
 /** If the browser does not keep it, the code still opens the village. */
-const keep = (all: KnownVillage[]): void => void store(KEY, JSON.stringify(all));
+const keep = (all: KnownVillage[]): void => void ofBrowser.write(KEY, JSON.stringify(all));
 
 /** Without what people put between the letters. */
 export const plainCode = (text: string): string => text.toUpperCase().replace(/[\s-]/g, '');

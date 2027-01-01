@@ -151,6 +151,12 @@ body:has(#lobby.told[open]) #hud {
   font-size: 0.85em;
   opacity: 0.75;
 }
+/* With everything raised, what it has does not fit in a line. */
+#tale .stays > * {
+  max-width: calc(220 * var(--px));
+  white-space: normal;
+  text-wrap: balance;
+}
 /* As much as there is to the edge. What gives way is a long name. */
 #tale .who > div {
   display: flex;

@@ -125,7 +125,8 @@ describe.concurrent('the seeds', { timeout: 60_000 }, () => {
     await page.waitForSelector('#lobby.shared');
     for (const name of ['Maximiliana Wu', 'Maximiliano Wu', 'Maximilianus'])
       await live.joinRoom(new URL(page.url()).searchParams.get('sala')!, name);
-    const world = withSeedhouse(live, Building.Inn);
+    // With everything raised, which is when there is more to say of the village.
+    const world = withSeedhouse(live, Building.Inn, Building.Granary, Building.Workshop, Building.Lookout);
     await page.waitForSelector('#guests:not([hidden])');
     for (const [width, height] of [
       [1280, 720],
@@ -144,6 +145,11 @@ describe.concurrent('the seeds', { timeout: 60_000 }, () => {
     world.hurtBeast(9999, EnemyKind.Tick);
     await page.waitForSelector('#lobby.told.ready', { timeout: 20_000 });
     expect(await page.evaluate(overSeeds)).toEqual([]);
+    const out = (): Promise<string[]> =>
+      page.$$eval('#tale .said > *', (all) =>
+        all.filter((el) => el.getBoundingClientRect().right > innerWidth).map((el) => el.textContent),
+      );
+    await expect.poll(out).toEqual([]);
     await page.click('#seeds label:nth-of-type(1)');
     await expect.poll(() => world.seeds).toEqual([Crop.Onion, Crop.Chili, Crop.Pumpkin]);
   });

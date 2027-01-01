@@ -44,7 +44,7 @@ export const manifest: Manifest = {
     hit: { ...SOUND, priority: 4 },
     // The second take is another note.
     shoot: { ...SOUND, takes: [[0.5, 0.5]], priority: 4 },
-    tickWarn: { ...SOUND, takes: [[0.5, 0.5]], group: 'warnings', priority: 5 },
+    tickWarn: { ...SOUND, takes: [[1.5, 0.5]], group: 'warnings', priority: 5 },
     boom: { ...SOUND, takes: [[1, 0.5]], ducks: 'hard', priority: 5 },
   },
   loops: {
@@ -54,7 +54,7 @@ export const manifest: Manifest = {
 };
 const urls: Record<string, string> = {};
 for (const [name, url] of [
-  ['start', address(file(tone(440, 0.5, -20), tone(2500, 0.5, -20), tone(90, 0.5, -3)))],
+  ['start', address(file(tone(440, 0.5, -20), tone(2500, 0.5, -20), tone(90, 0.5, -3), tone(2500, 0.5, -20)))],
   ['low', address(LOW.bytes)],
   ['high', address(HIGH.bytes)],
 ])

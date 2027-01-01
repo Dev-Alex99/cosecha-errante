@@ -152,6 +152,13 @@ export function crowd(lab: SoundLab, seconds: number): Order[] {
   return orders;
 }
 
+/** Seconds until something is heard. Never, in a take that says a place of its file where there is nothing. */
+export function startsAt(wave: Float32Array): number {
+  const top = wave.reduce((max, x) => Math.max(max, Math.abs(x)), 0),
+    first = wave.findIndex((x) => Math.abs(x) > top * 0.05);
+  return first < 0 ? Infinity : first / RATE;
+}
+
 const one = (value: number): string => value.toFixed(1);
 
 /** Measures every sound there is and the mix of all of them. */
@@ -178,12 +185,7 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
       wave.map((c) => c.subarray(Math.round(from * RATE), Math.round((from + seconds) * RATE))),
     );
     const levels = all.map((take) => loudest(take) + gain);
-    const silence = Math.max(
-      ...all.map(([c]) => {
-        const top = c.reduce((max, x) => Math.max(max, Math.abs(x)), 0);
-        return c.findIndex((x) => Math.abs(x) > top * 0.05) / RATE;
-      }),
-    );
+    const silence = Math.max(...all.map(([c]) => startsAt(c)));
     say(
       within(silence, limitOf(LIMITS.silence)) &&
         levels.every(Number.isFinite) &&

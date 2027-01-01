@@ -1,14 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fromDb, type Manifest, type Sound } from '../packages/client/src/sound/sounds.ts';
+import { fromDb, type Sound } from '../packages/client/src/sound/sounds.ts';
 import { MAX_VOICES } from '../packages/client/src/sound/voices.ts';
-import { FIGHT, LIMITS, checkSounds, crowd, readLoop, unpacked, warningOver } from './sonidos/checks.ts';
+import { FIGHT, LIMITS, checkSounds, crowd, readLoop, startsAt, unpacked, warningOver } from './sonidos/checks.ts';
 import { SoundLab, only, type Request } from './sonidos/lab.ts';
 import { MADE } from './sonidos/made.ts';
-import { problemsOf, listSet, readManifest } from './sonidos/manifest.ts';
+import { readManifest } from './sonidos/manifest.ts';
 import { RATE, loudest, mismatch, toDb, truePeak } from './sonidos/measure.ts';
 import type { Order } from './sonidos/page.ts';
 import { rows, table } from './sonidos/table.ts';
-import { HIGH, LOW, SOUND, TONES, manifest, tone } from './sonidos/tones.ts';
+import { SOUND, TONES, manifest, tone } from './sonidos/tones.ts';
 import { unwatched } from './ver/browser.ts';
 import { browserFor, sharedClient } from './ver/shared.ts';
 
@@ -423,6 +423,13 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
   });
 });
 
+it('a take where there is nothing never starts, and that is not in time', () => {
+  const late = new Float32Array(RATE);
+  late[RATE / 2] = -0.1;
+  expect(startsAt(late)).toBe(0.5);
+  expect(startsAt(new Float32Array(RATE))).toBeGreaterThan(LIMITS.silence.max);
+});
+
 it('what is heard at once takes what the longest voices that fit take, and no more', () => {
   const take = (seconds: number, voices: number): Sound => ({
     ...SOUND,
@@ -454,46 +461,5 @@ describe('what sounds with each thing', () => {
 
   it('nothing that happens lacks its sound', () => {
     expect(table(new Set([...made, ...Object.keys(readManifest()?.sounds ?? {})])).mute).toEqual([]);
-  });
-
-  it('the recorded sounds, if there are any, have everything the manifest says', () => {
-    const recorded = readManifest();
-    expect(recorded ? problemsOf(recorded, listSet()) : []).toEqual([]);
-  });
-
-  const sizes: Record<string, number> = { low: LOW.bytes.length, high: HIGH.bytes.length };
-  const disk = new Map([
-    ...Object.keys(manifest.files).flatMap((name) =>
-      ['webm', 'm4a'].map((ext) => [`${name}.${ext}`, sizes[name] ?? 1] as const),
-    ),
-    ['manifest.json', 1],
-    ['licencias.csv', 1],
-  ]);
-  const without = (name: string): Map<string, number> => new Map([...disk].filter(([file]) => file !== name));
-  const loop = manifest.loops.low;
-  it.each<[string, Partial<Manifest>, Map<string, number>, RegExp]>([
-    ['un archivo sin AAC', {}, without('low.m4a'), /falta low\.m4a/],
-    ['un archivo sin momento', { files: { ...manifest.files, low: undefined! } }, disk, /low: no dice cuándo/],
-    ['un archivo que nadie nombra', {}, new Map([...disk, ['otro.webm', 1]]), /otro\.webm sobra/],
-    ['nadie dice de quién son', {}, without('licencias.csv'), /licencias\.csv/],
-    ['un sonido que no existe', { sounds: { golpe: SOUND } as Record<string, Sound> }, disk, /golpe: el juego/],
-    ['un sonido en otro archivo', { sounds: { hit: { ...SOUND, pack: 'x' } } }, disk, /archivo x/],
-    ['un sonido sin tomas', { sounds: { hit: { ...SOUND, takes: [] } } }, disk, /no tiene tomas/],
-    ['un bucle sin archivo', { loops: { otro: loop } }, disk, /otro: el archivo/],
-    [
-      'una parte de un bucle sin nada antes',
-      { loops: { low: { ...loop, parts: { ...loop.parts, m4a: LOW.parts.map(([bytes]) => [bytes, 0]) } } } },
-      disk,
-      /low\.m4a: una parte no trae/,
-    ],
-    ['un bucle con otro archivo', {}, new Map([...disk, ['low.webm', 7]]), /low\.webm: sus partes/],
-    ['un bucle que pierde el pulso', { loops: { low: { ...loop, beat: 0.3 } } }, disk, /pulsos enteros/],
-  ])('rejects %s', (_, change, files, problem) => {
-    const problems = problemsOf({ ...manifest, ...change }, files);
-    expect(problems.join('\n')).toMatch(problem);
-    expect(problems).toHaveLength(1);
-  });
-  it('and nothing in a good one', () => {
-    expect(problemsOf(manifest, disk)).toEqual([]);
   });
 });

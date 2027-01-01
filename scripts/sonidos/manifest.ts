@@ -55,6 +55,14 @@ export function problemsOf({ files, sounds, loops }: Manifest, onDisk: ReadonlyM
     if (!(pack in files)) problems.push(`${name}: el archivo ${pack} no está en la lista`);
     if (takes.length === 0) problems.push(`${name}: no tiene tomas`);
   }
+  // Each recording is of one sound: what two of them share is a take that says another place, or lasts too long.
+  const all = Object.entries(sounds).flatMap(([name, { pack, takes }]) =>
+    takes.map(([from, seconds], i) => ({ name, take: i + 1, pack, from, end: from + seconds })),
+  );
+  for (const [i, one] of all.entries())
+    for (const other of all.slice(i + 1))
+      if (one.pack === other.pack && one.from < other.end && other.from < one.end)
+        problems.push(`${one.name}: su toma ${one.take} pisa la ${other.take} de ${other.name}, en ${one.pack}`);
   for (const [file, { seconds, beat, parts }] of Object.entries(loops)) {
     if (!(file in files)) problems.push(`${file}: el archivo no está en la lista`);
     // Or it would lose the beat each time it starts again.

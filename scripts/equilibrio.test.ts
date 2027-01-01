@@ -7,7 +7,7 @@ import { Biome, Difficulty, World } from '../packages/shared/src/index.ts';
 import type { RunResult } from '../packages/shared/test/run.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, type Bands } from './equilibrio/bands.ts';
-import { alarms, compareVersions, contest, has, judge, measureTeam, twins } from './equilibrio/compare.ts';
+import { alarms, compareVersions, contest, has, judge, measureTeam, ofStretches, twins } from './equilibrio/compare.ts';
 import { GAME, teamsWinning } from './equilibrio/invented.ts';
 import {
   VariantsTable,
@@ -51,9 +51,19 @@ describe('the balance report', () => {
     const failed = judge(idle, BANDS[Difficulty.Normal]).filter((r) => !r.ok);
     const of = (strategy: StrategyName, players: number) =>
       failed.filter((r) => r.strategy === strategy && r.players === players).map((r) => r.metric);
-    for (const players of [1, 2, 3, 4]) expect(of('medio', players)).toEqual(['etapa1']);
-    // In a team, the beginners get over it so little that six games of standing still may be chance.
-    expect(of('aLoMismo', 1)).toEqual(['etapa1']);
+    for (const players of [1, 2, 3, 4])
+      for (const strategy of ['medio', 'aLoMismo'] as const) expect(of(strategy, players)).toEqual(['etapa1']);
+  });
+
+  it('only judges by the bands of the first stretch the games that end there, except for whether they get over it', () => {
+    const [team] = teamsWinning({ medio: [50] });
+    const stretches = [{ passed: true } as RunResult['stretches'][number]];
+    const rows = judge([{ ...team, games: team.games.map((game) => ({ ...game, stretches })) }], {
+      medio: [{ segundos: [0, 1], etapa1: [0, 1], victorias: null }],
+    });
+    const of = (stretches: number) => ofStretches(rows, stretches).map(({ metric }) => metric);
+    expect(of(1).toSorted()).toEqual(['etapa1', 'segundos']);
+    expect(of(3).toSorted()).toEqual(['etapa1', 'victorias']);
   });
 
   it('judges every metric by its band, on both sides, and only those with a band', () => {

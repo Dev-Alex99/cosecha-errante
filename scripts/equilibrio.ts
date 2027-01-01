@@ -18,7 +18,7 @@ import {
 } from '../packages/shared/src/index.ts';
 import type { StrategyName } from '../packages/shared/test/strategies.ts';
 import { BANDS, BANDS_ORIGIN } from './equilibrio/bands.ts';
-import { alarms, judge, measureTeam } from './equilibrio/compare.ts';
+import { alarms, judge, measureTeam, ofStretches } from './equilibrio/compare.ts';
 import { METRIC_NAMES, type Metric } from './equilibrio/metrics.ts';
 import { PARTS, choosePlayer, type Player } from './equilibrio/parts.ts';
 import {
@@ -252,8 +252,7 @@ async function run(options: Options): Promise<boolean> {
 
   if (!Object.hasOwn(bands, teams[0].strategy) || options.route !== ROUTE) console.log(`${biomesTable(teams)}\n`);
   for (const note of twinNotes(teams)) console.log(`AVISO: ${note}`);
-  // What nothing judges is of the whole journey.
-  const rows = judge(teams, bands).filter(({ band }) => band !== null || options.stretches === STRETCHES);
+  const rows = ofStretches(judge(teams, bands), options.stretches);
   if (rows.length > 0) console.log(`${bandsTable(rows)}\nbandas: ${BANDS_ORIGIN}\n`);
   const problems = rows
     .filter((r) => !r.ok)

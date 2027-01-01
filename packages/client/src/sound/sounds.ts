@@ -89,6 +89,7 @@ export const SOUND_NAMES = [
   'pierce',
   'beastPleased',
   'beastSigh',
+  'beastFull',
   'cradle',
   'bounty',
   'feast',

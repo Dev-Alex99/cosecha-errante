@@ -1,5 +1,7 @@
 import { MOUTH } from '@ce/shared';
+import type { ClipName } from '../../art/atlas.ts';
 import { play, toBlow } from '../../render/clips.ts';
+import type { Fx } from '../../render/fx.ts';
 import type { Light } from '../../render/lights.ts';
 import type { Cue } from '../../sound/audio.ts';
 import type { Reaction } from '../beast.ts';
@@ -61,12 +63,34 @@ export const plantClips = (
   },
 });
 
-/** Up in the air and into its mouth, which shuts on it. Each crop does something else to it. */
+/** How what it is given goes over its eye and into its open mouth, whole until it shuts on it: see `SWALLOWS`. */
+const GIVEN = { from: { x: MOUTH.x + 26, y: -6 }, vx: 270, vy: -370, g: 1981, life: 0.43 } as const;
+
+/** What is different from the one in the middle. `back`: how far behind it starts. */
+interface Toss {
+  back?: number;
+  vx?: number;
+  vy?: number;
+  g?: number;
+}
+export function toss(fx: Fx, clip: ClipName, { back = 0, vx = GIVEN.vx, vy = GIVEN.vy, g = GIVEN.g }: Toss = {}): void {
+  fx.add(clip, GIVEN.from.x - back, GIVEN.from.y, { vx, vy, g, life: GIVEN.life, whole: true });
+}
+
+/** Its mouth shuts on it. Each crop does something else to it. */
 export const given = (fruit: Fruit, beast: Reaction, sound: Cue): Act => ({
-  show: (fx) => fx.add(`${fruit}.lie`, MOUTH.x + 26, -6, { vx: 290, vy: -90, g: 520, life: 0.43 }),
+  show: (fx) => toss(fx, `${fruit}.lie`),
   clip: null,
   beast,
   sound,
+});
+
+/** It lands on its shut mouth, higher and further out, and falls to pieces there. */
+export const refused = (fruit: 'corn' | 'chili' | 'pumpkin'): Act => ({
+  show: (fx) => toss(fx, `${fruit}.lie`, { vx: 284, g: 1852 }),
+  clip: `full-beast.${fruit}Crumbs`,
+  beast: 'refuse',
+  sound: 'beastFull',
 });
 
 export const PLANT_SOUNDS = {

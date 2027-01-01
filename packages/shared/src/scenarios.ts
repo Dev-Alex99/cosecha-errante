@@ -1,7 +1,8 @@
-import { BEAST, DAY_TICKS, MAX_ENEMIES, MOUTH, PICKUP, PLAYER, PLOTS, SAP, Stage, sec } from './config.ts';
+import { DAY_TICKS, MAX_ENEMIES, PICKUP, PLAYER, PLOTS, SAP, Stage, sec } from './config.ts';
 import { Biome, CROPS, Crop, EnemyKind, Upgrade } from './content/index.ts';
-import { Deed, Leg } from './entities.ts';
+import { Leg } from './entities.ts';
 import { computeStats } from './stats.ts';
+import { OF_MOUTH } from './scenarios-mouth.ts';
 import { OF_ONION } from './scenarios-onion.ts';
 import { OF_SHELL } from './scenarios-shell.ts';
 import { OF_TWILIGHT } from './scenarios-twilight.ts';
@@ -53,39 +54,7 @@ export const SCENARIOS = {
     },
   },
 
-  /**
-   * Next to the mouth of a beast that is hurt and has room for everything, with some of each crop: with a few it gets
-   * content, and some seconds later it no longer is. Night falls after 12 seconds and the journey ends 14 further on: at
-   * its pace it does not arrive before, and hurrying it does.
-   */
-  boca: {
-    seed: 7,
-    players: 1,
-    setUp: (w) => {
-      w.start();
-      w.enemies = [];
-      w.clock = DAY_TICKS - sec(12);
-      Object.assign(w, { food: 40, content: false, beastHp: BEAST.hp / 2, distance: BEAST.journey - 14 });
-      fillStore(w);
-      place(w, 0, MOUTH.x, MOUTH.y);
-    },
-  },
-
-  /** Four by day, with work in every bed. One has just fed the beast, and the first one is on their way there with food too. */
-  'boca-4': {
-    seed: 7,
-    players: 4,
-    setUp: (w) => {
-      startWithBeds(w);
-      Object.assign(w, { enemies: [], clock: sec(20), food: 40 });
-      fillStore(w);
-      ripenAll(w);
-      place(w, 0, MOUTH.x - 70, MOUTH.y);
-      place(w, 1, MOUTH.x, MOUTH.y - 10);
-      w.begin(w.players.get(1)!, Deed.Feed, Crop.Corn);
-    },
-  },
-
+  ...OF_MOUTH,
   ...PASS_SCENARIOS,
   ...EMBER_SCENARIOS,
   ...HUNGER_SCENARIOS,

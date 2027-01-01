@@ -1,5 +1,6 @@
-import { Ev, MOUTH, SPOILS, TICK_RATE, spoilAt, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
+import { Ev, SPOILS, TICK_RATE, spoilAt, type CropKind, type EnemyKind, type GameEvent } from '@ce/shared';
 import type { Act, Ending } from './card.ts';
+import { toss } from './crops/common.ts';
 import { weep } from './crops/onion.ts';
 import { boom } from './crops/pumpkin.ts';
 import { slam } from './enemies/awakened-pumpkin.ts';
@@ -25,8 +26,8 @@ export const ENDINGS: Readonly<Partial<Record<EventKind, Ending>>> = {
 };
 /** Those that a generous ration throws besides the usual one, which `given` throws: a bit before and after it. */
 const EXTRA = [
-  { back: 9, vy: -122 },
-  { back: -7, vy: -64 },
+  { back: 9, vy: -402 },
+  { back: -7, vy: -344 },
 ];
 const fruit = (crop: number) => CROP_CARDS[crop as CropKind].pickup.lie.clip;
 
@@ -125,8 +126,7 @@ const EVENT_CARDS: Readonly<
   // With what the beast eats: its mouth shuts on all of it at once.
   [Ev.Feast]: {
     show(fx, _x, _y, crop) {
-      for (const { back, vy } of EXTRA)
-        fx.add(fruit(crop), MOUTH.x + 26 - back, -6, { vx: 290, vy, g: 520, life: 0.43 });
+      for (const how of EXTRA) toss(fx, fruit(crop), how);
     },
     clip: 'feast.bite',
     sound: 'feast',

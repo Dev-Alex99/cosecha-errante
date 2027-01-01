@@ -448,6 +448,23 @@ export const MADE_OF_WOOD = {
       pluck(B3, 0.7, 0.18, 0.4);
     },
   },
+  /** It wants no more: with its mouth shut, a short breath through its nose and two low notes. Whoever holds the key hears it now and then. */
+  beastFull: {
+    ...COMMON,
+    gain: -4,
+    seconds: 0.85,
+    voices: 1,
+    gap: 3500,
+    distance: null,
+    write({ tone, hiss, knock }) {
+      hiss(460, 0.2, 0.4, 230);
+      tone('triangle', 112, 96, 0.24, 0.42, 0.06);
+      // What lands on its beak.
+      knock(330, 0.2, 0.43);
+      tone('triangle', 92, 78, 0.34, 0.5, 0.46);
+      hiss(380, 0.24, 0.3, 190, 0.5);
+    },
+  },
   /** Another land ahead: the beast calls, long and low, the wind comes up and the strings open one by one. */
   onward: {
     ...MELODY,

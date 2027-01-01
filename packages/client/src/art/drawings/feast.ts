@@ -18,8 +18,8 @@ const toss = (t: number): Pose => ({
     const at = t - i * 0.055;
     if (at < 0) return glow;
     // The same way as the fruit, which goes up and comes down.
-    const x = X + 134 * at,
-      y = Y - 6 - 118 * at * (0.36 - at * 0.41);
+    const x = X + 6 + 116 * at,
+      y = Y - 6 - 159 * at * (1 - at * 1.15);
     return star(glow, x, y + wave(i * 0.3) * 4, [3, 1, 2, 1, 1, 0][i], i % 2 ? GRAIN[3] : SIGNS.spark);
   }, blank()),
 });

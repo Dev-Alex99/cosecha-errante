@@ -439,17 +439,6 @@ it('la palabra más larga no llega a lo que se lee en las esquinas, tampoco en u
   expect(width * 2).toBeGreaterThan(400);
 });
 
-it('lo que explica algo va en una hoja, y lo que avisa o acompaña a unas letras grandes, no', () => {
-  const { hud } = table();
-  const long = 'Las plantas despiertas dejan savia al morir: elige una mejora con Q';
-  const onLeaf = (...news: [string, number?, string?]): boolean => {
-    hud.says.begin();
-    hud.banner(...news);
-    return at('#banner').classList.contains('tip');
-  };
-  expect([onLeaf(long), onLeaf('¡Maíz despierta!'), onLeaf(long, 3, 'Volcán')]).toEqual([true, false, false]);
-});
-
 it('los pétalos salen de su flor, se van cada uno por su lado y no queda ninguno', () => {
   const from = new Fake();
   const { bits } = SCREEN_CARDS.pick;

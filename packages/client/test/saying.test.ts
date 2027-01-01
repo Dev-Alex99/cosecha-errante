@@ -453,3 +453,14 @@ it('con la partida detenida un cartel no caduca: después dura lo que le quedaba
   hud.unsay('Amanece');
   expect(shown()).toBe(false);
 });
+
+it('lo que explica algo va en una hoja, y lo que avisa o acompaña a unas letras grandes, no', () => {
+  const { hud } = table();
+  const long = 'Las plantas despiertas dejan savia al morir: elige una mejora con Q';
+  const onLeaf = (...news: [string, number?, string?]): boolean => {
+    hud.says.begin();
+    hud.banner(...news);
+    return at('#banner').classList.contains('tip');
+  };
+  expect([onLeaf(long), onLeaf('¡Maíz despierta!'), onLeaf(long, 3, 'Volcán')]).toEqual([true, false, false]);
+});

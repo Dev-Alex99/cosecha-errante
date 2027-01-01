@@ -7,12 +7,16 @@ import {
   CROPS,
   Crop,
   EnemyKind,
+  Leg,
   OFFERED,
   PEBBLE,
   PLAYER,
   RUINS,
   SAP,
   Shot,
+  Stage,
+  readSaved,
+  savedOf,
   UPGRADES,
   USUAL_SEEDS,
   Upgrade,
@@ -69,6 +73,17 @@ function offers(level: number, has: readonly UpgradeId[] = [], seeds = USUAL_SEE
   });
 }
 const enemy = (w: World, kind: EnemyKind, x: number): Enemy => w.spawnEnemy(kind, x, 60)!;
+
+it('a saved plot remembers whether it grows wild, and one of before the workshop does not', () => {
+  const w = playing(1);
+  Object.assign(w, { leg: Leg.Village });
+  Object.assign(w.plots[2], { stage: Stage.Growing, wild: true });
+  const saved = JSON.parse(JSON.stringify(savedOf(w)));
+  const wild = (): unknown[] => readSaved(saved)!.journey!.plots.map((plot) => plot.wild);
+  expect(wild()).toEqual(w.plots.map((_, i) => i === 2));
+  for (const plot of saved.journey.plots) delete plot.wild;
+  expect(wild()).toEqual(w.plots.map(() => false));
+});
 
 it('asks for more of everything to make the second half of them', () => {
   const { Corn, Chili, Pumpkin } = Crop;

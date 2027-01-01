@@ -4,6 +4,7 @@ import {
   BUILDINGS,
   Btn,
   Building,
+  CROPS,
   Crop,
   Deed,
   Ev,
@@ -16,6 +17,7 @@ import {
   isHosted,
   nearestPlot,
   sec,
+  type CropKind,
   type World,
 } from '../src/index.ts';
 import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
@@ -24,8 +26,8 @@ const CARRIES = computeStats([], Guest.Muleteer);
 const run = (w: World, ticks: number): void => {
   for (let i = 0; i < ticks; i++) w.step();
 };
-const press = (w: World): void =>
-  w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: 0 });
+const press = (w: World, crop: CropKind = Crop.Corn): void =>
+  w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop });
 
 it.each(['canto', 'canto-4'] as const)('en %s, lo que oye la canción no despierta, y lo demás sí', (name) => {
   const w = buildWorld(SCENARIOS[name]);
@@ -57,6 +59,15 @@ it('en arriero-harta, lo que se lanza en el acto se pierde, y un segundo despué
   run(w, sec(1));
   expect(fits()).toBe(true);
   expect(w.stock[Crop.Corn]).toBeGreaterThan(5);
+});
+
+it('en arriero-sazon, lo que se lanza desde lejos le hace el efecto entero', () => {
+  const w = buildWorld(SCENARIOS['arriero-sazon']),
+    before = w.beastHp;
+  press(w, Crop.Pumpkin);
+  expect(w.events.map(({ type }) => type)).toEqual(expect.arrayContaining([Ev.Toss, Ev.Spice]));
+  expect(w.events.map(({ type }) => type)).not.toContain(Ev.Feast);
+  expect(w.beastHp - before).toBeGreaterThan(CROPS[Crop.Pumpkin].effect!.heal! * 2);
 });
 
 it('en posada, lo último que falta la acaba', () => {

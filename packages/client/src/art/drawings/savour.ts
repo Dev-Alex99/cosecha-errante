@@ -79,28 +79,36 @@ function bite({ ramps, rises }: Taste, t: number, shine: number): Pose {
   return { body, glow: star(glow, MOUTH.x, MOUTH.y - 10, shine, SIGNS.flash, shine >> 2) };
 }
 
-/** The first four frames last as long as the beast takes to shut its mouth: `SWALLOWS`. */
-const eaten = (taste: Taste): ReturnType<typeof film> =>
-  film(
-    [
-      ...[0.12, 0.36, 0.62, 0.88].map((t) => toss(taste, t)),
-      ...[
-        [0.08, 20],
-        [0.22, 14],
-        [0.38, 8],
-        [0.54, 4],
-        [0.7, 0],
-        [0.84, 0],
-        [0.95, 0],
-      ].map(([t, shine]) => bite(taste, t, shine)),
-    ],
-    { ticks: [3, 3, 3, 4, 2, 2, 3, 3, 3, 3, 3] },
+const BITE = [
+  [0.08, 20],
+  [0.22, 14],
+  [0.38, 8],
+  [0.54, 4],
+  [0.7, 0],
+  [0.84, 0],
+  [0.95, 0],
+] as const;
+/** Until the mouth shuts there is what the beast takes to do it: `SWALLOWS`. `way`: what is seen meanwhile, and its ticks. */
+const eaten = (taste: Taste, way: readonly Pose[], ticks: readonly number[]): ReturnType<typeof film> =>
+  film([...way, ...BITE.map(([t, shine]) => bite(taste, t, shine))], { ticks: [...ticks, 2, 2, 3, 3, 3, 3, 3] });
+const given = (taste: Taste): ReturnType<typeof film> =>
+  eaten(
+    taste,
+    [0.12, 0.36, 0.62, 0.88].map((t) => toss(taste, t)),
+    [3, 3, 3, 4],
   );
+/** From afar it does not come from there: nothing is seen until it is in the mouth. */
+const thrown = (taste: Taste): ReturnType<typeof film> => eaten(taste, [{ body: blank(), glow: blank() }], [13]);
 
 export default {
   pack: 'crafts',
   size: SIZE,
   feet: { x: X, y: Y },
   outline: INK,
-  clips: { chili: eaten(TASTES.chili), pumpkin: eaten(TASTES.pumpkin) },
+  clips: {
+    chili: given(TASTES.chili),
+    pumpkin: given(TASTES.pumpkin),
+    chiliThrown: thrown(TASTES.chili),
+    pumpkinThrown: thrown(TASTES.pumpkin),
+  },
 } satisfies EntityDrawing;

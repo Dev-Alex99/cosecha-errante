@@ -36,7 +36,6 @@ import {
   sec,
   spoilAt,
   type Saved,
-  type UpgradeId,
   type Village,
   type World,
   storeOf,
@@ -402,16 +401,6 @@ describe('reading what was written', () => {
 
   it.each([null, 3, 'x', [], {}])('does not accept %j', (raw) => expect(readSaved(raw)).toBeNull());
 
-  it('a plot remembers whether it grows wild, and one of before the workshop does not', () => {
-    const { world } = atTheVillage();
-    world.plots[2].wild = true;
-    const saved = JSON.parse(JSON.stringify(savedOf(world)));
-    const wild = (): unknown[] => readSaved(saved)!.journey!.plots.map((plot) => plot.wild);
-    expect(wild()).toEqual(world.plots.map((_, i) => i === 2));
-    for (const plot of saved.journey.plots) delete plot.wild;
-    expect(wild()).toEqual(world.plots.map(() => false));
-  });
-
   it('what has other limits gets those of now, and the game can go on with it', () => {
     const saved = readSaved({
       ...sample(),
@@ -445,22 +434,21 @@ describe('reading what was written', () => {
   });
 
   it('nobody goes on with what their team could not have been offered', () => {
-    const { SlowFire, LongEmber, OakSling, HeavyPulp } = Upgrade,
-      one = { id: 0, hp: 50, upgrades: [HeavyPulp, SlowFire, LongEmber] as UpgradeId[] },
-      players = [{ ...one, offer: [OakSling, LongEmber, HeavyPulp, Upgrade.HardGrain] as UpgradeId[] }];
-    const read = (level: number): unknown => {
+    const { SlowFire, LongEmber, OakSling, HeavyPulp, HardGrain } = Upgrade;
+    const read = (level: number, upgrades: number[], offer: number[]): unknown => {
       const saved = sample(),
         works = { [Building.Workshop]: { level, given: [], relic: false } },
-        journey = { ...saved.journey, players };
+        journey = { ...saved.journey, players: [{ id: 0, hp: 50, upgrades, offer }] };
       return readSaved({ ...saved, village: { ...RUINS, works }, journey })?.journey?.players[0];
     };
-    expect(read(0)).toMatchObject({ upgrades: [HeavyPulp, LongEmber], offer: [Upgrade.HardGrain] });
+    const has = [HeavyPulp, SlowFire, LongEmber],
+      offer = [OakSling, LongEmber, HeavyPulp, HardGrain];
+    expect(read(0, has, offer)).toMatchObject({ upgrades: [HeavyPulp, LongEmber], offer: [HardGrain] });
     // With the workshop, what does not go with it is what is left out.
-    expect(read(1)).toMatchObject({ upgrades: [HeavyPulp, SlowFire], offer: [Upgrade.HardGrain] });
+    expect(read(1, has, offer)).toMatchObject({ upgrades: [HeavyPulp, SlowFire], offer: [HardGrain] });
     // Whoever had more of the workshop than what is offered now keeps them, but gets no more.
-    players[0].upgrades = [SlowFire, OakSling, Upgrade.WickPumpkin];
-    players[0].offer = [Upgrade.WildSeed, HeavyPulp, Upgrade.HardGrain];
-    expect(read(1)).toMatchObject({ upgrades: players[0].upgrades, offer: [Upgrade.HardGrain] });
+    const more = [SlowFire, OakSling, Upgrade.WickPumpkin];
+    expect(read(1, more, [Upgrade.WildSeed, ...offer])).toMatchObject({ upgrades: more, offer: [HardGrain] });
     // Without chili, nothing that speaks of it.
     expect(canOffer(SlowFire, [], [Crop.Corn, Crop.Chili], 1)).toBe(true);
     expect(canOffer(SlowFire, [], [Crop.Corn, Crop.Pumpkin], 1)).toBe(false);

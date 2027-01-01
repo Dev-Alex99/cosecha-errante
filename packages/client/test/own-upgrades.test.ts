@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  Guest,
+  BEAST,
   Btn,
   CROPS,
   Crop,
@@ -22,6 +24,7 @@ import {
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
+import { TILL_BITE, TOSS } from '../src/entities/toss.ts';
 import { SAVED } from '../src/entities/waking.ts';
 import { OwnDeeds } from '../src/own.ts';
 import { ROUND, press, standing, type Far } from './far-away.ts';
@@ -141,6 +144,43 @@ describe('con las mejoras de la granja', () => {
     expect(seasoned(Crop.Chili)).toEqual([eventCard(Ev.Feed, Crop.Chili), spice]);
     expect(seasoned(Crop.Corn)).toEqual([eventCard(Ev.Feed, Crop.Corn)]);
     expect(seasoned(Crop.Chili, false)).toEqual([eventCard(Ev.Feed, Crop.Chili)]);
+  });
+
+  it('lo que se sazona y se lanza desde lejos se saborea al llegar a la boca, lo lance quien lo lance, y si se pierde, no', () => {
+    const afar = (w: World): void => {
+      for (const p of w.players.values()) {
+        p.guest = Guest.Muleteer;
+        Object.assign(p.mover, { x: MOUTH.x - 50, y: MOUTH.y + 92 });
+      }
+    };
+    for (const mine of [true, false]) {
+      const far = having(Seasoning, afar, mine),
+        throws = (crop: CropKind): void => {
+          far.shown.length = 0;
+          far.hands.crop = crop;
+          if (mine) press(far, Btn.Interact);
+          else far.host.input(1, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop });
+          while (far.shown.length === 0) far.pass(1);
+        };
+      // Of somebody else, their gesture is there too.
+      const seen = (): Act[] => far.shown.filter((act) => !('gesture' in act));
+      throws(Crop.Chili);
+      far.pass(TILL_BITE - 2);
+      expect(seen()).toEqual([TOSS]);
+      far.pass(ROUND);
+      expect(seen().map((act) => act.savours)).toEqual([undefined, undefined, true]);
+      const { clip } = seen()[2];
+      expect(typeof clip === 'function' && clip(Crop.Chili)).toBe('savour.chiliThrown');
+      if (!mine) continue;
+      // It does not fit, and there is nothing to heal.
+      Object.assign(far.world, { food: BEAST.foodMax, beastHp: BEAST.hp });
+      far.world.stock.fill(1);
+      // It is also pleased to be content.
+      far.pass(2 * ROUND);
+      throws(Crop.Pumpkin);
+      far.pass(ROUND);
+      expect(far.shown.map((act) => act.beast)).toEqual([undefined, 'refuse']);
+    }
   });
 
   it('lo bravo da más a quien lo arranque, la regara quien la regara, y se ve al pulsar', () => {

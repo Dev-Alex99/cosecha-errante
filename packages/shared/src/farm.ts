@@ -182,10 +182,9 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
   }
   const at = plot < 0 ? { x: MOUTH.x + 20, y: MOUTH.y } : PLOTS[plot];
   const event = (type: number): GameEvent => ({ type, ...at, a: crop, target: 0 });
-  if (chore.afar) return [event(Ev.Toss)];
   if (deed === Deed.Feed) {
-    const events = [event(Ev.Feed)];
-    if (stats.ration > 1) events.push(event(Ev.Feast));
+    const events = [event(chore.afar ? Ev.Toss : Ev.Feed)];
+    if (stats.ration > 1 && !chore.afar) events.push(event(Ev.Feast));
     if (stats.spice > 1 && isSpicy(crop)) events.push(event(Ev.Spice));
     return events;
   }

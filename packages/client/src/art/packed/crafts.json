@@ -53,6 +53,8 @@
     "row.wakeEnd": {"ticks":[1],"loop":false,"impact":null,"layers":{"glow":[116]}},
     "savour.chili": {"ticks":[3,3,3,4,2,2,3,3,3,3,3],"loop":false,"impact":null,"layers":{"body":[117,1,1,1,1,1,1,1,1,1,1],"glow":[128,1,1,1,1,1,1,1,1,1,1]}},
     "savour.pumpkin": {"ticks":[3,3,3,4,2,2,3,3,3,3,3],"loop":false,"impact":null,"layers":{"body":[117,1,1,1,19,1,1,1,1,1,1],"glow":[146,1,1,1,1,1,1,1,1,1,1]}},
+    "savour.chiliThrown": {"ticks":[13,2,2,3,3,3,3,3],"loop":false,"impact":null,"layers":{"body":[-1,122,1,1,1,1,1,1],"glow":[-1,133,1,1,1,1,1,1]}},
+    "savour.pumpkinThrown": {"ticks":[13,2,2,3,3,3,3,3],"loop":false,"impact":null,"layers":{"body":[-1,140,1,1,1,1,1,1],"glow":[-1,151,1,1,1,1,1,1]}},
     "spice.red": {"ticks":[2,2],"loop":true,"impact":null,"layers":{"glow":[157,1]}},
     "spice.gold": {"ticks":[2,2],"loop":true,"impact":null,"layers":{"glow":[159,1]}},
     "spice.green": {"ticks":[2,2],"loop":true,"impact":null,"layers":{"glow":[161,1]}},

@@ -105,6 +105,8 @@ export class Game {
   private pending: PlayerInput[] = [];
   private readonly news = new RunNews();
   private readonly bedNews = new BedNews();
+  /** The last thing that the beast was given: what it was seasoned with goes along with it. */
+  private isThrown = false;
   private queued: { tick: number; e: GameEvent | Change; food?: number; seq?: number }[] = [];
   private readonly mover = createMover();
   /** Where it was a tick ago. */
@@ -348,10 +350,12 @@ export class Game {
 
   /** From the hand of whoever throws it to the beast, which eats it when it gets there. */
   private toss(e: GameEvent, card: Act, food: number, seq?: number): void {
-    const isMine = seq !== undefined || e.target === this.me,
+    const isSpice = e.type === Ev.Spice,
+      isMine = seq !== undefined || (!isSpice && e.target === this.me),
       from = isMine ? this.mover : this.latest && playerOf(this.latest, e.target);
-    if (from) this.perform(card, from.x, from.y, e.a, seq);
+    if (from && !isSpice) this.perform(card, from.x, from.y, e.a, seq);
     const act = biteOf(e, food, this.latest, isMine ? this.stats : null);
+    if (!act) return;
     this.queued.push({ tick: this.playback.now + TILL_BITE, e: { act, x: e.x, y: e.y, a: e.a }, seq });
     this.queued.sort((x, y) => x.tick - y.tick);
   }
@@ -372,7 +376,8 @@ export class Game {
   private trigger(e: GameEvent, foodBefore = 0, seq?: number): void {
     const card = cardSeen(e, foodBefore, this.latest, seq === undefined ? null : this.stats);
     if (!card) return;
-    if (e.type === Ev.Toss) return this.toss(e, card, foodBefore, seq);
+    if (e.type === Ev.Feed || e.type === Ev.Toss) this.isThrown = e.type === Ev.Toss;
+    if (e.type === Ev.Toss || (e.type === Ev.Spice && this.isThrown)) return this.toss(e, card, foodBefore, seq);
     if (e.type === Ev.Kill) {
       this.cast.showDeath(e.a as EnemyKind, e.x, e.y);
       play(soundOf(card, e.a), e);

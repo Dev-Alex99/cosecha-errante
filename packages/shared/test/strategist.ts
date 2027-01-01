@@ -331,7 +331,9 @@ export class Strategist {
   /** Whoever is closest gets the cold crust of the Rescoldo red hot. */
   private heat(w: World, p: Player, foes: readonly Foe[], input: PlayerInput): boolean {
     const cold = this.flames(w) && foes.find(({ e }) => isCold(e));
-    return cold ? nearest(w, cold.e) === p && !go(p.mover, cold.e, CHILI_CONE.range + 10, input) : false;
+    // The rest stop a little further than their flame gets, and wait for it to come closer.
+    const stop = CHILI_CONE.range + (this.policy.keepsFlames ? -6 : 10);
+    return cold ? nearest(w, cold.e) === p && !go(p.mover, cold.e, stop, input) : false;
   }
 
   private charge(me: Point, foes: readonly Foe[], input: PlayerInput): boolean {

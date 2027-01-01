@@ -1,5 +1,5 @@
 import type { RunState } from '@ce/shared';
-import { WORN, type Worn } from '../entities/worn.ts';
+import { wornBy, type Worn } from '../entities/worn.ts';
 import { pose, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Scene } from './layers.ts';
@@ -18,7 +18,7 @@ const OFF = 8;
 const OVER = 0.01,
   UNDER = -0.01;
 
-/** What is seen on each player of the upgrades that give something and take something: everybody knows who has which. */
+/** What is seen on each player of the upgrades of the workshop and of who they go as: everybody knows who has which. */
 export class Gear {
   /** By player. */
   private readonly all = new Map<number, Piece[]>();
@@ -31,8 +31,9 @@ export class Gear {
 
   wear(players: RunState['players']): void {
     for (const id of this.all.keys()) if (!players.some((p) => p.id === id)) this.drop(id);
-    for (const { id, upgrades } of players) {
-      const wanted = upgrades.flatMap((one) => WORN[one] ?? []),
+    for (const one of players) {
+      const { id } = one,
+        wanted = wornBy(one),
         has = this.all.get(id) ?? [];
       if (wanted.length === has.length && wanted.every((worn, i) => worn === has[i].worn)) continue;
       this.drop(id);
@@ -58,13 +59,13 @@ export class Gear {
       dy = has ? Math.round(hat.y - y - HAT.y) : 0;
     if (Math.abs(dx) > OFF || Math.abs(dy) > OFF) dx = dy = 0;
     for (const { worn, figure } of pieces) {
-      if (lies) {
+      if (lies || (worn.at === 'chest' && stance.view === 'back')) {
         figure.hide();
         continue;
       }
       pose(this.scene.assets, figure, worn.clip, x + dx, y + dy, stance);
       // From behind, their back is what is seen.
-      figure.depth = y - stance.feet + (worn.at === 'hip' || stance.view === 'back' ? OVER : UNDER);
+      figure.depth = y - stance.feet + (worn.at !== 'back' || stance.view === 'back' ? OVER : UNDER);
       figure.alpha = alpha;
     }
   }

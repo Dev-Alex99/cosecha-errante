@@ -27,6 +27,7 @@ import village from '../src/art/packed/village.json' with { type: 'json' };
 import volcano from '../src/art/packed/volcano.json' with { type: 'json' };
 import waking from '../src/art/packed/waking.json' with { type: 'json' };
 import crafts from '../src/art/packed/crafts.json' with { type: 'json' };
+import guests from '../src/art/packed/guests.json' with { type: 'json' };
 import type { PackName } from '../src/art/drawing.ts';
 import type { Written } from '../src/art/sheet.ts';
 import './all-cards.ts';
@@ -59,6 +60,7 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   volcano,
   ice,
   crafts,
+  guests,
 };
 
 /** Every clip of the game, as when all the packs have arrived. */

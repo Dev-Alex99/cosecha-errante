@@ -4,6 +4,7 @@ import {
   Deed,
   ENEMIES,
   Ev,
+  Guest,
   LANTERNS,
   PLOTS,
   RUINS,
@@ -14,6 +15,7 @@ import {
   isBoon,
   isBuilding,
   isCrop,
+  isGuest,
   isSeeds,
   isUpgrade,
   isVillage,
@@ -36,6 +38,7 @@ const CROP_EVENTS: ReadonlySet<number> = new Set([
   Ev.Feast,
   Ev.Give,
   Ev.Spoils,
+  Ev.Toss,
 ]);
 
 /**
@@ -97,6 +100,7 @@ export function onlyKnownRun({ players, ...run }: RunState): RunState {
     village: isVillage(run.village) ? run.village : RUINS,
     players: players.map((p) => ({
       ...p,
+      guest: isGuest(p.guest) ? p.guest : Guest.Usual,
       upgrades: p.upgrades.filter(isUpgrade),
       road: isBiome(p.road) ? p.road : null,
     })),

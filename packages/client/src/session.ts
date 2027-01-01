@@ -104,6 +104,8 @@ export function openSession(menu: Menu) {
   let room: InstanceType<Code['room']['RoomPage']> | null = null;
   let hasRoom: (part: Code['room']) => void;
   const roomComes = new Promise<Code['room']>((resolve) => (hasRoom = resolve));
+  /** Who this player goes as, once there is an inn to choose from. */
+  let guests: InstanceType<Code['guests']['GuestChoice']> | null = null;
   const opening = new Opening();
   let sunrise = 0; // Of the window with the results, which waits for the sun to come up.
   function showLobby(phase: number, falls = 0): void {
@@ -168,7 +170,11 @@ export function openSession(menu: Menu) {
   /** Null until its part of the code arrives: until then the window says how it ended, with nothing else. */
   let ending: InstanceType<Code['end']['Ending']> | null = null;
   const tellEnd = (): unknown => lobby.open && ending?.tell({ latest: game?.latest ?? null, run: known, roster, me });
-  const tellAgain = (): unknown => (game?.latest?.phase === Phase.Lobby ? showLobby(Phase.Lobby) : tellEnd());
+  const tellAgain = (): void => {
+    showDifficulty();
+    if (game?.latest?.phase === Phase.Lobby) showLobby(Phase.Lobby);
+    else tellEnd();
+  };
 
   /** Whether the game goes on and listens to the player, with whatever is open over it. */
   function attend(): void {
@@ -224,12 +230,9 @@ export function openSession(menu: Menu) {
   const choice = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
   /** Who chooses comes with the run, and their name, with the list of players. */
   function showDifficulty(): void {
-    if (!run) return;
-    const mine = run.leader === me && !run.resumes,
-      name = roster.find(({ id }) => id === run?.leader)?.name ?? 'otro jugador';
-    const who = run.resumes ? 'la de este viaje' : code === '' ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
-    choice.show(run.difficulty, mine, who);
-    $('#difficulty').classList.toggle('fixed', run.resumes);
+    if (!known) return;
+    choice.show(known, me, roster, code === '');
+    guests?.show(known, me, roster);
   }
 
   function connect(link: Link, open: () => void, returning = false): void {
@@ -251,7 +254,7 @@ export function openSession(menu: Menu) {
       showChoices();
     };
     next.onStep = (s, turns) => {
-      if (known) coming.follow(s, known, next.shell.crafts > 0);
+      if (known) coming.follow(s, known);
       if (turns) askAgain();
     };
     next.onRun = (now) => {
@@ -277,13 +280,11 @@ export function openSession(menu: Menu) {
       } else if (m.t === 'roster') {
         roster = m.players;
         hud.team(roster, me);
-        showDifficulty();
         tellAgain();
       } else if (m.t === 'run') {
         ({ run } = m);
         known = onlyKnownRun(run);
         next.updateRun(run);
-        showDifficulty();
         village.note();
         tellAgain();
       } else if (m.t === 'village') village.hear(m);
@@ -414,8 +415,14 @@ export function openSession(menu: Menu) {
     },
     waking: (part) => view.addWaking(part),
     vigil: (part) => view.addVigil(part),
+    gear: (part) => view.addGear(part),
     crafts: (part) => view.addCrafts(part),
     twilight: (part) => view.addTwilight(part),
+    guests(part) {
+      view.addGuests(part);
+      guests = new part.GuestChoice(view.assets, (guest) => current?.send({ t: 'guest', guest }));
+      tellAgain();
+    },
     pass(part) {
       journey = part;
       if (latest) latest.journey = part;

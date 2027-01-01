@@ -3,6 +3,7 @@ import { ENEMY_CARDS } from '../src/entities/index.ts';
 import type { SoundName } from '../src/sound/sounds.ts';
 import { MADE_OF_STONE } from '../src/sound/mountain.ts';
 import { OF_CRAFTS } from '../src/sound/crafts.ts';
+import { OF_THE_GUESTS } from '../src/sound/guests.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
 import { OF_THE_HUNGER } from '../src/sound/hunger.ts';
 import { OF_HER_FURY, OF_HER_RETURN } from '../src/sound/fury.ts';
@@ -50,7 +51,7 @@ it('solo ocupan sitio los que se piden', () => {
 it('siguen todos los que el juego ya tenía', () => {
   const before = ALL.filter(
     (name) =>
-      ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION, OF_CRAFTS, OF_TWILIGHT].some(
+      ![MADE_OF_WOOD, MADE_OF_STONE, OF_WAKING, OF_SHELL, OF_ONION, OF_CRAFTS, OF_TWILIGHT, OF_THE_GUESTS].some(
         (made) => name in made,
       ),
   );

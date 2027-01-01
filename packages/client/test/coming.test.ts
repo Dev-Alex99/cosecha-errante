@@ -11,7 +11,9 @@ import {
   USUAL_SEEDS,
   type BiomeId,
   type BossKind,
+  type BuildingId,
   type Seeds,
+  type Village,
 } from '@ce/shared';
 import { PACKS } from '../src/art/drawing.ts';
 import {
@@ -43,6 +45,10 @@ const at = (
   return asked.length > before ? asked.at(-1) : undefined;
 };
 const { NestQueen, EmberColossus, LastQueen } = Boss;
+const standing = (...ids: BuildingId[]): Village => ({
+  ...RUINS,
+  works: Object.fromEntries(ids.map((id) => [id, { level: 1, given: [], relic: false }])),
+});
 
 describe('lo que se pide según por dónde va la bestia', () => {
   it('lejos del paso, solo lo de cualquier día y cualquier noche', () => {
@@ -78,7 +84,7 @@ describe('lo que se pide según por dónde va la bestia', () => {
       const { code, drawings } = at(leg, 1, EmberColossus)!;
       expect(code.slice(0, 3)).toEqual(['pass', 'boss', 'ember']);
       expect(drawings.slice(0, 3)).toEqual(['pass', 'ember', 'molten']);
-      expect([code.at(-3), code.at(-2), drawings.at(-3)]).toEqual(['village', 'vigil', 'village']);
+      expect([...code.slice(-4), drawings.at(-3)]).toEqual(['guests', 'village', 'vigil', 'epilogue', 'village']);
     },
   );
 
@@ -93,7 +99,7 @@ describe('lo que se pide según por dónde va la bestia', () => {
       works: { [Building.Granary]: { level, given: [], relic: false } },
     });
     const follow = (leg: Leg, progress: number, level: number, stretch = run.stretch) => {
-      coming.follow({ leg, progress }, { ...run, stretch, village: granary(level) }, false);
+      coming.follow({ leg, progress }, { ...run, stretch, village: granary(level) });
       return asked.at(-1)!;
     };
     for (const [leg, progress] of [
@@ -124,7 +130,8 @@ describe('lo que se pide según por dónde va la bestia', () => {
 
   it.each([Leg.Descent, Leg.Village])('camino del pueblo o en él (%i), primero lo suyo', (leg) => {
     const { code, drawings } = at(leg)!;
-    expect([code[0], drawings[0]]).toEqual(['village', 'village']);
+    // With its inn, to build it once.
+    expect([...code.slice(0, 2), drawings[0]]).toEqual(['guests', 'village', 'village']);
     expect(code).toEqual(expect.arrayContaining([...OF_THE_ROAD.code]));
   });
 
@@ -164,8 +171,9 @@ function journey(...route: (BiomeId | null)[]): Set<string> {
     for (const leg of [Leg.Pass, Leg.LastNight]) at(leg, 1, boss, isLast);
     if (!isLast) for (const leg of [Leg.Descent, Leg.Village]) at(leg);
   });
-  // Once the workshop stands.
-  coming.step({ leg: Leg.Road, progress: 0 }, null, false, USUAL_SEEDS, true);
+  // Once the workshop and the inn stand.
+  const both = standing(Building.Workshop, Building.Inn);
+  coming.step({ leg: Leg.Road, progress: 0 }, null, false, USUAL_SEEDS, both);
   return new Set(asked.flatMap(({ code, drawings }) => [...code, ...drawings.map((name) => `${name} (dibujos)`)]));
 }
 
@@ -192,11 +200,39 @@ it('en el bosque no se pide nada de los otros jefes', () => {
       expect(here).not.toContain(name);
 });
 
-it('lo que hace el taller solo se pide si está en pie, y en cuanto lo está', () => {
-  const { drawings } = at(Leg.Village)!;
-  expect(drawings).not.toContain('crafts');
-  coming.step({ leg: Leg.Village, progress: 0 }, NestQueen, false, USUAL_SEEDS, true);
-  expect(asked.at(-1)!.drawings).toEqual([...drawings, 'crafts']);
+it('lo que dan el taller y la posada solo se pide si están en pie, y en cuanto lo están', () => {
+  const { code, drawings } = at(Leg.Village)!;
+  for (const name of ['crafts', 'guests']) expect(drawings).not.toContain(name);
+  // How the inn is raised comes with the village.
+  expect(code).toContain('guests');
+  for (const name of ['gear', 'crafts']) expect(code).not.toContain(name);
+  const after = (...ids: BuildingId[]): string[] => {
+    coming.step({ leg: Leg.Village, progress: 0 }, NestQueen, false, USUAL_SEEDS, standing(...ids));
+    return [...asked.at(-1)!.drawings, ...asked.at(-1)!.code.slice(code.length)];
+  };
+  expect(after(Building.Granary)).toEqual(drawings);
+  expect(after(Building.Workshop)).toEqual([...drawings, 'crafts', 'gear', 'crafts']);
+  // Each one brings only its own, also when there were as many before.
+  expect(after(Building.Inn)).toEqual([...drawings, 'guests', 'gear', 'guests']);
+  expect(after(Building.Workshop, Building.Inn)).toEqual([
+    ...drawings,
+    'crafts',
+    'guests',
+    'gear',
+    'crafts',
+    'gear',
+    'guests',
+  ]);
+});
+
+it('antes de zarpar, lo de la posada va primero: en la sala se elige con quién ir', () => {
+  const asked: Things[] = [];
+  const coming = new Coming((things) => void asked.push(things));
+  coming.step({ leg: Leg.Road, progress: 0 }, NestQueen, false, USUAL_SEEDS, standing(Building.Inn));
+  expect(asked[0]).toEqual({
+    code: ['gear', 'guests', ...OF_THE_ROAD.code],
+    drawings: ['guests', ...OF_THE_ROAD.drawings],
+  });
 });
 
 it('lo que llega con el menú también se pide al jugar, por si no llegó', () => {

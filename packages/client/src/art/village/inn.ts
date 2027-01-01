@@ -17,6 +17,7 @@ import {
   shellOf,
   scaffold,
   barrel,
+  thatch,
   type Stage,
   type Built,
 } from './walls.ts';
@@ -238,5 +239,77 @@ export function inn(stage: Stage): Built {
     .rect(-W - 13, -28, 3, 1, PINK[3]);
   barrel(pen, 31, 5);
   barrel(pen, 40, 2);
+  return b;
+}
+
+/** With its first level: the ground floor, under a low roof that is half straw, and its sign up again. */
+export function innFirst(): Built {
+  const b = start(),
+    { body: pen, ground } = b,
+    W = 34,
+    ONE = 25;
+  shade(ground, -W, W, 22);
+  area(pen, box(-W + 1, -ONE, W - 1, 0), stones([ASH[0], ASH[1], ASH[2], LINEN[2], LINEN[3]], 0.45, 8, 7));
+  area(pen, box(-26, -62, -17, -40), stones([ASH[0], ASH[1], BRICK[0], BRICK[1]], 0.4, 9, 6));
+  for (let i = 3; i >= 0; i--)
+    pen.ball(-21 - i * 3, -67 - i * 6, 2.4 + i, 2.1 + i * 0.9, [LINEN[2], LINEN[3], LINEN[4]]);
+  area(
+    pen,
+    [
+      [-W - 7, -ONE + 4],
+      [-W + 5, -ONE - 22],
+      [W - 5, -ONE - 22],
+      [W + 7, -ONE + 4],
+    ],
+    tiles(CLAY, 0.42, 6),
+  );
+  // What is left to cover, with straw and a board.
+  area(
+    pen,
+    [
+      [6, -ONE - 22],
+      [W - 5, -ONE - 22],
+      [W + 7, -ONE + 4],
+      [14, -ONE + 4],
+    ],
+    thatch(STRAW.slice(1), 0.45, 3),
+  );
+  beam(pen, [-W + 4, -ONE - 22], [W - 4, -ONE - 22], 1.6, CLAY.slice(1, 4));
+  window(b, -21, -12, 12, 10);
+  flowers(pen, -21, -5, 14, PINK);
+  pen.poly(
+    [
+      [8, 0],
+      [8, -15],
+      [12, -20],
+      [20, -20],
+      [24, -15],
+      [24, 0],
+    ],
+    WOOD[3],
+    { edge: INK },
+  );
+  area(
+    pen,
+    [
+      [10, 0],
+      [10, -14],
+      [13, -18],
+      [19, -18],
+      [22, -14],
+      [22, 0],
+    ],
+    boards(BRICK, 0.5, 3, 4),
+    undefined,
+  );
+  pen.rect(20, -8, 2, 2, STRAW[4]).poly(box(6, 0, 26, 3), ASH[3], { edge: INK });
+  beam(pen, [-W - 14, 2], [-W - 14, -38], 1.2);
+  beam(pen, [-W - 2, -36], [-W - 18, -36], 1.2);
+  area(pen, box(-W - 12, -33, -W + 2, -22), boards(WOOD.slice(1), 0.5, 4, 8));
+  pen
+    .rect(-W - 9, -27, 9, 2, LINEN[4])
+    .rect(-W - 9, -29, 1, 5, LINEN[3])
+    .rect(-W - 7, -28, 3, 1, PINK[3]);
+  barrel(pen, 40, 3);
   return b;
 }

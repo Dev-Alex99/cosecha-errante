@@ -4,7 +4,7 @@ import { shadow } from '../parts.ts';
 import { Sketch } from '../sketch.ts';
 
 // Those who come back to the village. They are as big as a player, but none wears their hat, nor a colour of the team: a
-// mason with a beard, a child, a baker with her kerchief and a miller with a cap.
+// mason with a beard, a child, a baker with her kerchief, a miller with a cap and the innkeeper with her bun.
 
 export const SIZE = { width: 56, height: 56 };
 export const X = 28,
@@ -79,6 +79,14 @@ const mop =
     on.ball(x, y - 0.5, 5.6, 3.4, ramp);
   };
 
+const bun =
+  (ramp: Ramp) =>
+  (on: Sketch, x: number, y: number, side: boolean): void => {
+    on.ball(x - (side ? 2 : 0), y - 7, 3.4, 3, ramp, { edge: INK });
+    on.ball(x, y - 1.5, 6.8, 3.6, ramp, { edge: INK });
+    on.rect(x - 6, y - 1, 12, 1, RAMPS.straw[3]);
+  };
+
 export const LOOKS = {
   mason: {
     tall: 12.5,
@@ -117,6 +125,15 @@ export const LOOKS = {
     hair: RAMPS.hair,
     skin: [SKIN[0], SKIN[0], SKIN[1], SKIN[2]],
     head: cap(LINEN.slice(1)),
+  },
+  innkeeper: {
+    tall: 12,
+    wide: 8.6,
+    coat: RAMPS.stream,
+    apron: LINEN.slice(1),
+    hair: RAMPS.hair,
+    skin: SKIN,
+    head: bun(RAMPS.hair),
   },
 } as const satisfies Record<string, Looks>;
 export type Who = keyof typeof LOOKS;

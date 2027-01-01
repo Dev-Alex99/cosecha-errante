@@ -31,7 +31,8 @@ interface Reach {
   me: PlayerView | undefined;
   /** -1 if there is none. */
   plot: number;
-  atMouth: boolean;
+  /** From where the beast can be fed: `afar`, only by who throws it. */
+  mouth: 'near' | 'afar' | null;
   /** The beast wants no more. */
   full: boolean;
   /** Of the village. Null if there is none. */
@@ -42,8 +43,23 @@ interface Reach {
   shell: Pick<ShellStats, 'barn'>;
 }
 
+/** `plot`: the one within reach, or -1. What can be done from afar gives way to anything that is closer. */
+export function mouthAt(
+  farm: Farm,
+  x: number,
+  y: number,
+  plot: number,
+  crop: CropKind,
+  stats: PlayerStats,
+): Reach['mouth'] {
+  if (isAtMouth(x, y)) return 'near';
+  // Asked for in every frame, and almost nobody throws.
+  if (plot >= 0 || stats.mouthReach <= MOUTH.r) return null;
+  return choreAt(farm, RUINS, x, y, crop, stats)?.afar ? 'afar' : null;
+}
+
 /** What the interact key does there, or what is happening to them. */
-export function hintText({ s, farm, me, plot, atMouth, full, door, village, crop, stats, shell }: Reach): string {
+export function hintText({ s, farm, me, plot, mouth, full, door, village, crop, stats, shell }: Reach): string {
   if (s.phase !== Phase.Playing || !me) return '';
   if (me.downed)
     return s.players.some((p) => p.id !== me.id && !p.absent)
@@ -51,9 +67,11 @@ export function hintText({ s, farm, me, plot, atMouth, full, door, village, crop
       : 'Caíste: te levantarás en unos segundos';
   if (door !== null) return doorText(village, door, crop, farm.stock);
   const name = CROPS[crop].name.toLowerCase();
-  if (atMouth) {
+  if (mouth) {
     if (farm.stock[crop] === 0) return `No queda ${name}`;
-    return full ? 'La bestia está llena' : `${keyName('interact')} · ${mealText(crop, farm.food, s, stats)}`;
+    return full
+      ? 'La bestia está llena'
+      : `${keyName('interact')} · ${mealText(crop, farm.food, s, stats, mouth === 'afar' ? 'Lanzar' : 'Dar')}`;
   }
   if (plot < 0) return nestText(s, farm.stock, me, crop);
   return plotText(farm.plots[plot], farm.stock, name, stats, shell.barn);

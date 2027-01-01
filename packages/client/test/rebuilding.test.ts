@@ -2,10 +2,12 @@ import { Sprite, Texture, TextureSource } from 'pixi.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BUILDINGS, Building, FOUNTAIN, HILL, RUINS, type Village as Rebuilt } from '@ce/shared';
 import granary from '../src/art/drawings/granary.ts';
+import inn from '../src/art/drawings/inn.ts';
 import lookout from '../src/art/drawings/lookout.ts';
 import workshop from '../src/art/drawings/workshop.ts';
 import type { Sketch } from '../src/art/sketch.ts';
 import { BUILDING_CARDS, DETAILS, LAND, WALKWAY } from '../src/entities/buildings.ts';
+import { INN } from '../src/entities/inn.ts';
 import { CHEERS, COMES_IN, NEIGHBOURS, STAYS, type Place } from '../src/entities/neighbours.ts';
 import { GRANARY_RAISED, LOOKOUT_RAISED, PIECE, WORKSHOP_RAISED } from '../src/entities/raised.ts';
 import { FALLS, WORKS_FOR } from '../src/entities/raising.ts';
@@ -50,7 +52,7 @@ function open() {
     layers,
     time: 0,
   };
-  const village = new Village(scene as unknown as Scene, layers.land);
+  const village = new Village(scene as unknown as Scene, layers.land, INN);
   /** What is seen of that clip, whole. */
   const seen = (clip: string): Sprite[] => {
     const frames = new Set(clips.get(clip)!.layers.body!.map((frame) => frame?.texture));
@@ -102,18 +104,19 @@ describe('una obra que se levanta', () => {
     ['granero', granary, ['ruin', 'first', 'second', 'third'], GRANARY_RAISED],
     ['mirador', lookout, ['ruin', 'first'], LOOKOUT_RAISED],
     ['taller', workshop, ['ruin', 'first'], WORKSHOP_RAISED],
+    ['posada', inn, ['ruin', 'first'], INN.raised.raised],
   ] as const)('cada pieza que cambia de un nivel al siguiente del %s está en su mapa, y ninguna otra', (...of) => {
     const [, { size, feet, clips }, stages, raised] = of,
-      { width, height, left, up } = PIECE;
+      { width, height, left, up, across } = PIECE;
     const bodies = stages.map((stage) => clips[stage].body as Sketch);
     const between = bodies.slice(1).map((after, i) => {
-      const map = raised[i].map((row) => row.replaceAll('#', '.').split(''));
+      const map = raised[i].map(() => Array.from({ length: across }, () => '.'));
       after.pixels.forEach((color, at) => {
         if (color === bodies[i].pixels[at]) return;
         const [x, y] = [(at % size.width) - feet.x, Math.floor(at / size.width) - feet.y];
         map[Math.floor((y + up) / height)][Math.floor((x + left) / width)] = '#';
       });
-      return map.map((row) => row.join(''));
+      return map.map((row) => row.join('').replace(/\.+$/, ''));
     });
     expect(between).toEqual(raised);
   });
@@ -244,8 +247,8 @@ describe('una obra que se levanta', () => {
 
   it('mientras cae lo último ya no pide nada, y al quedar entera lo celebra una vez', () => {
     const s = open();
-    // Those of the granary, and not those of what is far to its right.
-    const asks = (): number => s.layers.signs.children.filter((one) => one.visible && one.x < DOOR.x + 100).length;
+    // Those of the granary, and not those of what is to its right.
+    const asks = (): number => s.layers.signs.children.filter((one) => one.visible && one.x < DOOR.x + 60).length;
     s.play(having(0, [3, 2, 1]), DT);
     expect(asks()).toBeGreaterThan(0);
     s.play(having(1), DT);
@@ -283,17 +286,20 @@ describe('quienes viven allí', () => {
     Math.hypot((x - HILL.x) / HILL.rx, (y - HILL.y) / HILL.ry) < 1 &&
     walls.every((w) => x < w.left - 4 || x > w.right + 4 || y < w.top - 4 || y > w.bottom + 4);
 
-  it.each(NEIGHBOURS.map((card) => [card.walk, card] as const))('%s no atraviesa ninguna pared', (_, { round }) => {
-    const path = [...COMES_IN, ...round, round[0]];
-    for (let i = 1; i < path.length; i++)
-      for (let t = 0; t <= 1; t += 0.02) {
-        const at = {
-          x: path[i - 1].x + (path[i].x - path[i - 1].x) * t,
-          y: path[i - 1].y + (path[i].y - path[i - 1].y) * t,
-        };
-        expect(isFree(at), `${i}: ${Math.round(at.x)}, ${Math.round(at.y)}`).toBe(true);
-      }
-  });
+  it.each([...NEIGHBOURS, INN.lives].map((card) => [card.walk, card] as const))(
+    '%s no atraviesa ninguna pared',
+    (_, { round }) => {
+      const path = [...COMES_IN, ...round, round[0]];
+      for (let i = 1; i < path.length; i++)
+        for (let t = 0; t <= 1; t += 0.02) {
+          const at = {
+            x: path[i - 1].x + (path[i].x - path[i - 1].x) * t,
+            y: path[i - 1].y + (path[i].y - path[i - 1].y) * t,
+          };
+          expect(isFree(at), `${i}: ${Math.round(at.x)}, ${Math.round(at.y)}`).toBe(true);
+        }
+    },
+  );
 
   it('el albañil está desde el principio, y los demás vuelven andando cuando se termina un nivel', () => {
     const s = open();

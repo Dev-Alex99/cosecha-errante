@@ -53,10 +53,16 @@ export function cardSeen(
 }
 
 /**
- * What a crop would do to the beast now, for whoever is next to its mouth with those statistics. Nothing it would not do: it is never
+ * What a crop would do to the beast now, for whoever can feed it from there with those statistics. Nothing it would not do: it is never
  * healthier than whole, nor in a hurry for longer than it can be.
  */
-export function mealText(crop: CropKind, food: number, s: Fed & Pick<Snapshot, 'content'>, stats: PlayerStats): string {
+export function mealText(
+  crop: CropKind,
+  food: number,
+  s: Fed & Pick<Snapshot, 'content'>,
+  stats: PlayerStats,
+  verb = 'Dar',
+): string {
   const { name, effect } = CROPS[crop],
     feeds = foodOf(crop, stats);
   const parts = [`+${decimal(Math.min(feeds, Math.round(BEAST.foodMax - food)))} de comida`];
@@ -70,5 +76,5 @@ export function mealText(crop: CropKind, food: number, s: Fed & Pick<Snapshot, '
     parts.push(life > 0 ? `+${life} de vida` : 'no está herida');
   }
   if (!s.content && food + feeds > BEAST.content) parts.push('la pone contenta');
-  return `Dar ${name.toLowerCase()}: ${parts.join(', ')}`;
+  return `${verb} ${name.toLowerCase()}: ${parts.join(', ')}`;
 }

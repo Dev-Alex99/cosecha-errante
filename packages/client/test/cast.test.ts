@@ -6,6 +6,7 @@ import {
   EMBER,
   EnemyKind,
   Ev,
+  Guest,
   Phase,
   Shot,
   Upgrade,
@@ -111,11 +112,14 @@ it('lo que hace el taller se ve en quien ya lo tenía cuando llega su parte del 
   const worn: unknown[] = [];
   const gear = { wear: (players: unknown) => void worn.push(players) } as unknown as Gear;
   const run = runState(new World(1), 0),
-    players = [{ id: 0, upgrades: [Upgrade.SlowFire], road: null }] as unknown as typeof run.players;
+    players = [
+      { id: 0, upgrades: [Upgrade.SlowFire], road: null, guest: Guest.Usual },
+    ] as unknown as typeof run.players;
   cast.raise({ ...run, players }, true);
   const usual = SHOT_CARDS[Shot.OakStone];
   Object.assign(SHOT_CARDS, { [Shot.OakStone]: SHOT_CARDS[Shot.Pebble] });
-  cast.addCrafts(gear, crafts);
+  cast.addGear(gear);
+  cast.addCrafts(crafts);
   expect(worn).toEqual([players]);
   // Its stones and its fire are no longer the usual ones.
   expect(SHOT_CARDS[Shot.OakStone]).toBe(usual);

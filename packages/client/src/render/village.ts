@@ -1,5 +1,5 @@
 import type { Container, Sprite } from 'pixi.js';
-import { BUILDINGS, asked, isCrop, worksOf, type BuildingId, type Village as Rebuilt } from '@ce/shared';
+import { BUILDINGS, Building, asked, isCrop, worksOf, type BuildingId, type Village as Rebuilt } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { RAMPS, colour } from '../art/palette.ts';
 import {
@@ -11,7 +11,9 @@ import {
   type BuildingCard,
   type Detail,
 } from '../entities/buildings.ts';
-import { RELIC_WEIGHS, WORKS_FOR } from '../entities/raising.ts';
+import type { INN } from '../entities/inn.ts';
+import { NEIGHBOURS } from '../entities/neighbours.ts';
+import { RELIC_WEIGHS, WORKS_FOR, inWood } from '../entities/raising.ts';
 import { createStance, pose, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
 import type { Rect } from './framing.ts';
@@ -139,7 +141,7 @@ class House {
   /** `lit`: how much its light shines, from 0 to 1. True when a level has just been finished. */
   draw(dt: number, village: Rebuilt, ahead: number, stance: Stance, lit: number, anew: boolean): boolean {
     const { assets, lights } = this.scene,
-      { stages, sign, light, raised } = this.card,
+      { stages, sign, light } = this.card,
       { raising } = this,
       { level } = worksOf(village, this.id),
       part = partOf(village, this.id),
@@ -151,7 +153,7 @@ class House {
     if (raising) {
       isDone = raising.draw(dt, level, part, x, y, stance, anew);
       this.level = raising.level;
-      if (isDone) raised?.done(this.scene.fx, x, y);
+      if (isDone) inWood.done(this.scene.fx, x, y);
     } else {
       pose(assets, this.figure, stages[0], x, y, stance);
       this.figure.depth = y;
@@ -191,8 +193,8 @@ export class Village {
   /** Of the beast, while it is there. */
   readonly rest = new Rest();
 
-  /** In `land`: over the land, and under the beast. */
-  constructor(scene: Scene, land: Container) {
+  /** In `land`: over the land, and under the beast. Its `inn` comes with those who stay there, and until then it is a ruin. */
+  constructor(scene: Scene, land: Container, inn: typeof INN | null) {
     this.scene = scene;
     const { assets, layers } = scene;
     const nothing = assets.sprite('px');
@@ -200,9 +202,12 @@ export class Village {
     this.green = new Figure(layers, nothing, land);
     this.sign = new Figure(layers, nothing, layers.signs);
     this.walkway = new Walkway(scene, land);
-    this.houses = Object.entries(BUILDING_CARDS).map(([id, card]) => new House(scene, Number(id) as BuildingId, card));
+    this.houses = Object.entries({
+      ...BUILDING_CARDS,
+      [Building.Inn]: { ...BUILDING_CARDS[Building.Inn], ...inn?.raised },
+    }).map(([id, card]) => new House(scene, Number(id) as BuildingId, card));
     this.details = DETAILS.map((of) => ({ of, figures: of.clips.map(() => new Figure(layers, nothing)) }));
-    this.neighbours = new Neighbours(scene);
+    this.neighbours = new Neighbours(scene, inn ? [...NEIGHBOURS, inn.lives] : NEIGHBOURS);
   }
 
   /** `ahead`: units of land until the beast is beside it. */
@@ -229,11 +234,11 @@ export class Village {
     this.drawDetails(levels, ahead, lit, anew);
     this.levels = levels;
     if (isDone) this.neighbours.cheer();
-    this.neighbours.draw(dt, levels, ahead, isBusy, rest.leaves, anew);
+    this.neighbours.draw(dt, levels, this.houses[Building.Inn].level, ahead, isBusy, rest.leaves, anew);
     this.walkway.draw(dt, rest.lies > 0.3, lit, stance, anew);
   }
 
-  private hide(): void {
+  hide(): void {
     this.isSeen = false;
     this.land.hide();
     this.green.hide();

@@ -44,6 +44,8 @@ export const PACKS = [
   'village',
   // What the upgrades of its workshop make different. Only once it stands.
   'crafts',
+  // What whoever goes as somebody of its inn carries, and what they do. Only once it stands, too.
+  'guests',
   // The scene that opens the game: the hill that gets up, and the lands that it goes through.
   'entrance',
   'vistas',

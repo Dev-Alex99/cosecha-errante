@@ -5,6 +5,7 @@ import { keyName } from './input.ts';
 const GIVES: Readonly<Partial<Record<BuildingId, string>>> = {
   [Building.Granary]: `+${BUILDINGS[Building.Granary].levels.length} de almacén en cada viaje`,
   [Building.Lookout]: 'desde el primer pueblo se elige adónde ir',
+  [Building.Inn]: 'en la sala, cada quien elige con quién va',
 };
 
 /**
@@ -15,7 +16,8 @@ export function doorText(village: Village, id: BuildingId, crop: CropKind, stock
   const { name, levels } = BUILDINGS[id],
     { level } = worksOf(village, id);
   if (levels.length === 0) return `${name} en ruinas: todavía nadie sabe levantarlo`;
-  if (level >= levels.length) return `${name} terminado: ${GIVES[id] ?? 'no le falta nada'}`;
+  if (level >= levels.length)
+    return `${name} ${id === Building.Inn ? 'terminada' : 'terminado'}: ${GIVES[id] ?? 'no le falta nada'}`;
   const wants = wanted(village, id, crop),
     what = CROPS[crop].name.toLowerCase();
   if (wants === 'relic') return `${keyName('interact')} · Entregar la reliquia`;

@@ -1,0 +1,24 @@
+{
+  "webp": "8111c634b9e39e8e",
+  "side": 128,
+  "pictures": [[33,35,29],[32,20],[26,25],[24,40],[23,9],[18,40],[16,23],[11,15],[10,12,12,10,4],[9,15,7],[8,23],[7,11],[6,10,8,2]],
+  "frames": [
+    [2,-2,1,12,-4,9,-10,8,-13,2,-1,11,-9,1,5,7,-9,7,-3,-3],
+    [-10,8,5,-5,2,0,0,0,-13,2,11,0,0,0,2,0,-2,0,0,0],
+    [1,1,-1,-10,6,-2,3,-2,4,-1,-2,-15,18,-1,-1,-2,2,-2,5,0]
+  ],
+  "clips": {
+    "guest.guitar": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[0],"team":[-1]}},
+    "guest.guitarFront": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[1],"team":[-1]}},
+    "guest.guitarBack": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[2],"team":[3]}},
+    "guest.band": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[4],"team":[5]}},
+    "guest.bandFront": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[6],"team":[7]}},
+    "guest.load": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[8],"team":[9]}},
+    "guest.loadFront": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[10],"team":[11]}},
+    "guest.loadBack": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[12],"team":[13]}},
+    "guest.straps": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[14],"team":[15]}},
+    "guest.strapsFront": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[16],"team":[17]}},
+    "song.quaver": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[18]}},
+    "song.pair": {"ticks":[1],"loop":false,"impact":null,"layers":{"body":[19]}}
+  }
+}

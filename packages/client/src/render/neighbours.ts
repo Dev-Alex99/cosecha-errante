@@ -1,16 +1,7 @@
 import { TICK_RATE } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { frameAt } from '../art/timeline.ts';
-import {
-  BLOW,
-  CHEERS,
-  COMES_IN,
-  HURRY,
-  NEIGHBOURS,
-  STAYS,
-  type NeighbourCard,
-  type Place,
-} from '../entities/neighbours.ts';
+import { BLOW, CHEERS, COMES_IN, HURRY, STAYS, type NeighbourCard, type Place } from '../entities/neighbours.ts';
 import { play } from '../sound/audio.ts';
 import { createStance } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -37,7 +28,7 @@ class Neighbour {
   private readonly stance = createStance();
   private readonly figure: Figure;
   private readonly scene: Scene;
-  private readonly card: NeighbourCard;
+  readonly card: NeighbourCard;
   private readonly id: number;
 
   constructor(scene: Scene, card: NeighbourCard, id: number) {
@@ -133,8 +124,8 @@ export class Neighbours {
   private readonly all: readonly Neighbour[];
   private cheers = 0;
 
-  constructor(scene: Scene) {
-    this.all = NEIGHBOURS.map((card, i) => new Neighbour(scene, card, i));
+  constructor(scene: Scene, cards: readonly NeighbourCard[]) {
+    this.all = cards.map((card, i) => new Neighbour(scene, card, i));
   }
 
   hide(): void {
@@ -147,10 +138,10 @@ export class Neighbours {
     this.cheers = CHEERS;
   }
 
-  /** `ends`: the beast is about to leave. */
-  draw(dt: number, levels: number, ahead: number, works: boolean, ends: boolean, anew: boolean): void {
+  /** `inn`: those of the inn. `ends`: the beast is about to leave. */
+  draw(dt: number, levels: number, inn: number, ahead: number, works: boolean, ends: boolean, anew: boolean): void {
     this.cheers = Math.max(0, this.cheers - dt);
     const cheers = ends || this.cheers > 0;
-    for (const one of this.all) one.draw(dt, levels, ahead, works, cheers, anew);
+    for (const one of this.all) one.draw(dt, one.card.hosts ? inn : levels, ahead, works, cheers, anew);
   }
 }

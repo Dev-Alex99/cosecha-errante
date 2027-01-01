@@ -21,6 +21,9 @@ import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as OnionPart from '../parts/onion.ts';
 import type * as TwilightPart from '../parts/twilight.ts';
+import type { INN as TheInn } from '../entities/inn.ts';
+import type { Songs as SongsOfAll } from './songs.ts';
+import type * as GearPart from '../parts/gear.ts';
 import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as WakingPart from '../parts/waking.ts';
@@ -109,6 +112,9 @@ export class View {
   private bosses: Bosses | null = null;
   private fury: typeof FuryPart | null = null;
   private behind: Behind | null = null;
+  /** It may come before the village. */
+  private inn: typeof TheInn | null = null;
+  private Village: (typeof VillagePart)['Village'] | null = null;
   private crafts: typeof CraftsPart | null = null;
   private twilight: InstanceType<typeof TwilightPart.Twilight> | null = null;
 
@@ -190,6 +196,9 @@ export class View {
   addWorks({ Works }: typeof ChoicesPart): void {
     this.cast?.addWorks(new Works(this.scene));
   }
+  addGear({ Gear }: typeof GearPart): void {
+    this.cast?.addGear(new Gear(this.scene));
+  }
   addCrafts(part: typeof CraftsPart): void {
     this.crafts = part;
     this.equip();
@@ -197,8 +206,7 @@ export class View {
   /** Once its drawings are here too. Until then the usual fire and the usual stones are seen, and not nothing at all. */
   private equip(): void {
     if (!this.crafts || !this.sources.has('crafts')) return;
-    const { Gear, ...rest } = this.crafts;
-    this.cast?.addCrafts(new Gear(this.scene), rest);
+    this.cast?.addCrafts(this.crafts);
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.cast?.addWaking(new Waking(this.scene));
@@ -209,6 +217,11 @@ export class View {
   }
   addTwilight({ Twilight }: typeof TwilightPart): void {
     this.twilight = new Twilight(this.scene);
+  }
+  addGuests({ Songs, INN }: { Songs: typeof SongsOfAll; INN: typeof TheInn }): void {
+    if (this.cast) this.cast.songs = new Songs(this.scene);
+    this.inn = INN;
+    this.buildVillage();
   }
   addVigil({ Vigil }: typeof VigilPart): void {
     this.cast?.addVigil(new Vigil(this.scene));
@@ -236,7 +249,18 @@ export class View {
     this.beast.pass = new Pass(this.scene, this.beast.mountains, this.calm);
   }
   addVillage({ Village }: typeof VillagePart): void {
-    this.beast.village = new Village(this.scene, this.beast.valley);
+    this.Village = Village;
+    this.buildVillage();
+  }
+
+  /** With its inn, if that has come. Whoever is there then finds it as the group left it, and the beast goes on as it was. */
+  private buildVillage(): void {
+    const { beast, Village, inn } = this;
+    if (!Village) return;
+    const before = beast.village;
+    before?.hide();
+    beast.village = new Village(this.scene, beast.valley, inn);
+    Object.assign(beast.village.rest, before?.rest);
   }
 
   /**

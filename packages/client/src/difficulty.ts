@@ -1,4 +1,4 @@
-import { Difficulty } from '@ce/shared';
+import { Difficulty, type RosterEntry, type RunState } from '@ce/shared';
 import type { Link } from './net.ts';
 import { $ } from './page.ts';
 
@@ -40,11 +40,15 @@ export class DifficultyChoice {
     }
   }
 
-  /** `who` is the one that chooses, or empty if there is nobody else to tell apart. */
-  show(chosen: Difficulty, mine: boolean, who: string): void {
-    this.chosen = chosen;
+  /** Whoever opened the room chooses, unless it is that of a journey under way. `alone`: there is nobody else to tell apart. */
+  show({ difficulty, resumes, leader }: RunState, me: number, roster: readonly RosterEntry[], alone: boolean): void {
+    const mine = leader === me && !resumes,
+      name = roster.find(({ id }) => id === leader)?.name ?? 'otro jugador';
+    const who = resumes ? 'la de este viaje' : alone ? '' : mine ? 'la eliges tú' : `la elige ${name}`;
+    this.chosen = difficulty;
     this.mark();
     $<HTMLFieldSetElement>('#difficulty').disabled = !mine;
+    $('#difficulty').classList.toggle('fixed', resumes);
     $('#difficulty legend').textContent = who ? `Dificultad · ${who}` : 'Dificultad';
   }
 

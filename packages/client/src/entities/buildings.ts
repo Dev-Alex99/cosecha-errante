@@ -5,7 +5,7 @@ import { play, type Clip } from '../render/clips.ts';
 import type { Light } from '../render/lights.ts';
 import { GRANARY_RAISED, LOOKOUT_RAISED, WORKSHOP_RAISED } from './raised.ts';
 import { lantern } from './land.ts';
-import { inWood, type RaisedCard } from './raising.ts';
+import type { Maps } from './raised.ts';
 
 // What stands at the village, and what comes back to it. Only `render/village.ts` uses it, and it arrives with it.
 
@@ -18,18 +18,18 @@ export interface BuildingCard {
   at: Place;
   /** What is seen of it with each level, from none. With more than there are, the last one. */
   stages: readonly Clip[];
-  /** How it goes from one to the next. Null if nobody can rebuild it yet. */
-  raised: RaisedCard | null;
+  /** Which of its pieces change with each level: see `PIECE`. Null if nobody can rebuild it yet. */
+  raised: Maps | null;
   /** From its first level on, once it gets dark. */
   light: Light | null;
   /** The board that says what it will be, until its first level. */
   sign: { clip: Clip; at: Place };
 }
 
-/** Nobody can rebuild it yet. */
+/** Nobody can rebuild it yet, or how it is done comes later. */
 const ruin = (name: 'seedhouse' | 'inn', at: Place, sign: Place): BuildingCard => ({
   at,
-  stages: [play(`ruins.${name}`)],
+  stages: [play(`${name}.ruin`)],
   raised: null,
   light: null,
   sign: { clip: play(`sign.${name}`), at: sign },
@@ -41,7 +41,7 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
   [Building.Granary]: {
     at: foot(Building.Granary, 12),
     stages: [play('granary.ruin'), play('granary.first'), play('granary.second'), play('granary.third')],
-    raised: { maps: GRANARY_RAISED, ...inWood },
+    raised: GRANARY_RAISED,
     light: { radius: 84, color: 0xffcd80, night: 0.9, halo: 0, up: 6 },
     sign: { clip: play('sign.granary'), at: { x: 530, y: 34 } },
   },
@@ -49,16 +49,17 @@ export const BUILDING_CARDS: Readonly<Record<BuildingId, BuildingCard>> = {
   [Building.Workshop]: {
     at: foot(Building.Workshop, 12),
     stages: [play('workshop.ruin'), play('workshop.first')],
-    raised: { maps: WORKSHOP_RAISED, ...inWood },
+    raised: WORKSHOP_RAISED,
     // That of the forge, which is at its left.
     light: { radius: 88, color: 0xffa050, night: 0.9, halo: 0, up: 6 },
     sign: { clip: play('sign.workshop'), at: { x: 808, y: 26 } },
   },
+  // The rest of it is `INN` (inn.ts), and does not come with the village.
   [Building.Inn]: ruin('inn', foot(Building.Inn, 14), { x: 672, y: -32 }),
   [Building.Lookout]: {
     at: { x: 964, y: 6 },
     stages: [play('lookout.ruin'), play('lookout.first')],
-    raised: { maps: LOOKOUT_RAISED, ...inWood },
+    raised: LOOKOUT_RAISED,
     // It comes out of the room at the top, and gets as far as the way there.
     light: { radius: 96, color: 0xffcd80, night: 0.9, halo: 0, up: 60 },
     sign: { clip: play('sign.lookout'), at: { x: 934, y: 38 } },

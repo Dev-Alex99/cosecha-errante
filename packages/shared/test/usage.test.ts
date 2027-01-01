@@ -372,6 +372,16 @@ describe('the strategies', () => {
     expect(playRun(2, 1, 'faltaUno').kills).toBeLessThan(0.9 * playRun(2, 1, 'adaptativa').kills);
   });
 
+  it('are left alone for good when the third stretch starts, and not before', () => {
+    const [team, left] = (['adaptativa', 'seQuedaSoloAntes'] as const).map((name) => playRun(2, 1, name));
+    expect(left.stretches.slice(0, 2)).toEqual(team.stretches.slice(0, 2));
+    const killed = ({ tale }: typeof team, third: boolean): number =>
+      tale.days.reduce((sum, day) => sum + ((day.stretch === 2) === third ? day.killed : 0), 0);
+    expect(killed(left, false)).toBe(killed(team, false));
+    expect(killed(left, true)).toBeGreaterThan(0);
+    expect(killed(left, true)).toBeLessThan(0.9 * killed(team, true));
+  });
+
   it('play the same game with the same seed', () => {
     expect(playRun(3, 5, 'adaptativa')).toEqual(playRun(3, 5, 'adaptativa'));
   });

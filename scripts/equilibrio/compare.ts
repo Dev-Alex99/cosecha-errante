@@ -94,7 +94,14 @@ export function contest(teams: readonly Team[]): Contest[] {
  * They play as `adaptativa` but lose the connection, or are the ones of the bands: none of them is a fixed rule.
  * `seEsconde` is: who does it chooses to.
  */
-const NOT_A_RULE: ReadonlySet<StrategyName> = new Set(['todosFuera', 'faltaUno', 'seQuedaSolo', 'medio', 'aLoMismo']);
+const NOT_A_RULE: ReadonlySet<StrategyName> = new Set([
+  'todosFuera',
+  'faltaUno',
+  'seQuedaSolo',
+  'seQuedaSoloAntes',
+  'medio',
+  'aLoMismo',
+]);
 /** They play as `adaptativa` with the onion in the place of one of the usual three: see `TRIO`. */
 export const TRIOS: readonly StrategyName[] = ['sinLlevarMaiz', 'sinLlevarChile', 'sinLlevarCalabaza'];
 /**

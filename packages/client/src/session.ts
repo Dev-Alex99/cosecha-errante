@@ -399,7 +399,7 @@ export function openSession(menu: Menu) {
     pages: ({ growPages }) => void roomComes.then(({ Grown }) => growDialogs(growPages(Grown))),
     seeds({ openSeeds }) {
       choosers.push(openSeeds(view, hud.icons, (seeds) => current?.send({ t: 'seeds', seeds })));
-      showChoosers();
+      tellAgain();
     },
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     end: withSounds('end', ({ Ending }) => {

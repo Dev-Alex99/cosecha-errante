@@ -52,7 +52,7 @@ export function atNightfall(
     // Its tears only keep it well fed for longer if it already is.
     rich = Math.max(0, food - BEAST.wellFed),
     eats = (rich / hunger(players)) * TICK_RATE,
-    trots = rich === 0 ? 0 : Math.min(ticks, eats / BEAST.tearfulHunger, eats + tearful * (1 - BEAST.tearfulHunger));
+    trots = Math.min(ticks, eats / BEAST.tearfulHunger, eats + tearful * (1 - BEAST.tearfulHunger));
   const hasty = BEAST.hasteSpeed - 1,
     fed = BEAST.wellFedSpeed - 1;
   // While both last, one multiplies the other.

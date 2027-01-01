@@ -21,7 +21,7 @@ export function stepBeast(w: World): void {
   const hungry = w.tearful > 0 ? BEAST.tearfulHunger : 1;
   w.food = Math.max(0, w.food - hunger(w.activePlayers()) * hungry * DT);
   w.content = isContent(w.food, w.content);
-  if (w.food === 0 && hungry > 0) w.hurtBeast(BEAST.starvingHpPerSec * hungry * DT, 'hunger');
+  if (w.food === 0) w.hurtBeast(BEAST.starvingHpPerSec * hungry * DT, 'hunger');
   const speed = w.walkSpeed();
   w.distance += speed * DT;
   if (w.haste > 0 && speed > 0) w.chronicle().runs();

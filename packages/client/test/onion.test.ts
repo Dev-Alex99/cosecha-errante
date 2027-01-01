@@ -180,6 +180,13 @@ describe('el llanto', () => {
     expect(scene.layers.bodies.children).toHaveLength(0);
   });
 
+  it('no moja a un nido, que no tiene ojos', () => {
+    const { w } = facing(EnemyKind.Nest);
+    cloud(w);
+    crowd().draw(frameOf(see(w)));
+    expect(seen()).not.toContain(WEEPING);
+  });
+
   it('no es el charco de una cebolla despierta', () => {
     const { w } = facing(EnemyKind.Tick);
     w.launch({ kind: Shot.Sob, owner: 15, x: 100, y: 0, vx: 0, vy: 0, life: 60, damage: 5, hits: 1 });

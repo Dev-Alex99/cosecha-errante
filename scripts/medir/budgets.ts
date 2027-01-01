@@ -76,8 +76,10 @@ export const BUDGETS = {
    * weighed on everybody else. And it was 14: with #163 those are of two bosses with three phases each, and of the village.
    * And 16, until #161: 16.3 with a third boss, the Queen who comes back and the village that is kept (#212).
    * And 18, until the workshop (#246): 18.1 with its first two upgrades. The other four and the onion (#236) are rules too.
+   * And 20, until the inn (#262): 20.4 with its two guests. Every new rule falls here, so in #282 it was agreed that the
+   * first one that needed it would leave room for the next ones too.
    */
-  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 20, ci: 20 },
+  'part:solo': { label: 'código del modo solo', unit: 'kB', max: 24, ci: 24 },
   /**
    * From #204. One silhouette for each entity that is not in the first pack: a boss is 0.3. It was 4, and full with the
    * three bosses (#161): there was no room for one more thing that any of them does, such as those of #228.

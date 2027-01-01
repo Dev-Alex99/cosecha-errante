@@ -1,4 +1,4 @@
-import type { Container } from 'pixi.js';
+import type { Container, Sprite } from 'pixi.js';
 import { expect, it } from 'vitest';
 import { Biome, World, decodeSnapshot, encodeSnapshot, type BiomeId } from '@ce/shared';
 import { BIOME_CARDS } from '../src/entities/biomes/index.ts';
@@ -169,6 +169,27 @@ it('con menos movimiento, lo que vuela casi no se mueve, y lo que brilla no parp
     expect(windy.blinks).toBeGreaterThan(calm.blinks * 2);
     expect(calm.blinks).toBeLessThan(0.05);
   }
+});
+
+it('lo que vuela y deja de verse no se pinta, pero solo se quita de la escena con su bioma', () => {
+  const { scene, go } = walking();
+  const sprites = (): Sprite[] => (scene.layers.air.children as Container[]).flatMap((one) => one.children as Sprite[]);
+  go(Biome.Forest, 1, true);
+  const forest = sprites();
+  expect(forest.some(({ alpha }) => alpha > 0)).toBe(true);
+  for (let i = 0; i < 200; i++) {
+    scene.time += 0.1;
+    go(Biome.Forest, 1);
+  }
+  const all = sprites();
+  expect(all.every(({ visible }) => visible)).toBe(true);
+  // Some are not needed now, and the next ones to come in take them again.
+  expect(all.some(({ alpha }) => alpha === 0)).toBe(true);
+  go(Biome.Volcano, 1);
+  expect(all.some(({ visible }) => visible)).toBe(true);
+  go(Biome.Volcano, 3000);
+  expect(all.some(({ visible }) => visible)).toBe(false);
+  expect(sprites().some(({ visible, alpha }) => visible && alpha > 0)).toBe(true);
 });
 
 /** What the beast has walked, said by hand. */

@@ -5,19 +5,20 @@ import { Sown } from '../src/seed-choice.ts';
 import { KEEPER, Yard } from '../src/render/yard.ts';
 
 const STEP = 1 / 30;
-let shown: { x: number; y: number }[],
+let shown: { x: number; y: number; crop: number }[],
   here: Set<number>,
   yard: Yard,
-  scene: { calm: boolean; fx: { add: () => number } },
-  sown: Sown,
-  glints = 0;
+  scene: { calm: boolean; fx: { add: (clip: string, x: number, y: number) => number } },
+  sparks: { x: number; y: number }[],
+  sown: Sown;
 const make = (calm = false): void => {
   shown = [];
   here = new Set();
   sown = new Sown();
-  scene = { calm, fx: { add: () => (glints += 1) } };
+  sparks = [];
+  scene = { calm, fx: { add: (_, x, y) => sparks.push({ x, y }) } };
   const cast = {
-    show: (_: unknown, x: number, y: number) => void shown.push({ x, y }),
+    show: (_: unknown, x: number, y: number, crop: number) => void shown.push({ x, y, crop }),
     isHere: (id: number) => void here.add(id),
     sown,
   };
@@ -90,6 +91,15 @@ describe('la granja del menú', () => {
     expect(run(1, f)).toBe(f);
     expect(new Set(shown.map(({ x, y }) => `${x} ${y}`)).size).toBe(shown.length);
     for (const { x, y } of shown) expect(PLOTS).toContainEqual({ x, y });
+    expect(shown).toHaveLength(12);
+  });
+
+  it('de la que está seca no se recoge nada', () => {
+    run(0, null, true);
+    run(0.1, game(Phase.Lobby));
+    run(1.1, game(Phase.Playing));
+    expect(shown).toHaveLength(11);
+    expect(shown.some(({ x, y }) => x === PLOTS[11].x && y === PLOTS[11].y)).toBe(false);
   });
 
   it('a una partida empezada se entra sin que se vea ni un momento lo del menú', () => {
@@ -154,7 +164,7 @@ describe('la granja del menú', () => {
     for (let t = 0; t < 300; t += STEP)
       least = Math.min(least, stages(yard.step(STEP, null, true)).filter((stage) => stage === Stage.Ripe).length);
     expect(least).toBeGreaterThan(2);
-    expect(glints).toBeGreaterThan(50);
+    expect(sparks.length).toBeGreaterThan(50);
   });
 
   it('si llega con la partida ya empezada, no pone nada suyo', () => {
@@ -176,5 +186,107 @@ describe('la granja del menú', () => {
     expect(where(run(0))).toEqual(where(run(20)));
     const f = game(Phase.Playing);
     expect([run(1.1, f).x, yard.lit]).toEqual([31, 0]);
+  });
+
+  it('quien la cuida anda a su paso, mira adonde va y trabaja parado junto a la planta que le hace falta', () => {
+    const order: number[] = [Deed.Water, Deed.Harvest, Deed.Plant],
+      needs = [Stage.Dry, Stage.Ripe, Stage.Empty];
+    const steps: { walks: number; moving: boolean; turned: number }[] = [],
+      done: { deed: number; plot: number }[] = [],
+      wrong: unknown[] = [];
+    let was = run(STEP, null, true),
+      [before] = structuredClone(was.b.players),
+      stood = stages(was);
+    for (let t = 0; t < 200; t += STEP) {
+      was = yard.step(STEP, null, true);
+      const [keeper] = was.b.players,
+        { x, y, aim, moving, deed, deedCrop, deedAge } = keeper,
+        way = Math.atan2(y - before.y, x - before.x);
+      steps.push({ walks: Math.hypot(x - before.x, y - before.y), moving, turned: moving ? Math.cos(aim - way) : 1 });
+      if (deedAge < before.deedAge) {
+        const at = shown.at(-1)!,
+          plot = PLOTS.findIndex((one) => one.x === at.x && one.y === at.y),
+          { crop } = was.plots[plot];
+        // Beside it and looking at it, and it is that one that gives what is seen.
+        const isRight =
+          x < at.x &&
+          Math.hypot(at.x - x, at.y - y) < 20 &&
+          Math.abs(aim) < 0.5 &&
+          stood[plot] === needs[order.indexOf(deed)] &&
+          at.crop === crop &&
+          deedCrop === crop;
+        if (!isRight) wrong.push({ t, plot, deed });
+        done.push({ deed, plot });
+      }
+      stood = stages(was);
+      before = { ...keeper };
+    }
+    expect(wrong).toEqual([]);
+    expect(Math.max(...steps.map(({ walks }) => walks))).toBeLessThan(2);
+    expect(steps.filter(({ walks, moving }) => moving !== walks > 0)).toEqual([]);
+    expect(Math.min(...steps.map(({ turned }) => turned))).toBeGreaterThan(0.99);
+    expect(done[0]).toEqual({ deed: Deed.Water, plot: 11 });
+    expect(done.length).toBeGreaterThan(20);
+    // Once it is pulled out, another one is planted there, and it gets water. Then, somewhere else.
+    const follows = done.slice(1).filter(({ deed, plot }, i) => {
+      const last = done[i],
+        isSame = plot === last.plot;
+      return deed === Deed.Harvest
+        ? last.deed === Deed.Water && !isSame
+        : isSame && last.deed === (deed === Deed.Plant ? Deed.Harvest : Deed.Plant);
+    });
+    expect(follows).toHaveLength(done.length - 1);
+  });
+
+  it('una planta crece poco a poco hasta su punto, y ahí espera', () => {
+    let f = run(0, null, true);
+    const i = stages(f).indexOf(Stage.Growing),
+      first = f.plots[i].progress;
+    f = run(5);
+    expect(f.plots[i].progress).toBeGreaterThan(first + 0.05);
+    expect(f.plots[i].progress).toBeLessThan(first + 0.15);
+    for (let t = 0; t < 30 && f.plots[i].stage === Stage.Growing; t += STEP) f = yard.step(STEP, null, false);
+    expect(f.plots[i]).toMatchObject({ stage: Stage.Ripe, progress: 1 });
+  });
+
+  it('lo que brilla está en su punto, de uno en uno y nunca dos veces seguidas el mismo', () => {
+    const glints: number[] = [];
+    for (let t = 0; t < 30; t += STEP) {
+      const many = sparks.length,
+        f = yard.step(STEP, null, true);
+      if (sparks.length === many) continue;
+      expect(sparks.length - many).toBe(3);
+      const plots = sparks
+        .slice(many)
+        .map(({ x, y }) => PLOTS.findIndex((one) => Math.hypot(one.x - x, one.y - y) < 16));
+      expect(new Set(plots).size).toBe(1);
+      expect(f.plots[plots[0]].stage).toBe(Stage.Ripe);
+      expect(plots[0]).not.toBe(glints.at(-1));
+      glints.push(plots[0]);
+    }
+    expect(glints.length).toBeGreaterThan(18);
+    expect(glints.length).toBeLessThan(26);
+  });
+
+  it('quien la cuidaba va derecho a su sitio, seas tú u otra persona, mirando adonde va', () => {
+    for (const me of [0, 1]) {
+      make();
+      const [from] = run(3, null, true).b.players;
+      const start = { x: from.x, y: from.y },
+        f = game(Phase.Lobby, me, [], [0, 1]);
+      let last = Infinity;
+      for (let i = 0; i < 6; i++) {
+        const now = yard.step(STEP, f, false),
+          one = me === 0 ? now : now.b.players[0],
+          far = Math.hypot(one.x - 31, one.y - 31);
+        expect(far).toBeLessThan(last);
+        last = far;
+        // On the line between both places.
+        expect((one.x - 31) * (start.y - 31)).toBeCloseTo((one.y - 31) * (start.x - 31));
+        expect(Math.cos(one.aim - Math.atan2(31 - start.y, 31 - start.x))).toBeCloseTo(1);
+        expect(me === 0 ? now.mine.moving : now.b.players[0].moving).toBe(true);
+        expect(now.a.players[0].x).toBe(now.b.players[0].x);
+      }
+    }
   });
 });

@@ -49,7 +49,7 @@ import { Charges, isInTheWay, outOfWay } from './queen.ts';
 import { keepSilent, sing } from './singing.ts';
 import { DRY, EMPTY, ORDER, distance, feederOf, go, length, nearest, teamOf, thirst, type Point } from './ground.ts';
 import type { Policy } from './strategies.ts';
-import { MISSES, Thumbs } from './thumbs.ts';
+import { Thumbs } from './thumbs.ts';
 
 /** What a person of average skill does worse than a machine. */
 export const SKILL = {
@@ -104,11 +104,11 @@ export class Strategist {
   private feeding = false;
   private readonly errand = new Errand();
   private readonly charges = new Charges();
-  private readonly thumbs: Thumbs | null;
+  private readonly thumbs: Thumbs;
 
   constructor(policy: Policy, random: () => number) {
     this.policy = policy;
-    this.thumbs = policy.hands === 'mouse' ? null : new Thumbs(policy.hands);
+    this.thumbs = new Thumbs(policy.hands);
     this.random = random;
   }
 
@@ -129,15 +129,14 @@ export class Strategist {
       crop: p.crop,
     };
     if (p.downed) return input;
-    if (w.tick % 10 < SKILL.decide)
-      this.miss = (this.random() + this.random() - 1) * SKILL.aim * MISSES[this.policy.hands];
+    if (w.tick % 10 < SKILL.decide) this.miss = (this.random() + this.random() - 1) * SKILL.aim * this.thumbs.misses;
 
     const foes = toFight(w, noticed, this.policy).map((e) => ({ e, d: distance(e, p.mover) }));
     if (this.policy.sings === 'always' && sing(w, p, this.policy, foes, input)) return input;
     this.attack(w, p, foes, input);
     this.work(w, p, foes, noticed, input);
     keepSilent(w, p, this.policy, foes, input);
-    this.thumbs?.put(w.tick, p.mover, w.enemies, input);
+    this.thumbs.put(w.tick, p.mover, w.enemies, input);
     return input;
   }
 

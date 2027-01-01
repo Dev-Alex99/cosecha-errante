@@ -188,6 +188,7 @@ it('al empezar otra partida no se dice nada de la anterior, ni cae nada de lo qu
   see(() => Object.assign(w, { food: BEAST.contentUntil - 20, content: false }));
   hud.banner('Vienen por el calor de la bestia', 3, 'Noche 2');
   hud.begin();
+  hud.says.wait(false);
   expect(at('#banner').classList.contains('show')).toBe(false);
   expect(at('#title').classList.contains('show')).toBe(false);
   see(() => Object.assign(w, { food: BEAST.foodMax, content: true }));
@@ -412,6 +413,7 @@ it('si las letras grandes no han llegado, el aviso lo dice todo, y crecen con el
   vi.advanceTimersByTime(2400 + 400);
   expect(grown()).toEqual([true, true]);
   hud.begin();
+  hud.says.wait(false);
 });
 
 it('si las letras no se pueden dibujar, el aviso se da igual y el fallo se dice', () => {

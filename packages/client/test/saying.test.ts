@@ -151,6 +151,7 @@ it('con una alarma espera a que acabe, y otra partida no enseña el de la anteri
   expect(see()).toBe(true);
   tell();
   hud.begin();
+  hud.says.wait(false);
   expect(see()).toBe(false);
 });
 
@@ -260,6 +261,7 @@ it('lo que falta por decir se dice otra vez si algo lo quita antes de que dé ti
   expect(said()).toBe(newer);
   // Another game.
   hud.begin();
+  hud.says.wait(false);
   expect(said()).toBe(newer);
   // It has been read.
   vi.advanceTimersByTime(5000);
@@ -339,8 +341,11 @@ it('mientras la cámara llega a la partida no se dice nada más que los peligros
     const b = decodeSnapshot(encodeSnapshot(new World(1)));
     hud.clear({ me: 0, x: 0, y: 0, b }, { x: 0, y: 0, scale: 1 }, on);
   };
-  travels(true);
+  // It is said before the first frame, which is when it is known.
+  hud.begin();
   hud.banner('Etapa 1 de 3', 5, 'Bosque');
+  expect(says()).toBe('');
+  travels(true);
   hud.tip(CONTENT_NEWS);
   vi.advanceTimersByTime(9000);
   expect(says()).toBe('');
@@ -382,10 +387,12 @@ it('lo que solo sirve en ese momento pasa delante de los avisos corrientes, pero
   tip();
   expect(says()).toBe('¡Maíz despierta!');
   hud.begin();
+  hud.says.wait(false);
   hud.banner('Vienen por el calor de la bestia', 2.4, 'Noche 3');
   tip();
   expect(says()).toMatch(/Vienen/);
   hud.begin();
+  hud.says.wait(false);
   hud.banner('¡Nido abierto!', 2);
   alarm(true);
   tip();

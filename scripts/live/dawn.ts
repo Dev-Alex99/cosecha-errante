@@ -27,7 +27,7 @@ describe('the last dawn', () => {
   it.concurrent('is seen before the window with the results covers it', async ({ expect, live }) => {
     const { world } = await live.play(0);
     // Until the camera arrives nothing is said, and nobody gets to the last dawn that soon.
-    await live.page.waitForFunction(() => !window.__ce!.view.travels);
+    await live.page.waitForSelector('#banner.show');
     // Shorter: that is all that this test waits for. What was being said still has to go before.
     await live.page.evaluate((lasts) => {
       const wait = window.setTimeout.bind(window);
@@ -49,6 +49,7 @@ describe('the last dawn', () => {
 
   it.concurrent('is not written over the Queen while the light comes out of her', async ({ expect, live }) => {
     const { world } = await live.play(0);
+    await live.page.waitForSelector('#banner.show');
     await live.page.evaluate(() => {
       const banner = document.querySelector('#banner')!,
         seen = ((window as { said?: [string, number][] }).said = []) as [string, number][];

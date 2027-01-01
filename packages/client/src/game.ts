@@ -461,7 +461,7 @@ export class Game {
     this.crop = this.controls.crop;
     this.states?.update(f, this.me);
     this.view.render(dt, f);
-    this.hud.clear(f, this.view.sight, this.view.travels);
+    this.hud.clear(f, this.view.sight, this.view.isAway);
     const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
     // What is seen on the ground: the last snapshot knows of it before it falls.
     const { barn } = this.shell;

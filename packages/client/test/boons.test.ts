@@ -27,6 +27,7 @@ import {
   runState,
   type BoonId,
   type RunState,
+  createMover,
 } from '@ce/shared';
 import { orderOf, waitingFor, type Waiting } from '../src/choices.ts';
 import { councilOf, councilText, crossroadsOf } from '../src/council.ts';
@@ -315,7 +316,7 @@ describe('con un pozo', () => {
     Object.assign(w.players.get(0)!.mover, { x, y });
     own.shell = computeShell(boons);
     const news = () => decodeSnapshot(encodeSnapshot(w));
-    const events = own.interact(1, x, y, Crop.Corn, news());
+    const events = own.interact(1, createMover(x, y), Crop.Corn, news());
     return { w, own, news, events };
   }
 

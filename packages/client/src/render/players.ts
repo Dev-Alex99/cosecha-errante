@@ -134,8 +134,10 @@ export class Players {
     s.figure.depth = body.downed ? OVER_ALL : y;
     showHurt(this.scene, s, PLAYER_HURT.clip, stance);
     const dashing = body.dashT > 0;
-    s.figure.alpha = body.absent ? 0.35 : p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0 ? 0.45 : 1;
-    this.gear?.draw(p.id, s.figure, x, y + FEET, stance, body.absent ? 0.35 : 1, body.downed);
+    const blinks = p.invuln && !dashing && !body.downed && Math.sin(time * 40) > 0,
+      alpha = body.absent ? 0.35 : blinks ? 0.45 : 1;
+    s.figure.alpha = alpha;
+    this.gear?.draw(p.id, s.figure, x, y + FEET, stance, alpha, body.downed, body.load);
     crisp(s.ring).visible = true;
     s.ring.position.set(x, y + 5);
     s.ring.alpha = 1;

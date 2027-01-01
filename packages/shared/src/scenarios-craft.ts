@@ -6,7 +6,8 @@ import { RUINS, type Village } from './village.ts';
 import type { World } from './world.ts';
 
 const { Tick, Wasp, Pumpkin } = EnemyKind;
-const { GoodHand, SlowFire, OakSling, HardGrain, Patience, TightCob, WickPumpkin, WildSeed, Seasoning } = Upgrade;
+const { GoodHand, SlowFire, OakSling, HardGrain, Patience, TightCob, WickPumpkin, WildSeed, Seasoning, Barrow } =
+  Upgrade;
 /** A journey that starts with the workshop on its feet. */
 const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { level: 2, given: [], relic: false } } };
 
@@ -34,6 +35,7 @@ export const CRAFT_SCENARIOS = {
   'mejoras-taller': { seed: 7, players: 1, setUp: (w) => choosing(w, [Patience, SlowFire, OakSling]) },
   /** The same, with others. */
   'mejoras-taller-2': { seed: 7, players: 1, setUp: (w) => choosing(w, [WickPumpkin, WildSeed, Seasoning]) },
+  'mejoras-taller-3': { seed: 7, players: 1, setUp: (w) => choosing(w, [WildSeed, Barrow, TightCob]) },
   /** As in a game, with a single one of the workshop, and with a full team: in a small window they have little room. */
   'mejoras-taller-4': { seed: 7, players: 4, setUp: (w) => choosing(w, [WickPumpkin, GoodHand, HardGrain]) },
 
@@ -118,6 +120,31 @@ export const CRAFT_SCENARIOS = {
     },
   },
 
+  /** By day, next to a bed in which all is ready, and another one on the way in which only a part is. */
+  carretilla: {
+    seed: 7,
+    players: 1,
+    setUp: (w) => {
+      w.setVillage(FORGED);
+      startWithBeds(w);
+      w.enemies = [];
+      w.stock.fill(0);
+      w.players.get(0)!.upgrades = [Barrow];
+      const { Ripe, Restless, Growing } = Stage,
+        { Corn, Chili, Pumpkin } = Crop;
+      const beds = [
+        [Ripe, Corn],
+        [Restless, Chili],
+        [Ripe, Pumpkin],
+        [Ripe, Pumpkin],
+        [Growing, Corn],
+        [Restless, Chili],
+      ];
+      for (const [i, [stage, crop]] of beds.entries()) Object.assign(w.plots[i], { stage, crop, t: 0 });
+      place(w, 0, PLOTS[1].x, PLOTS[1].y + 14);
+    },
+  },
+
   /** At its mouth, with something of each kind to season. */
   sazon: {
     seed: 7,
@@ -170,7 +197,12 @@ export const CRAFT_SCENARIOS = {
       startWithBeds(w);
       w.enemies = [];
       fillStore(w);
-      const has = [[OakSling, WickPumpkin], [SlowFire, WildSeed], [TightCob, Seasoning], [HardGrain]];
+      const has = [
+        [OakSling, WickPumpkin],
+        [SlowFire, WildSeed],
+        [TightCob, Seasoning],
+        [HardGrain, Barrow],
+      ];
       has.forEach((upgrades, id) => {
         w.players.get(id)!.upgrades = upgrades;
         place(w, id, -60 + id * 36, 88);

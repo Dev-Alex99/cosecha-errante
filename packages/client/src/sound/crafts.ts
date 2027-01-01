@@ -65,6 +65,22 @@ export const OF_CRAFTS = {
       tone('triangle', 1180, 1760, 0.24, 0.1, 0.2);
     },
   },
+  /** A load that falls into a box of wood, and a wheel without oil. */
+  barrow: {
+    ...COMMON,
+    takes: 1,
+    gain: -4,
+    seconds: 0.55,
+    priority: 1,
+    voices: 2,
+    pitch: 1,
+    gap: 120,
+    write({ knock, tone }) {
+      [240, 190, 290].forEach((f, i) => knock(f, 0.3 - i * 0.06, i * 0.07));
+      tone('triangle', 1250, 1540, 0.1, 0.05, 0.26);
+      tone('triangle', 1480, 1190, 0.12, 0.05, 0.4);
+    },
+  },
   /** A bramble that grows around what somebody has watered. */
   thorns: {
     ...COMMON,

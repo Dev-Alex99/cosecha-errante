@@ -4,11 +4,13 @@ import {
   Ev,
   Grip,
   CROPS,
+  Leg,
   MOUTH,
   PLAYER,
   PLOTS,
   RUINS,
   Stage,
+  canUseCrop,
   choreAt,
   computeShell,
   computeStats,
@@ -19,11 +21,15 @@ import {
   handOver,
   reachOf,
   weptFrom,
+  reap,
+  stepMover,
   type Chore,
   type CropKind,
   type Eater,
   type Farm,
   type GameEvent,
+  type Mover,
+  type PlayerInput,
   type PlayerView,
   type PlotView,
   type Snapshot,
@@ -113,7 +119,7 @@ export class OwnDeeds {
 
   begin(s: Snapshot, seq: number, deed: Deed, crop: CropKind, chore: Chore | null = null, x = 0, y = 0): void {
     const events = chore ? eventsOf(this.farm ?? s, chore, this.stats, this.shell) : [];
-    const plots = chore ? reachOf(this.farm ?? s, chore, this.shell) : [];
+    const plots = chore ? reachOf(this.farm ?? s, chore, this.stats, this.shell) : [];
     Object.assign(this.now, { deed, crop, age: 0 });
     this.last = seq;
     this.waiting.push({ seq, deed, crop, chore, x, y, events, plots });
@@ -123,18 +129,19 @@ export class OwnDeeds {
   /** What the interact key does there, already done, as everybody will see it. Nothing if it does nothing. `me`: as the server knows them. */
   interact(
     seq: number,
-    x: number,
-    y: number,
+    m: Mover,
     crop: CropKind,
     s: Snapshot,
-    me: Eater | null = null,
+    me: Pick<Eater, 'hp' | 'guarded'> | null = null,
   ): readonly GameEvent[] {
     if (this.rest > 0) return [];
-    const fresh = this.grip === Grip.Fresh ? this.stats : null,
-      eater = me && fresh && fresh.appetite > 0 ? this.fed(me) : null;
+    const { x, y, run } = m,
+      fresh = this.grip === Grip.Fresh ? this.stats : null,
+      eater = me && fresh && fresh.appetite > 0 ? this.fed({ hp: me.hp, guarded: me.guarded, run }) : null;
     const chore = choreAt(this.farm ?? s, this.village, x, y, crop, fresh, eater);
     this.grip = Grip.Used;
     if (!chore) return [];
+    this.goOn(m, chore);
     this.rest = PLAYER.interactCooldown;
     this.begin(s, seq, chore.deed, chore.crop, chore, x, y);
     const { events, plots } = this.waiting.at(-1)!;
@@ -153,11 +160,24 @@ export class OwnDeeds {
     return { hp, run, guarded };
   }
 
-  /** Whether they ate something in that input, which may make `who` run. */
-  ate(seq: number, who: { run: number }): boolean {
-    const meal = this.waiting.find((one) => one.seq === seq && one.deed === Deed.Eat);
-    if (meal) who.run = Math.max(who.run, CROPS[meal.crop].eaten.runs ?? 0);
-    return meal !== undefined;
+  /** Whether they ate something in that input. */
+  ate(seq: number): boolean {
+    return this.waiting.some((one) => one.seq === seq && one.deed === Deed.Eat);
+  }
+
+  /** Where these take whoever is where the news say. What they did with each one also changes how they walk after it. */
+  replay(m: Mover, inputs: readonly PlayerInput[], s: Snapshot): void {
+    for (const input of inputs) {
+      stepMover(m, input, this.stats, canUseCrop(s, input.crop), s.leg === Leg.Village);
+      const chore = this.waiting.find(({ seq, chore }) => seq === input.seq && chore)?.chore;
+      if (chore) this.goOn(m, chore);
+    }
+  }
+
+  /** How what they have just done changes the way they walk, in the same order as on the server. */
+  private goOn(m: Mover, chore: Chore): void {
+    reap(m, chore, this.stats);
+    if (chore.deed === Deed.Eat) m.run = Math.max(m.run, CROPS[chore.crop].eaten.runs ?? 0);
   }
 
   /**
@@ -180,13 +200,14 @@ export class OwnDeeds {
     if (!this.shown && this.waiting.length === 0) this.now.deed = Deed.None;
     if (this.shown) me.deed = Deed.None;
 
-    const undone = read.filter(({ events }, i) => i > done || !takeEvents(s, events, me.id));
+    const missing: GameEvent[] = [];
+    const undone = read.filter(({ events }, i) => i > done || !takeEvents(s, events, me.id, missing));
     for (const { plots } of read)
       for (const plot of plots) if (!this.waiting.some((w) => w.plots.includes(plot))) this.ahead.set(plot, s.tick);
     if (undone.some(({ seq }) => seq === this.last)) this.now.deed = Deed.None;
     this.guess(s);
     const never = undone.map(({ seq }) => seq);
-    this.rescues.settle(s.ack, never);
+    this.rescues.settle(s.ack, never, missing);
     return never;
   }
 
@@ -229,7 +250,7 @@ export class OwnDeeds {
       const now = choreAt(farm, this.village, x, y, crop);
       if (now?.deed !== chore.deed || now.relic !== chore.relic) continue;
       // What comes out from under the ice goes on as it was.
-      const touched = isIced(farm, chore) ? [] : reachOf(farm, chore, this.shell);
+      const touched = isIced(farm, chore) ? [] : reachOf(farm, chore, this.stats, this.shell);
       doChore(farm, chore, this.stats, this.shell);
       if (chore.building !== undefined)
         this.village = handOver(this.village, chore.building, chore.relic === undefined ? crop : null);
@@ -244,14 +265,22 @@ export class OwnDeeds {
 
 /**
  * Takes what everybody sees of a chore of `me` out of the news. False if it is not there: it was not done. What is thrown
- * all goes to the same mouth, and says who did it: that of somebody else has still to be seen.
+ * all goes to the same mouth, and says who did it: that of somebody else has still to be seen. How many plants came out
+ * may not be as many as were seen. Those that are not there go to `missing`.
  */
-function takeEvents({ events }: Snapshot, own: readonly GameEvent[], me: number): boolean {
-  const found = own.map(({ type, x, y, a }) => {
+function takeEvents({ events }: Snapshot, own: readonly GameEvent[], me: number, missing: GameEvent[]): boolean {
+  const found = own.map((event) => {
+    const { type, x, y, a } = event;
     const i = events.findIndex(
-      (e) => e.type === type && e.x === x && e.y === y && e.a === a && (type !== Ev.Toss || e.target === me),
+      (e) =>
+        e.type === type &&
+        e.x === x &&
+        e.y === y &&
+        (e.a === a || type === Ev.Haul) &&
+        (type !== Ev.Toss || e.target === me),
     );
     if (i >= 0) events.splice(i, 1);
+    else missing.push(event);
     return i >= 0;
   });
   return found[0] ?? true;

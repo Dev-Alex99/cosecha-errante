@@ -9,6 +9,7 @@ import { liveLanterns } from './boons/live-lanterns.ts';
 import { strongRoots } from './boons/strong-roots.ts';
 import { well } from './boons/well.ts';
 import type { BoonCard, UpgradeCard } from './card.ts';
+import { barrow } from './upgrades/barrow.ts';
 import { bigRation } from './upgrades/big-ration.ts';
 import { goodHand } from './upgrades/good-hand.ts';
 import { hardGrain } from './upgrades/hard-grain.ts';
@@ -42,6 +43,7 @@ export const UPGRADE_CARDS: Readonly<Record<OfferedId, UpgradeCard>> = {
   [Upgrade.WickPumpkin]: wickPumpkin,
   [Upgrade.WildSeed]: wildSeed,
   [Upgrade.Seasoning]: seasoning,
+  [Upgrade.Barrow]: barrow,
 };
 
 export const BOON_CARDS: Readonly<Record<BoonId, BoonCard>> = {

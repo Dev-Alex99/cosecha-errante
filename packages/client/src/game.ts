@@ -9,7 +9,6 @@ import {
   Leg,
   Phase,
   SHOTS,
-  Stage,
   TICK_RATE,
   canUseCrop,
   computeShell,
@@ -23,7 +22,7 @@ import {
   slingshot,
   isStop,
   stepMover,
-  unitsOf,
+  unitsAt,
   type BoonId,
   type CropKind,
   type EnemyKind,
@@ -52,7 +51,7 @@ import { biteOf, cardSeen } from './meal.ts';
 import type { Link } from './net.ts';
 import { OwnDeeds } from './own.ts';
 import { Playback } from './playback.ts';
-import { arrived, createFrame, happened, playerOf, type FrameData, type Ghost } from './render/moment.ts';
+import { arrived, createFrame, happened, moveOwn, playerOf, type FrameData, type Ghost } from './render/moment.ts';
 import type { Cast } from './render/cast.ts';
 import { Sated } from './render/sated.ts';
 import type { View } from './render/view.ts';
@@ -249,11 +248,7 @@ export class Game {
       { x: bx, y: by } = m;
     copyMover(me, m);
     while (this.pending.length > 0 && this.pending[0].seq <= s.ack) this.pending.shift();
-    if (!me.downed)
-      for (const p of this.pending) {
-        stepMover(m, p, this.stats, canUseCrop(s, p.crop), s.leg === Leg.Village);
-        this.own.ate(p.seq, m);
-      }
+    if (!me.downed) this.own.replay(m, this.pending, s);
     this.prev.x += m.x - bx;
     this.prev.y += m.y - by;
     this.slip.push(bx - m.x, by - m.y, unseen);
@@ -293,9 +288,9 @@ export class Game {
       // Before doing it: with the last thing it needs, there is nothing left to hand over.
       const denied = isDenied(input, this.buttons, m, farm, this.own.village);
       if (input.buttons & Btn.Interact) {
-        for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s, { ...me, run: m.run }))
+        for (const e of this.own.interact(input.seq, m, input.crop as CropKind, s, me))
           this.trigger(e, farm.food, input.seq);
-        if (this.own.ate(input.seq, m)) this.perform(DEED_CARDS.Eat, m.x, m.y, aimByte(this.aim), input.seq);
+        if (this.own.ate(input.seq)) this.perform(DEED_CARDS.Eat, m.x, m.y, aimByte(this.aim), input.seq);
       }
       if (denied) this.hud.hand('denied', input.crop);
       this.buttons = input.buttons;
@@ -461,10 +456,9 @@ export class Game {
     this.states?.update(f, this.me);
     this.view.render(dt, f);
     this.hud.clear(f, this.view.sight, this.view.isAway);
-    const ripe = f.hintPlot >= 0 && farm.plots[plot].stage >= Stage.Ripe;
     // What is seen on the ground: the last snapshot knows of it before it falls.
     const { barn } = this.shell;
-    const tight = isTight(last.stock, barn, a.pickups, ripe ? unitsOf(farm.plots[plot], this.stats) : 0);
+    const tight = isTight(last.stock, barn, a.pickups, unitsAt(farm, f.hintPlot, this.stats));
     this.hud.update(
       last,
       this.me,
@@ -491,8 +485,7 @@ export class Game {
 
   /** `k`: the part of the next tick that has gone by. */
   private drawOwn(f: FrameData, k: number): void {
-    f.mine.moving = this.moving;
-    f.mine.dashT = this.mover.dashT;
+    moveOwn(f.mine, this.mover, this.moving);
     this.own.draw(f.mine.deed, k);
     this.own.drawPlots(this.plots, (arrived(f) ? f.b : f.a).plots, this.playback.now);
   }

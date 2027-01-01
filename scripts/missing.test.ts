@@ -105,6 +105,7 @@ describe('the table of what is missing', () => {
       'Sucesos Built',
       'Sucesos Dull',
       'Sucesos Toss',
+      'Sucesos Haul',
     ]);
     expect(new Set(all.map(({ who, what }) => `${who} ${what}`)).size).toBe(all.length);
   });

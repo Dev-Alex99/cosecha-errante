@@ -12,6 +12,7 @@ import {
   roomIn,
 } from './config.ts';
 import {
+  BARROW,
   BIOMES,
   BUILDINGS,
   Biome,
@@ -24,6 +25,7 @@ import {
 } from './content/index.ts';
 import { Deed, Ev, Leg, Phase, type GameEvent, type Plot } from './entities.ts';
 import { hypot } from './hypot.ts';
+import type { Mover } from './movement.ts';
 import type { ShellStats } from './shell.ts';
 import type { PlayerStats } from './stats.ts';
 import { wanted, type Village } from './village.ts';
@@ -157,6 +159,26 @@ export const unitsOf = (
 ): number =>
   stage === Stage.Restless ? CROPS[crop].yield * restlessYield + (wild ? WILD.more : 0) : CROPS[crop].yield;
 
+/** Whether a barrow that takes what there is at `plot` also takes, of the same bed, what there is at `i`. */
+const isTaken = ({ plots }: Pick<Farm, 'plots'>, plot: number, i: number): boolean =>
+  i !== plot && !plots[i].frozen && plots[i].stage >= Stage.Ripe;
+
+/** Units that come out at once when whoever has those statistics harvests there, or 0 if there is nothing to harvest. */
+export function unitsAt(
+  farm: Pick<Farm, 'plots'>,
+  plot: number,
+  stats: Pick<PlayerStats, 'restlessYield' | 'barrow'>,
+): number {
+  const there = farm.plots[plot];
+  if (!there || there.frozen || there.stage < Stage.Ripe) return 0;
+  let units = unitsOf(there, stats);
+  if (stats.barrow <= 1) return units;
+  const bed = plot - (plot % BED_PLOTS);
+  for (let i = bed; i < Math.min(bed + BED_PLOTS, farm.plots.length); i++)
+    if (isTaken(farm, plot, i)) units += unitsOf(farm.plots[i], stats);
+  return units;
+}
+
 /** Whether seasoning does something with it: it makes the beast run or heal more. What it cries over the farm stays the same. */
 function isSpicy(crop: CropKind): boolean {
   const { haste = 0, heal = 0 } = CROPS[crop].effect ?? {};
@@ -167,12 +189,22 @@ function isSpicy(crop: CropKind): boolean {
 export const foodOf = (crop: CropKind, { ration, spicyFood }: Pick<PlayerStats, 'ration' | 'spicyFood'>): number =>
   CROPS[crop].food * ration * (isSpicy(crop) ? spicyFood : 1);
 
-/** The plots that a chore changes: its own first. With a well, the water goes on to the dry ones next to it in its bed, or to those under the ice. */
-export function reachOf(farm: Farm, { deed, plot }: Chore, { spill }: Pick<ShellStats, 'spill'>): number[] {
+/**
+ * The plots that a chore changes: its own first. With a well, the water goes on to the dry ones next to it in its bed, or to
+ * those under the ice. With a barrow, all that is ready in the bed comes out.
+ */
+export function reachOf(
+  farm: Farm,
+  { deed, plot }: Chore,
+  { barrow }: Pick<PlayerStats, 'barrow'>,
+  { spill }: Pick<ShellStats, 'spill'>,
+): number[] {
   if (plot < 0) return [];
   const reach = [plot];
-  if (deed !== Deed.Water) return reach;
   const bed = plot - (plot % BED_PLOTS);
+  if (deed === Deed.Harvest && barrow > 1)
+    for (let i = bed; i < Math.min(bed + BED_PLOTS, farm.plots.length); i++) if (isTaken(farm, plot, i)) reach.push(i);
+  if (deed !== Deed.Water) return reach;
   const { frozen } = farm.plots[plot];
   for (let i = Math.max(bed, plot - spill); i <= Math.min(bed + BED_PLOTS - 1, plot + spill); i++) {
     const near = farm.plots[i];
@@ -183,36 +215,40 @@ export function reachOf(farm: Farm, { deed, plot }: Chore, { spill }: Pick<Shell
 
 /**
  * What a chore changes, on the server and in the client, which shows it without waiting. The statistics are those of
- * whoever does it, and those of the shell are the same for all. What a building gets, `handOver` says it. Returns the units that did not fit in the store.
+ * whoever does it, and those of the shell are the same for all. What a building gets, `handOver` says it. Returns where
+ * each unit that did not fit in the store came from.
  */
-export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: ShellStats): number {
+export function doChore(farm: Farm, chore: Chore, stats: PlayerStats, shell: ShellStats): number[] {
   const { stock } = farm,
     { deed, crop, plot } = chore,
     there = farm.plots[plot];
   if (deed === Deed.Feed) {
     stock[crop]--;
     farm.food = Math.min(BEAST.foodMax, farm.food + foodOf(crop, stats));
-    return 0;
+    return [];
   }
   if (deed === Deed.Eat) {
     stock[crop]--;
-    return 0;
+    return [];
   }
   if (deed === Deed.Give) {
     if (chore.relic === undefined) stock[crop]--;
-    return 0;
+    return [];
   }
   if (deed === Deed.Harvest) {
-    const units = unitsOf(there, stats);
-    const kept = Math.min(units, roomIn(stock, shell.barn));
-    stock[crop] += kept;
-    there.stage = Stage.Empty;
-    return units - kept;
+    return reachOf(farm, chore, stats, shell).flatMap((i) => {
+      const one = farm.plots[i],
+        units = unitsOf(one, stats),
+        kept = Math.min(units, roomIn(stock, shell.barn));
+      stock[one.crop] += kept;
+      one.stage = Stage.Empty;
+      return Array<number>(units - kept).fill(i);
+    });
   }
   if (deed === Deed.Plant) Object.assign(there, { stage: Stage.Dry, crop });
-  else if (there.frozen) for (const i of reachOf(farm, chore, shell)) farm.plots[i].frozen = false;
-  else for (const i of reachOf(farm, chore, shell)) farm.plots[i].stage = Stage.Growing;
-  return 0;
+  else if (there.frozen) for (const i of reachOf(farm, chore, stats, shell)) farm.plots[i].frozen = false;
+  else for (const i of reachOf(farm, chore, stats, shell)) farm.plots[i].stage = Stage.Growing;
+  return [];
 }
 
 /**
@@ -238,12 +274,23 @@ export function eventsOf(farm: Farm, chore: Chore, stats: PlayerStats, shell: Sh
   if (deed === Deed.Plant) return [event(Ev.Plant)];
   // That of patience stays on the plant, and is seen there.
   if (deed === Deed.Water)
-    return reachOf(farm, chore, shell).map((i) =>
+    return reachOf(farm, chore, stats, shell).map((i) =>
       i === plot ? event(Ev.Water) : { ...event(Ev.Spill), ...PLOTS[i], a: farm.plots[i].crop },
     );
-  const { stage, wild } = farm.plots[plot];
-  const better = stage === Stage.Restless && (wild || stats.restlessYield > RESTLESS_MULT);
-  return better ? [event(Ev.Harvest), event(Ev.Bounty)] : [event(Ev.Harvest)];
+  const reach = reachOf(farm, chore, stats, shell);
+  const haul = stats.barrow > 1 ? [{ ...event(Ev.Haul), a: reach.length - 1 }] : [];
+  const taken = reach.flatMap((i) => {
+    const { stage, wild, crop: a } = farm.plots[i],
+      one = { ...event(Ev.Harvest), ...PLOTS[i], a };
+    const better = stage === Stage.Restless && (wild || stats.restlessYield > RESTLESS_MULT);
+    return better ? [one, { ...one, type: Ev.Bounty }] : [one];
+  });
+  return [...taken, ...haul];
+}
+
+/** With a barrow, whoever has just pulled something out pushes it for a while. */
+export function reap(m: Mover, { deed, crop }: Chore, { barrow }: Pick<PlayerStats, 'barrow'>): void {
+  if (deed === Deed.Harvest && barrow > 1) Object.assign(m, { loadT: BARROW.ticks, load: crop });
 }
 
 /** Whether that chore only melts the ice of a plot. */

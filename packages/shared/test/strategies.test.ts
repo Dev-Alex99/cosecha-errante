@@ -1,7 +1,19 @@
 import { expect, it } from 'vitest';
-import { Difficulty, OFFERED, ROUTE, UPGRADES, Upgrade, type UpgradeId } from '../src/index.ts';
+import {
+  CROPS,
+  Crop,
+  Difficulty,
+  OFFERED,
+  ROUTE,
+  Stage,
+  UPGRADES,
+  Upgrade,
+  World,
+  type UpgradeId,
+} from '../src/index.ts';
+import { takes } from './harvest.ts';
 import { playRun } from './run.ts';
-import { ASKED, STRATEGIES, type StrategyName } from './strategies.ts';
+import { ADAPTIVE, ASKED, STRATEGIES, type StrategyName } from './strategies.ts';
 
 const play = (name: StrategyName) => playRun(1, 3, name, true, Difficulty.Normal, ROUTE, 0, 1, 0, 2);
 
@@ -17,4 +29,24 @@ it('la mejora que toma de entrada cuenta, y la vacía solo le quita el sitio a o
   const without = play('sinTaller');
   expect(play('primeroMazorca').hash).not.toBe(without.hash);
   expect(play('primeroNada').hash).not.toBe(without.hash);
+});
+
+it('quien lleva la carretilla espera a que lo maduro del bancal dé el doble, si lo inquieto le da tiempo', () => {
+  const { ripe, restless } = CROPS[Crop.Corn];
+  const waits = (upgrades: UpgradeId[], left: number, near: object): boolean => {
+    const w = new World(1),
+      p = w.addPlayer(0)!;
+    w.start();
+    w.stock.fill(0);
+    p.upgrades = upgrades;
+    Object.assign(w.plots[0], { stage: Stage.Restless, crop: Crop.Corn, t: restless - left });
+    Object.assign(w.plots[1], { stage: Stage.Ripe, crop: Crop.Corn, t: ripe - 30, ...near });
+    return !takes(w, p, 0, ADAPTIVE, { foes: 0, piling: false, lost: false });
+  };
+  const { Barrow } = Upgrade;
+  expect(waits([Barrow], restless, {})).toBe(true);
+  expect(waits([], restless, {})).toBe(false);
+  expect(waits([Barrow], 30, {})).toBe(false);
+  expect(waits([Barrow], restless, { frozen: true })).toBe(false);
+  expect(waits([Barrow], restless, { stage: Stage.Growing })).toBe(false);
 });

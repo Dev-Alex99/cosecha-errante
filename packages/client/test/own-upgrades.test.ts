@@ -1,6 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  BARROW,
   Guest,
+  Leg,
+  WAY,
+  sec,
+  type Mover,
+  type PlayerInput,
+  type Snapshot,
   BEAST,
   Btn,
   CROPS,
@@ -21,6 +28,7 @@ import {
   type GameEvent,
   type Player,
   type UpgradeId,
+  createMover,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
@@ -146,6 +154,10 @@ describe('con las mejoras de la granja', () => {
     expect(seasoned(Crop.Chili, false)).toEqual([eventCard(Ev.Feed, Crop.Chili)]);
   });
 
+  it('un bancal que sale entero se oye como tal', () => {
+    expect(eventCard(Ev.Haul, 2)).toMatchObject({ sound: 'barrow' });
+  });
+
   it('lo que se sazona y se lanza desde lejos se saborea al llegar a la boca, lo lance quien lo lance, y si se pierde, no', () => {
     const afar = (w: World): void => {
       for (const p of w.players.values()) {
@@ -209,7 +221,7 @@ describe('con las mejoras de la granja', () => {
     w.start();
     restless(w);
     own.stats = computeStats([GoodHand]);
-    const [harvest, bounty] = own.interact(1, x, y, Crop.Chili, decodeSnapshot(encodeSnapshot(w)));
+    const [harvest, bounty] = own.interact(1, createMover(x, y), Crop.Chili, decodeSnapshot(encodeSnapshot(w)));
     expect([harvest.type, bounty.type]).toEqual([Ev.Harvest, Ev.Bounty]);
     const news = decodeSnapshot(encodeSnapshot(w));
     const another: GameEvent = { type: Ev.Plant, x: PLOTS[5].x, y: PLOTS[5].y, a: Crop.Corn, target: 0 };
@@ -217,5 +229,90 @@ describe('con las mejoras de la granja', () => {
     Object.assign(news.players[0], { deed: Deed.Harvest, deedCrop: Crop.Chili, deedAge: 0 });
     expect(own.settle(news, news.players[0])).toEqual([]);
     expect(news.events).toEqual([another]);
+  });
+});
+
+describe('lo que se repite sobre cada noticia', () => {
+  const input = (seq: number): PlayerInput => ({ seq, mx: 127, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
+  const news = (prepare: (w: World) => void): Snapshot => {
+    const w = new World(1);
+    w.addPlayer(0);
+    w.start();
+    prepare(w);
+    return decodeSnapshot(encodeSnapshot(w));
+  };
+  const beside = (): Mover => createMover(PLOTS[0].x, PLOTS[0].y + 10);
+
+  it('la carretilla solo pesa desde donde se pulsó', () => {
+    const own = new OwnDeeds(),
+      s = news((w) => void Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn }));
+    own.stats = computeStats([Upgrade.Barrow]);
+    own.interact(2, beside(), Crop.Corn, s);
+    const loads = [1, 2, 3].map((last) => {
+      const m = beside();
+      own.replay(m, [1, 2, 3].slice(0, last).map(input), s);
+      return m.loadT;
+    });
+    expect(loads).toEqual([0, BARROW.ticks, BARROW.ticks - 1]);
+  });
+
+  it('y también si en la misma pulsación se lanza algo', () => {
+    const own = new OwnDeeds(),
+      s = news((w) => void Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn }));
+    own.stats = computeStats([Upgrade.Barrow]);
+    own.begin(s, 1, Deed.Use, Crop.Corn);
+    own.interact(1, beside(), Crop.Corn, s);
+    const m = beside();
+    own.replay(m, [input(1)], s);
+    expect(m.loadT).toBe(BARROW.ticks);
+  });
+
+  it('quien come algo que hace correr corre desde donde lo comió, también cargado', () => {
+    const own = new OwnDeeds(),
+      s = news((w) => w.stock.fill(5)),
+      far = (): Mover => Object.assign(createMover(0, 60), { loadT: 40 });
+    own.stats = computeStats([Upgrade.Barrow], Guest.Glutton);
+    own.tick(Btn.Interact);
+    expect(own.interact(2, far(), Crop.Chili, s, { hp: 50, guarded: false })).toEqual([]);
+    expect([own.ate(1), own.ate(2)]).toEqual([false, true]);
+    const runs = [1, 2, 3].map((last) => {
+      const m = far();
+      own.replay(m, [1, 2, 3].slice(0, last).map(input), s);
+      return [m.run, m.loadT];
+    });
+    const { runs: lasts } = CROPS[Crop.Chili].eaten;
+    expect(runs).toEqual([
+      [0, 39],
+      [lasts, 38],
+      [lasts! - 1, 37],
+    ]);
+  });
+
+  it('en el pueblo se anda por la pasarela, y fuera de él, no', () => {
+    const walked = (leg: Leg): number => {
+      const m = createMover((WAY.from.x + WAY.to.x) / 2, (WAY.from.y + WAY.to.y) / 2),
+        { x } = m;
+      new OwnDeeds().replay(
+        m,
+        [input(1)],
+        Object.assign(
+          news(() => {}),
+          { leg },
+        ),
+      );
+      return m.x - x;
+    };
+    expect(walked(Leg.Village)).toBeGreaterThan(0);
+    expect(walked(Leg.Road)).toBeLessThan(0);
+  });
+
+  it('lo que sale de debajo del hielo sigue por donde iba', () => {
+    const own = new OwnDeeds(),
+      s = news(
+        (w) => void Object.assign(w.plots[0], { stage: Stage.Growing, crop: Crop.Pumpkin, t: sec(4), frozen: true }),
+      );
+    expect(s.plots[0].progress).toBeGreaterThan(0);
+    own.interact(1, beside(), Crop.Corn, s);
+    expect(own.farm!.plots[0]).toMatchObject({ frozen: false, progress: s.plots[0].progress });
   });
 });

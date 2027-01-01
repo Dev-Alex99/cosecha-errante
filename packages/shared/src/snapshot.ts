@@ -202,6 +202,8 @@ export function decodeSnapshot(b: Uint8Array): Snapshot {
       crop: u8() as CropKind,
       revive: u8() / 255,
       ...lastDeed(take(4), take(CROP), u8()),
+      loadT: f & 64 ? u8() : 0,
+      load: f & 64 ? (take(CROP) as CropKind) : 0,
     });
   }
   const vigil = isVigil(s.leg, s.players),

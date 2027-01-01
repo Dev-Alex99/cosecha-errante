@@ -40,6 +40,11 @@ describe('los escenarios del taller', () => {
     expect(mover.y).toBeGreaterThan(40);
   });
 
+  it('mejoras-taller-3 ofrece las que faltan', () => {
+    const { offer } = open('mejoras-taller-3').players.get(0)!;
+    expect(offer).toEqual(expect.arrayContaining([Upgrade.WildSeed, Upgrade.Barrow]));
+  });
+
   it('mejoras-taller-2 ofrece otras tres de las suyas', () => {
     const { offer } = open('mejoras-taller-2').players.get(0)!;
     expect(offer.every((id) => UPGRADES[id].crafted !== undefined)).toBe(true);
@@ -112,6 +117,18 @@ describe('los escenarios del taller', () => {
       fed = open('sazon');
     press(fed, Btn.Interact, { x: 0, y: 0 }, Crop.Pumpkin);
     expect(fed.beastHp).toBeCloseTo(beastHp + 12);
+  });
+
+  it('en carretilla hay un bancal con todo listo y otro a medias, y el almacén está vacío', () => {
+    const w = open('carretilla');
+    expect(w.enemies).toEqual([]);
+    expect(w.shell().crafts).toBe(2);
+    expect(w.plots.slice(0, 6).every(({ t }) => t === 0)).toBe(true);
+    expect(new Set(w.plots.slice(0, 3).map(({ crop }) => crop)).size).toBe(3);
+    press(w, Btn.Interact, { x: 0, y: 0 });
+    expect(w.plots.slice(0, 3).map(({ stage }) => stage)).toEqual([Stage.Empty, Stage.Empty, Stage.Empty]);
+    expect(w.plots.slice(3, 6).filter(({ stage }) => stage >= Stage.Ripe)).toHaveLength(2);
+    expect(w.pickups).toEqual([]);
   });
 
   it('en brasas-48 arden todos los que caben, y aguantan lo que se tarda en medir', () => {

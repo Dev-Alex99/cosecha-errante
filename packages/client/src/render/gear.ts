@@ -1,4 +1,4 @@
-import type { FeatId, RunState } from '@ce/shared';
+import type { CropKind, FeatId, RunState } from '@ce/shared';
 import { wornBy, type Worn } from '../entities/worn.ts';
 import { pose, type Stance } from './clips.ts';
 import { Figure } from './figure.ts';
@@ -69,8 +69,20 @@ export class Gear {
     return this.all.get(id)?.at(-1)?.worn.at === 'hat';
   }
 
-  /** On that player, who has just been drawn like that with their feet there. `lies`: they are on the ground, on top of it. */
-  draw(id: number, body: Figure, x: number, y: number, stance: Stance, alpha: number, lies: boolean): void {
+  /**
+   * On that player, who has just been drawn like that with their feet there. `lies`: they are on the ground, on top of it.
+   * `load`: the crop on top of what they push, or null.
+   */
+  draw(
+    id: number,
+    body: Figure,
+    x: number,
+    y: number,
+    stance: Stance,
+    alpha: number,
+    lies: boolean,
+    load: CropKind | null = null,
+  ): void {
     const pieces = this.all.get(id);
     if (!pieces) return;
     const { hat } = this,
@@ -89,13 +101,19 @@ export class Gear {
         figure.alpha = alpha;
         continue;
       }
-      if (lies || (stance.view === 'back' && (worn.at === 'chest' || worn.covered))) {
+      const isPushed = load !== null && worn.loaded === null;
+      if (lies || isPushed || (stance.view === 'back' && (worn.at === 'chest' || worn.covered))) {
         figure.hide();
         continue;
       }
-      pose(this.scene.assets, figure, worn.clip, x + dx, y + dy, stance);
-      // From behind, their back is what is seen.
-      figure.depth = y - stance.feet + (worn.at !== 'back' || stance.view === 'back' ? OVER : UNDER);
+      const loaded = load === null ? undefined : worn.loaded?.[load],
+        isBack = stance.view === 'back';
+      // What is on the ground does not follow their hat.
+      if (loaded) pose(this.scene.assets, figure, loaded, x, y, stance);
+      else pose(this.scene.assets, figure, worn.clip, x + dx, y + dy, stance);
+      // From behind, their back is what is seen, and what they push is beyond them. Otherwise it is before all but the hat.
+      const over = loaded ? (isBack ? UNDER : 1.5 * OVER) : worn.at !== 'back' || isBack ? OVER : UNDER;
+      figure.depth = y - stance.feet + over;
       figure.alpha = alpha;
     }
   }

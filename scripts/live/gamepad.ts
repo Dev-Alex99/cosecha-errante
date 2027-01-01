@@ -7,6 +7,7 @@ import {
   BEAST,
   Biome,
   Building,
+  Crop,
   EnemyKind,
   Guest,
   MOUTH,
@@ -15,9 +16,10 @@ import {
   PLOTS,
   SAP,
   Stage,
+  USUAL_SEEDS,
 } from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { noGamepad, plugGamepad, unplugGamepad } from '../ver/gamepad.ts';
+import { Player, noGamepad } from '../ver/gamepad.ts';
 import { Live } from '../ver/live.ts';
 import { PATIENCE, arrives, come, read, takesItsTime } from '../ver/scene.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -30,57 +32,6 @@ beforeAll(async () => {
   opened = await sharedBrowser();
 }, 60_000);
 afterAll(() => opened.close());
-
-class Player {
-  readonly page: Page;
-  constructor(page: Page) {
-    this.page = page;
-  }
-  plug(id = 'Xbox Wireless Controller (STANDARD GAMEPAD Vendor: 045e)', mapping = 'standard'): Promise<void> {
-    return this.page.evaluate(plugGamepad, id, mapping);
-  }
-  unplug(): Promise<void> {
-    return this.page.evaluate(unplugGamepad);
-  }
-  /** Takes the mouse instead. */
-  async leave(): Promise<void> {
-    await this.page.mouse.move(700, 300);
-    await this.page.mouse.move(600, 300, { steps: 4 });
-    await this.page.waitForSelector('body:not(.pad)');
-  }
-  /** With the part already there: it is another frame that says so. */
-  async ready(): Promise<void> {
-    await this.page.waitForFunction(() => document.querySelector('#padFoot') !== null);
-    await this.tap(Pad.Select);
-    await this.page.waitForSelector('body.pad');
-  }
-  async down(...buttons: number[]): Promise<void> {
-    await this.hold(buttons, 1);
-  }
-  async up(...buttons: number[]): Promise<void> {
-    await this.hold(buttons, 0);
-  }
-  private hold(buttons: number[], value: number): Promise<void> {
-    return this.page.evaluate(
-      async (buttons, value) => {
-        for (const b of buttons) window.fake!.buttons[b] = { value, pressed: value > 0 };
-        // Until the game has looked at it, and has done what it says.
-        for (let i = 0; i < 2; i++) await new Promise((done) => requestAnimationFrame(done));
-      },
-      buttons,
-      value,
-    );
-  }
-  async tap(...buttons: number[]): Promise<void> {
-    for (const button of buttons) {
-      await this.down(button);
-      await this.up(button);
-    }
-  }
-  sticks(lx: number, ly: number, rx = 0, ry = 0): Promise<void> {
-    return this.page.evaluate((axes) => void (window.fake!.axes = axes), [lx, ly, rx, ry]);
-  }
-}
 
 const it = test.extend<{ live: Live; player: Player }>({
   live: async ({ onTestFinished }, use) => {
@@ -262,6 +213,45 @@ describe.concurrent('with a gamepad', { timeout: 60_000 }, () => {
     expect([await pointed(), await colours('#guests')]).toEqual(['La cantora', expect.objectContaining({ length: 2 })]);
     await player.tap(Pad.South);
     await expect.poll(() => me.guest).toBe(Guest.Singer);
+  });
+
+  it('which crop stays at home is chosen with it, in the room and for the next journey', async ({
+    expect,
+    live,
+    player,
+  }) => {
+    const { page } = live;
+    await live.calm();
+    await player.plug();
+    await player.ready();
+    await player.tap(Pad.Down, Pad.South);
+    await page.waitForSelector('#lobby[open]');
+    const { world } = live.manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!.host,
+      up = { level: 1, given: [], relic: false };
+    world.setVillage({ ...RUINS, works: { [Building.Seedhouse]: up, [Building.Inn]: up } });
+    await page.waitForFunction(
+      () => document.querySelectorAll('#lobby > :is(#seeds, #guests):not([hidden])').length === 2,
+    );
+    const pointed = (): Promise<string | undefined> =>
+      page.evaluate(() => document.querySelector('#seeds .pointed b')?.textContent);
+    const goTo = async (name: string): Promise<void> => {
+      for (let i = 0; i < 6 && (await pointed()) === undefined; i++) await player.tap(Pad.Up);
+      await player.tap(Pad.Left, Pad.Left, Pad.Left);
+      for (let i = 0; i < 3 && (await pointed()) !== name; i++) await player.tap(Pad.Right);
+      expect(await pointed()).toBe(name);
+    };
+    await goTo('Chile');
+    // To go by is not to choose.
+    expect(world.seeds).toEqual(USUAL_SEEDS);
+    await player.tap(Pad.South);
+    await expect.poll(() => world.seeds).toEqual([Crop.Corn, Crop.Onion, Crop.Pumpkin]);
+    world.start();
+    await page.waitForSelector('#lobby:not([open])');
+    world.hurtBeast(9999);
+    await page.waitForSelector('#lobby.ready');
+    await goTo('Maíz');
+    await player.tap(Pad.South);
+    await expect.poll(() => world.seeds).toEqual([Crop.Onion, Crop.Chili, Crop.Pumpkin]);
   });
 
   it('the code of a room is written with it, and its other fields', async ({ expect, live, player }) => {

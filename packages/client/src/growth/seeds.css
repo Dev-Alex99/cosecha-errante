@@ -209,3 +209,27 @@
 #lobby.told:not(.ready) > #seeds {
   opacity: 0.4;
 }
+/* With a gamepad only the one that is going to be pressed is in yellow, as whoever to go as: see guests.css and pad.css.
+   There is no room beside its name: the button goes over the corner of its picture. */
+.pad #lobby #seeds label:has(:focus-visible) canvas {
+  outline: none;
+}
+.pad #lobby #seeds label.pointed b {
+  color: var(--ripe);
+  outline: none;
+  &::after {
+    left: 0;
+    top: 0;
+    translate: none;
+  }
+}
+.pad #lobby.told > #seeds label.pointed::before {
+  content: '';
+  display: inline-block;
+  width: calc(1.15em * var(--south-wide) / var(--south-high));
+  height: 1.15em;
+  margin: -0.1em 0.3em -0.1em 0;
+  vertical-align: middle;
+  background: var(--south) 0 0 / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}

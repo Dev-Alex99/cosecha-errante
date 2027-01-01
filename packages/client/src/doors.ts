@@ -17,7 +17,6 @@ const GIVES: Readonly<Partial<Record<BuildingId, string>>> = {
 export function doorText(village: Village, id: BuildingId, crop: CropKind, stock: readonly number[]): string {
   const { name, levels } = BUILDINGS[id],
     { level } = worksOf(village, id);
-  if (levels.length === 0) return `${name} en ruinas: todavía nadie sabe levantarlo`;
   if (level >= levels.length)
     return `${name} ${id === Building.Inn ? 'terminada' : 'terminado'}: ${GIVES[id] ?? 'no le falta nada'}`;
   const wants = wanted(village, id, crop),

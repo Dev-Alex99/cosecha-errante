@@ -446,7 +446,6 @@ describe('what the group has rebuilt', () => {
       granary({ level: 0, given: [0, 0, 0, 1], relic: false }),
       granary({ level: LEVELS.length, given: [1], relic: false }),
       granary({ level: LEVELS.length, given: [], relic: true }),
-      { ...RUINS, works: { [Building.Seedhouse]: { level: 0, given: [1], relic: false } } },
       { ...RUINS, works: [works] },
       { ...RUINS, works: { '': works } },
       { ...RUINS, works: { '0.0': works } },

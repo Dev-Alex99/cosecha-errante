@@ -6,7 +6,8 @@ import { $, mark } from './page.ts';
 
 /** What there is to read or to move: what hangs from the root in each one. All of them say their name in their `h2`. */
 const PAGES: Readonly<Record<string, string>> = {
-  '#story': 'p, button',
+  // Its two buttons are beside each other: there is no room for one more line in a small window.
+  '#story': 'p, form',
   '#keys': 'dl > div, button',
   '#volume': 'label, button',
   '#credits': 'li, button',

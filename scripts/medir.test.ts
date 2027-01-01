@@ -51,6 +51,7 @@ function spoil(dist: string): void {
     ['gordo.js', 300_000],
     ['gordo.png', 300_000],
     ['day-gordo.webp', 300_000],
+    ['entrance-gordo.webp', 300_000],
     // It counts as part of the file that the first night waits for.
     ['start-gordo.webm', 900_000],
     ['gordo.webm', 1000],

@@ -1,0 +1,35 @@
+{
+  "webp": "4fcf4933aa362ea7",
+  "side": 2048,
+  "pictures": [[213,137,137,119,116,113,98],[208,128],[200,104],[199,114],[197,197],[196,764],[186,132],[166,662],[150,256],[148,203],[87,384],[78,590],[61,610],[48,712],[47,512],[44,512],[37,56],[36,58],[35,214],[33,46],[32,110,59],[29,57],[24,37,37],[23,36,36],[22,512,37,37,31],[21,38],[20,39],[18,23],[16,23],[15,16],[14,23],[13,23],[12,512,23,23],[11,23,12],[9,256,10],[6,18,6],[5,19,5]],
+  "frames": [
+    [41,1,4,-8,6,-5,6,3,-29,6,-2,-11,5,-1,-6,8,-4,26,7,2,2,-1,2,-22,3,-2,-3,6,3,-1,-7,24,0,0,-38,-2,-13,3,2,-3,2,3,-1,2,3,-10,34,-11,-3,1,4,1,-18,34,-11,-12],
+    [-1,0,0,0,0,0,0,129,128,2,0,-258,0,0,0,0,22,-22,0,0,0,0,-1,-3,1,-1,1,-1,1,-1,2,5,2,0,187,-64,-108,-10,-11,-11,3,13,12,-7,9,2,-20,1,1,0,0,0,-4,258,0,0],
+    [2,0,0,-6,0,4,-4,4,0,-12,0,55,17,38,-4,-73,53,-67,-2,-1,-1,0,-2,1,0,0,2,-4,-1,0,4,-16,1,1,23,138,-149,0,0,0,0,-13,8,-9,-13,27,-2,3,-1,-2,-3,-2,103,-97,0,0]
+  ],
+  "clips": {
+    "bird.perch": {"ticks":[22,5,9,5],"loop":true,"impact":null,"layers":{"body":[0,1,1,-1]}},
+    "bird.fly": {"ticks":[2,2,2,2],"loop":true,"impact":null,"layers":{"body":[3,1,1,1]}},
+    "blades.row": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[7]}},
+    "clouds.bank": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[8]}},
+    "clouds.small": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[9]}},
+    "clouds.long": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[10]}},
+    "colossus.shell": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[11]}},
+    "colossus.belly": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[12]}},
+    "colossus.roots": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[13]}},
+    "colossus.slope": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[14]}},
+    "colossus.scar": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[15]}},
+    "colossus.mound": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[16]}},
+    "earth.clod": {"ticks":[1,1,1,1],"loop":false,"impact":null,"layers":{"body":[17,1,1,1]}},
+    "farmhand.holds": {"ticks":[3,2,3,2],"loop":true,"impact":null,"layers":{"ground":[21,0,0,0],"legs":[22,0,0,0],"body":[23,1,1,1],"team":[27,1,1,1],"mark":[31,1,-1,2]}},
+    "grove.trees": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[34]}},
+    "lawn.grass": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[35]}},
+    "limb.walk": {"ticks":[14,14,14,14,18,18,19],"loop":true,"impact":null,"layers":{"body":[36,1,1,1,1,1,1]}},
+    "limb.out": {"ticks":[6,6,4],"loop":false,"impact":null,"layers":{"body":[43,1,1]}},
+    "smoke.earth": {"ticks":[2,3,4,4,5,5],"loop":false,"impact":null,"layers":{"body":[46,1,1,1,1,1]}},
+    "sun.disc": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[52]}},
+    "weave.low": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[53]}},
+    "weave.middle": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[54]}},
+    "weave.high": {"ticks":[1],"loop":true,"impact":null,"layers":{"body":[55]}}
+  }
+}

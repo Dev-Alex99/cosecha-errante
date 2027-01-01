@@ -15,6 +15,7 @@ const PARTS = [
   'lost-code',
   'entering',
   'menus',
+  'entrance',
   'first-screen',
   'arriving',
   'room',

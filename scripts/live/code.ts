@@ -34,6 +34,7 @@ afterAll(() => opened.close());
 
 const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/src/parts'))
   .map((file) => file.replace(/\.ts$/, ''))
+  .filter((name) => name !== 'entrance') // It has its own tests: see entrance.ts.
   .toSorted();
 /** Nothing else arrives until this one has: what the others give is for whoever plays. */
 const FIRST = 'play';

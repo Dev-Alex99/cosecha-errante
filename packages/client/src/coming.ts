@@ -30,10 +30,14 @@ export const CODE_NAMES = [
   'village',
   'vigil',
   'crafts',
+  'entrance',
 ] as const;
 export type CodeName = (typeof CODE_NAMES)[number];
-/** For the first two somebody waits: see main.ts. */
-type LaterCode = Exclude<CodeName, 'play' | 'solo'>;
+/** For the first two somebody waits, and the scene that opens the game is no part of any: see main.ts. */
+type LaterCode = Exclude<CodeName, 'play' | 'solo' | 'entrance'>;
+
+/** The drawings of the scene that opens the game, in the order in which they are seen. */
+export const OF_THE_SCENE = ['entrance', 'vistas'] as const satisfies readonly LaterPack[];
 
 /** Each list, in the order in which it is needed. */
 export interface Things {
@@ -46,6 +50,8 @@ export interface Things {
  * without it, what is heard there and what takes a while to be painted.
  */
 export const WITH_MENU: readonly LaterCode[] = ['room', 'pages', 'sound', 'lands'];
+/** The same while the scene that opens the game is told, which cannot be seen before its land, and some of its night. */
+export const WITH_THE_SCENE: readonly LaterCode[] = ['lands', 'sound', 'room', 'pages', 'waking', 'outlines'];
 /** Of any day and any night, from when somebody goes into a game. The map is seen as soon as it starts. */
 export const OF_THE_ROAD: Things = {
   code: ['room', 'pages', 'outlines', 'sound', 'map', 'letters', 'lands', 'cards', 'choices', 'waking', 'end'],

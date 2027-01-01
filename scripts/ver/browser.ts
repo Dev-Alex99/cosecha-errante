@@ -75,6 +75,14 @@ export async function insist<T>(open: (time: number) => Promise<T>): Promise<T> 
   }
 }
 
+/** For a page of the production build, which would open with the scene of the first time. */
+export async function comesBack(page: Page): Promise<Page> {
+  await page.evaluateOnNewDocument(() => {
+    if (location.protocol.startsWith('http')) localStorage.setItem('ce:entrance', 'yes');
+  });
+  return page;
+}
+
 export async function openBrowser(
   { browser: name, size }: Pick<Options, 'browser' | 'size'>,
   profile: string,

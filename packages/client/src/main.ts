@@ -3,13 +3,14 @@ import fontLicence from './font/OFL.txt?url';
 import './style.css';
 import type { ClientMessage } from '@ce/shared';
 import { askEarly, codeLater, type Code } from './code.ts';
-import { WITH_MENU, type CodeName } from './coming.ts';
+import { WITH_MENU, WITH_THE_SCENE, type CodeName } from './coming.ts';
 import type { Later } from './download.ts';
 import { growAll } from './growth/living.ts';
 import { keyName, type Action } from './input.ts';
 import { setUpMenu } from './menu.ts';
 import { $, OUTDATED, mark, openDialog, turn } from './page.ts';
 import { MissingArt, View } from './render/view.ts';
+import { Prologue, isNew, type Film } from './prologue.ts';
 import { isGone, leaveWish, takeWish, type Wish } from './renewal.ts';
 import { keyTo, savedSeat } from './seat.ts';
 import type { Session } from './session.ts';
@@ -70,20 +71,48 @@ for (const [button, name] of [
 $<HTMLAnchorElement>('#fontLicence').href = fontLicence;
 const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
 
-const view = new View();
+const view = new View(),
+  prologue = new Prologue(view);
+/** Milliseconds after which whoever has opened the page is already reading the menu, and nothing takes it away. */
+const READS = 2000;
+/** What there is to see for so long, or nothing yet. Over a slow network the page is read long before this runs. */
+function isRead(): boolean {
+  const [painted] = performance.getEntriesByName('first-contentful-paint');
+  return painted !== undefined && performance.now() - painted.startTime > READS;
+}
+/** The scene that opens the game, which whoever comes to play with somebody does not wait for. */
+const tells =
+  !returns &&
+  !renewed &&
+  !invitation &&
+  isNew() &&
+  !isRead() &&
+  // The tools open the game without it, but for those that look at it.
+  (import.meta.env.MODE !== 'ver' || location.hash === '#escena');
+/** All that the scene is asked to is here. */
+let built = (): void => {};
+const isBuilt = new Promise<void>((resolve) => (built = resolve));
+// From now on, and not when there is a picture: the menu would be seen for a moment, and what is not seen can be skipped.
+if (tells) prologue.tell((signal) => isBuilt.then(() => bringScene(signal)));
+/** Nobody looks at an empty page for longer. The scene is left for the next time. */
+const soon = setTimeout(() => prologue.leave(), READS);
 try {
   // Not before, or it would keep the menu waiting: over a slow network it takes as long as its drawings.
   await view.init($('#stage'), () => {
     if (!returns && !renewed) needed.forEach(askEarly);
   });
+  clearTimeout(soon);
 } catch (cause) {
+  prologue.leave();
   $('#play').hidden = true;
   if (cause instanceof MissingArt)
     $('#unsupported').textContent = 'No se pudieron descargar los dibujos. Revisa tu red y recarga la página.';
   $('#unsupported').hidden = false;
   throw cause;
 }
-let LocalLink: Code['solo']['LocalLink'] | null = null;
+/** The scene that opens the game takes something of these two. */
+let playPart: Code['play'] | null = null,
+  soloPart: Code['solo'] | null = null;
 /** The server no longer has something of this version. */
 let outdated = false;
 
@@ -193,7 +222,8 @@ async function inTurns<T>(steps: Generator<unknown, T>): Promise<T> {
 }
 
 const play = codeLater({
-  async play({ Cast, Hud, growLimbs, openSession }) {
+  async play(part) {
+    const { Cast, Hud, growLimbs, openSession } = (playPart = part);
     const limbs = await inTurns(growLimbs());
     session = openSession({
       view,
@@ -208,13 +238,13 @@ const play = codeLater({
     if (outdated) session.noticeNewVersion();
     // Without waiting for a game. The rest is asked for in it: see coming.ts.
     void solo.load();
-    void session.parts.want(WITH_MENU);
+    void session.parts.want(prologue.isTold ? WITH_THE_SCENE : WITH_MENU);
   },
 });
 /** Only whoever plays alone waits for it. It comes by itself, so that it also works if the network goes away later. */
 const solo = codeLater({
   solo(part) {
-    ({ LocalLink } = part);
+    soloPart = part;
   },
 });
 play.onGone = solo.onGone = noticeNewVersion;
@@ -246,8 +276,13 @@ function start(
   goBack = null;
   const returning = wish === null;
   const isReady = (): boolean => needs.every(({ isDone }) => isDone);
-  if (returning && isReady()) {
+  const enter = (): void => {
+    // Somebody may be looking at the scene while what was asked for arrives.
+    prologue.leave();
     begin();
+  };
+  if (returning && isReady()) {
+    enter();
     return;
   }
   // It can take a while: the player may prefer to start something else.
@@ -260,7 +295,7 @@ function start(
     if (mine !== wishes || renew(wish)) return;
     await code;
     if (mine !== wishes || (!isReady() && renew(wish))) return;
-    if (isReady()) begin();
+    if (isReady()) enter();
     else if (outdated) fail(OUTDATED);
     else {
       if (returning) goBack = () => start(needs, begin, null);
@@ -288,7 +323,7 @@ function playerName(): string {
 function ask(wish: Wish): void {
   if (wish === 'solo') {
     const name = playerName();
-    start([play, solo], () => session!.alone(new LocalLink!(), name), wish);
+    start([play, solo], () => session!.alone(new soloPart!.LocalLink(), name), wish);
   } else if (wish === 'create') online({ t: 'create', name: playerName() }, wish);
   else {
     // It can also be the code of a village, where this browser may remember the seat.
@@ -316,6 +351,22 @@ $('#play').onsubmit = (e) => {
 if (returns) online({ t: 'resume', ...seat }, null);
 else if (renewed) ask(renewed);
 
+let scene: Code['entrance'] | null = null;
+const entrance = codeLater({
+  entrance(part) {
+    scene = part;
+  },
+});
+async function bringScene(signal: AbortSignal): Promise<Film | null> {
+  if (signal.aborted) return null;
+  await Promise.all([play.load(), entrance.load()]);
+  // The game that has been asked for may already be on its way.
+  if (signal.aborted || !scene || !session || session.isBusy || !playPart) return null;
+  return scene.openScene({ view, session, play: playPart, solo: () => solo.load().then(() => soloPart), signal });
+}
+$('#openScene').onclick = () => prologue.tell(bringScene);
+built();
+
 const fitMenu = setUpMenu();
 // With the tab hidden, browsers give few frames or none. What that means for the game is decided in `Game.frame`.
 const showsFps = new URLSearchParams(location.search).has('fps');
@@ -329,8 +380,8 @@ function loop(now: number): void {
   const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));
   last = now;
   if (session?.game) session.game.frame(dt);
-  else view.render(dt, null);
-  fitMenu();
+  else if (!prologue.frame(dt)) view.render(dt, null);
+  if (!prologue.isTold) fitMenu();
   growAll(dt);
   frames++;
   if (showsFps && now - since >= 1000) {
@@ -354,6 +405,7 @@ if (import.meta.env.MODE !== 'production') {
     void Object.assign(window, {
       __ce: {
         view,
+        prologue,
         get parts() {
           return [play, solo, ...(session ? [session.parts] : [])];
         },
@@ -366,10 +418,11 @@ if (import.meta.env.MODE !== 'production') {
       },
     });
   // The tools find all of it here, but for those that look at how it arrives.
-  if (location.hash === '#partes') show();
+  if (location.hash === '#partes' || location.hash === '#escena') show();
   else
     void play
       .load()
-      .then(() => Promise.all([solo.load(), session!.parts.everything()]))
+      .then(() => Promise.all([solo.load(), entrance.load(), session!.parts.everything()]))
+      .then(() => session!.sound?.library.add('entrance', scene!.made))
       .then(show);
 }

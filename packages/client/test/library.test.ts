@@ -13,7 +13,7 @@ const WAVE = vi.hoisted(() => ({
 }));
 vi.mock('../src/sound/synth.ts', async (original) => ({
   ...(await original<typeof import('../src/sound/synth.ts')>()),
-  synthesize: () => synthesis(),
+  synthesize: (names: readonly string[]) => synthesis(names),
 }));
 
 const HIT: Sound = {
@@ -56,7 +56,7 @@ const set = (sounds: RecordedSet['manifest']['sounds'] = { hit: HIT }): Recorded
 });
 
 /** What the game takes to make its sounds. */
-let synthesis: () => Promise<unknown>;
+let synthesis: (names: readonly string[]) => Promise<unknown>;
 let asked: string[];
 /** Those that the browser could not give from what it kept. */
 let fresh: string[];
@@ -238,6 +238,31 @@ it('los del jefe de una tierra se olvidan cuando llega el de la otra, y en otro 
   // For the tools, all at once.
   await library.load();
   expect(kept()).toEqual([true, true]);
+});
+
+it('lo que se deja mientras aún se está haciendo tampoco se queda, salvo que se vuelva a pedir', async () => {
+  const roar = { ...COMMON, gain: 0, seconds: 1, write() {} };
+  const library = new Library(set());
+  library.add('entrance', { hillCalls: roar });
+  const isKept = (): boolean => library.buffers.has('entrance');
+  const made: (readonly string[])[] = [];
+  synthesis = (names) => {
+    made.push(names);
+    return Promise.resolve(WAVE);
+  };
+  library.bringNow('entrance');
+  library.leave('entrance');
+  await vi.advanceTimersByTimeAsync(20);
+  expect([made.length, isKept()]).toEqual([1, false]);
+  // Told again, and left and told again before it is ready.
+  library.add('entrance', { hillCalls: roar });
+  library.bringNow('entrance');
+  library.leave('entrance');
+  library.bringNow('entrance');
+  await vi.advanceTimersByTimeAsync(20);
+  expect(isKept()).toBe(true);
+  // The same sounds as the first time, and not none of them.
+  expect(made).toEqual([['hillCalls'], ['hillCalls']]);
 });
 
 it('no guarda los que hace el juego por uno grabado que no tiene sustituto', async () => {

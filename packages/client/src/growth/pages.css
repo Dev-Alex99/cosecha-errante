@@ -43,6 +43,10 @@ dialog.page.grown button {
 dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
   color: var(--ripe);
 }
+#story.grown form {
+  flex-direction: row;
+  gap: calc(40 * var(--u));
+}
 #story.grown p:first-of-type {
   color: var(--ripe);
   font-size: max(1rem, 34 * var(--u));

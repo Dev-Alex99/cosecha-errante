@@ -20,6 +20,8 @@ import feast from '../src/art/packed/feast.json' with { type: 'json' };
 import revenge from '../src/art/packed/revenge.json' with { type: 'json' };
 import fury from '../src/art/packed/fury.json' with { type: 'json' };
 import farewell from '../src/art/packed/farewell.json' with { type: 'json' };
+import entrance from '../src/art/packed/entrance.json' with { type: 'json' };
+import vistas from '../src/art/packed/vistas.json' with { type: 'json' };
 import start from '../src/art/packed/start.json' with { type: 'json' };
 import village from '../src/art/packed/village.json' with { type: 'json' };
 import volcano from '../src/art/packed/volcano.json' with { type: 'json' };
@@ -51,6 +53,8 @@ export const PACKED: Readonly<Record<PackName, Written>> = {
   revenge,
   fury,
   farewell,
+  entrance,
+  vistas,
   forest,
   volcano,
   ice,

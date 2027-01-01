@@ -68,6 +68,11 @@ export class Lights {
   }
 
   /** `night`: how dark it is going to be, from 0 to 1. `sky`: the one of that place and that night. */
+  /** That dark at once, without the time that it takes the sun. */
+  turnTo(dark: number): void {
+    this.shade.dark = dark;
+  }
+
   begin(dt: number, night: number, sky?: Sky): void {
     this.shade.begin(dt, night, sky);
     this.shown = 0;

@@ -43,6 +43,9 @@ export const PACKS = [
   'village',
   // What the upgrades of its workshop make different. Only once it stands.
   'crafts',
+  // The scene that opens the game: the hill that gets up, and the lands that it goes through.
+  'entrance',
+  'vistas',
 ] as const;
 /** All but the first one, without which there is no menu. */
 export type LaterPack = Exclude<(typeof PACKS)[number], 'start'>;

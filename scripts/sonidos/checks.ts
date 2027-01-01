@@ -1,5 +1,5 @@
 import { AIR_BYTES } from '../../packages/client/src/sound/airs.ts';
-import type { Loop, SoundName } from '../../packages/client/src/sound/sounds.ts';
+import type { Loop, Occasion, SoundName } from '../../packages/client/src/sound/sounds.ts';
 import { JOIN } from '../../packages/client/src/sound/tape.ts';
 import { MAX_VOICES, type Voice } from '../../packages/client/src/sound/voices.ts';
 import { limitOf, within, type Limit } from '../medir/budgets.ts';
@@ -161,6 +161,9 @@ export function startsAt(wave: Float32Array): number {
 
 const one = (value: number): string => value.toFixed(1);
 
+/** The file of what is heard in it. */
+const SCENE: Occasion = 'entrance';
+
 /** Measures every sound there is and the mix of all of them. */
 export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const checks: Check[] = [];
@@ -169,9 +172,10 @@ export async function checkSounds(lab: SoundLab): Promise<Check[]> {
   const waves = new Map(
     await Promise.all(Object.keys(files).map(async (file) => [file, await lab.file(file)] as const)),
   );
-  // The boss of one of the two lands is forgotten when that of the other comes: see `INSTEAD` (library.ts).
-  const { ember = 0, hunger = 0 } = files;
-  const kept = Object.values(files).reduce((sum, bytes) => sum + bytes, 0) - Math.min(ember, hunger),
+  // The boss of one of the two lands is let go when that of the other comes (see `INSTEAD`, in library.ts), and at
+  // nightfall there is nothing left of the scene that opens the game.
+  const { ember = 0, hunger = 0, [SCENE]: scene = 0 } = files;
+  const kept = Object.values(files).reduce((sum, bytes) => sum + bytes, 0) - Math.min(ember, hunger) - scene,
     heard = unpacked(lab.loaded);
   let playing = 0;
 

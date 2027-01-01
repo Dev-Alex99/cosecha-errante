@@ -7,6 +7,7 @@ import { loadPack } from '../art/packs.ts';
 import { Later } from '../download.ts';
 import { NEW_LAND } from '../entities/beast.ts';
 import { skyOf } from '../entities/pass.ts';
+import { GOLDEN } from '../entities/sky.ts';
 import { play, surround } from '../sound/audio.ts';
 import { Beast } from './beast.ts';
 import type { Outing } from './camera.ts';
@@ -39,6 +40,16 @@ import type { Sight } from '../sight.ts';
 
 const [FIRST, ...LATER] = PACKS;
 
+/** Where a scene says that the screen looks, in the units of the world, and whether the beast keeps still under it. */
+export interface Look {
+  x: number;
+  y: number;
+  scale: number;
+  still: boolean;
+  /** From 0, by day, to 1, at night. */
+  dark: number;
+}
+
 /** The drawings without which there is no game did not arrive. */
 export class MissingArt extends Error {}
 
@@ -50,6 +61,10 @@ export class View {
   /** What it would be without moving away. */
   private near = 3;
   private outing: Outing | null = null;
+  /** Instead of following somebody, while a scene is told. */
+  look: Look | null = null;
+  /** Another place, which is seen instead of the world. */
+  private film: Container | null = null;
   private hidden = 0;
   /** What is seen, which is not where the camera is while everything shakes. The same object every time. */
   private readonly seen = { x: 0, y: 0, width: 0, height: 0 };
@@ -118,6 +133,15 @@ export class View {
     // Nothing until a game says what it needs, whoever asks again for what is missing.
     void this.later.want([]);
     this.build();
+  }
+
+  /** Nobody is going to need those drawings for a while. Nothing on the screen may be one of them. */
+  release(name: PackName): void {
+    const source = this.sources.get(name);
+    if (!source) return;
+    this.assets.drop(source);
+    this.sources.delete(name);
+    this.later.forget(name as (typeof LATER)[number]);
   }
 
   private build(): void {
@@ -228,7 +252,24 @@ export class View {
       near = this.descent.step(dt, this.near);
     const far = outing?.scale(innerWidth, innerHeight, Math.min(devicePixelRatio, 2)) ?? near;
     this.scale = near * (far / near) ** away;
+    if (this.look) this.scale = this.look.scale;
     this.root.scale.set(this.scale);
+  }
+
+  /** From now on that is what is seen, or the world again. */
+  show(film: Container | null): void {
+    if (film === this.film) return;
+    this.film?.removeFromParent();
+    this.film = film;
+    this.root.visible = film === null;
+    if (film) this.app.stage.addChild(film);
+  }
+  /** What there is of it, once whoever shows it has put everything in its place. */
+  renderFilm(): void {
+    this.fit(true);
+    // Whatever the land of the menu was waiting for is not in it.
+    this.hide(0);
+    this.app.render();
   }
 
   screenToWorld(x: number, y: number): { x: number; y: number } {
@@ -253,7 +294,8 @@ export class View {
     scene.time += dt;
     scene.frame++;
     const isFar = this.isFar(f);
-    if (scene.frame > 1 && isFar !== this.shown.inMenu) this.descent.begin(this.scale, this.frame, this.waited);
+    if (scene.frame > 1 && isFar !== this.shown.inMenu && !this.look)
+      this.descent.begin(this.scale, this.frame, this.waited);
     this.waited = f !== null;
     this.fit(isFar);
     const { stops, comes, isNew } = this.beast;
@@ -269,10 +311,13 @@ export class View {
     const { dawns, village } = this.beast;
     const sky = skyOf(f?.b ?? null, this.scenery.last, dawns) ?? village?.rest.sky ?? this.scenery.sky;
     // The last dawn but one is a false one, and it is still night.
-    lights.begin(dt, f?.b.night && !dawns ? 1 : (village?.rest.dark ?? 0), sky);
+    if (this.look) {
+      lights.turnTo(this.look.dark);
+      lights.begin(dt, this.look.dark, GOLDEN);
+    } else lights.begin(dt, f?.b.night && !dawns ? 1 : (village?.rest.dark ?? 0), sky);
     this.frame.width = w;
     this.frame.height = h;
-    this.beast.draw(dt, f, this.seen);
+    this.beast.draw(this.look?.still ? 0 : dt, f, this.seen);
     surround(f && this.scenery.ambienceAt(f.x));
     this.hide(Math.max(this.scenery.dark, this.descent.dark));
     if (this.scenery.begins) {
@@ -314,6 +359,11 @@ export class View {
   /** Whether the camera is still on its way from the menu to whoever plays, or back. Nobody is to be told anything yet. */
   get travels(): boolean {
     return this.descent.goes;
+  }
+
+  /** Nothing is seen yet: the land has not arrived. */
+  get isHidden(): boolean {
+    return this.hidden === 1;
   }
 
   private hide(dark: number): void {
@@ -360,6 +410,10 @@ export class View {
     // While everybody slept, the village was left behind.
     const k = this.beast.wakes ? 1 : 1 - Math.exp(-dt * follows);
     this.descent.move(this.frame, tx, ty, k);
+    if (this.look) {
+      this.frame.x = this.look.x;
+      this.frame.y = this.look.y;
+    }
     fx.shake = Math.max(0, fx.shake - dt * 22);
   }
 

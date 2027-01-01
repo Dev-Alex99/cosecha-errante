@@ -55,6 +55,10 @@ body {
   opacity: 1;
   transition: opacity 0.7s;
 }
+/* While the scene that opens the game is told, or is on its way: see prologue.ts. */
+[data-entrance] #menu {
+  visibility: hidden;
+}
 [hidden],
 .map:empty {
   display: none !important;

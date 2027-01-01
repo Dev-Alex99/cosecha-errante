@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARENA_RX,
+  BEAST,
   Btn,
+  CROPS,
   Crop,
   Leg,
   MAX_PLAYERS,
   MOUTH,
+  PLAYER,
   PLOTS,
   WAY,
   World,
@@ -13,6 +16,7 @@ import {
   isAtMouth,
   type PlayerInput,
 } from '../src/index.ts';
+import { SCENARIOS, buildWorld } from '../src/scenarios.ts';
 
 const RIGHT: PlayerInput = { seq: 1, mx: 127, my: 0, ax: 400, ay: 0, buttons: 0, crop: Crop.Corn };
 
@@ -67,4 +71,18 @@ describe('el alcance de la boca', () => {
     expect(chore(ARENA_RX - 5)).not.toBeNull();
     expect(chore(ARENA_RX + 1)).toBeNull();
   });
+});
+
+it('en harta, lo primero que come la llena, sobra maíz para tirar y nadie molesta', () => {
+  const w = buildWorld(SCENARIOS.harta);
+  const wants = (): boolean => BEAST.foodMax - w.food >= CROPS[Crop.Corn].food / 2;
+  const ate: boolean[] = [];
+  for (let i = 0; i < 8; i++) {
+    ate.push(wants());
+    w.applyInput(0, { seq: 1, mx: 0, my: 0, ax: 0, ay: 0, buttons: Btn.Interact, crop: Crop.Corn });
+    for (let j = 0; j < PLAYER.interactCooldown; j++) w.step();
+  }
+  expect(ate).toEqual([true, false, false, false, false, false, false, false]);
+  expect(w).toMatchObject({ beastHp: BEAST.hp, night: false, enemies: [] });
+  expect(w.stock[Crop.Corn]).toBeGreaterThan(8);
 });

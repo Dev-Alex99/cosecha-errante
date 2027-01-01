@@ -63,9 +63,22 @@ it.each([
   expect(host.world.stock[Crop.Corn]).toBe(before - 1);
 });
 
+it('de cada cultivo caen sus trozos', () => {
+  const crumbs = ([Crop.Corn, Crop.Chili, Crop.Pumpkin] as const).map((crop) => CROP_CARDS[crop].refused?.clip);
+  expect(crumbs).toEqual(['full-beast.cornCrumbs', 'full-beast.chiliCrumbs', 'full-beast.pumpkinCrumbs']);
+  expect(CROP_CARDS[Crop.Onion].refused).toBeNull();
+});
+
+it('cuenta con lo grandes que son las raciones propias, y las de los demás no se saben', () => {
+  expect(atMouth(97, Upgrade.BigRation).give(0, Crop.Corn)).toEqual(['refuse']);
+  expect(atMouth(97, Upgrade.BigRation).give(1, Crop.Corn)).toEqual(['eat']);
+});
+
 it('si le cabe, o le hace algo más, se lo come', () => {
   expect(atMouth(70).give(0, Crop.Corn)).toEqual(['eat']);
   expect(atMouth(70).give(1, Crop.Corn)).toEqual(['eat']);
+  // When it is seen, it has already filled it: what counts is how it was before.
+  expect(atMouth(96).give(1, Crop.Corn)).toEqual(['eat']);
   expect(atMouth(98).give(0, Crop.Chili)).toEqual(['eatChili']);
 });
 

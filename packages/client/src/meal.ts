@@ -38,8 +38,8 @@ export function isLost(crop: CropKind, food: number, s: Fed, stats: Pick<PlayerS
 const PLAIN = { ration: 1 };
 /**
  * What is seen of an event, when the beast had that food. What it does not want falls off its mouth, once, however big
- * it is: of the rest of it nothing is seen. Without `stats`, somebody else gives it, and
- * nobody knows here how big their rations are.
+ * it is: of the rest of it nothing is seen. Without `stats`, somebody else gives it, and nobody knows here how big their
+ * rations are.
  */
 export function cardSeen(
   e: GameEvent,

@@ -19,6 +19,7 @@ it('no promete lo que no va a pasar', () => {
   expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax - sec(1) }, BASE)).toContain('corre 1 s más');
   expect(mealText(Crop.Chili, 40, { ...HURT, haste: BEAST.hasteMax }, BASE)).toContain('ya no puede correr más tiempo');
   expect(mealText(Crop.Chili, 40, { ...HURT, leg: Leg.Pass }, BASE)).toContain('ya no hace falta que corra');
+  expect(mealText(Crop.Pumpkin, 40, { ...HURT, leg: Leg.Pass }, BASE)).not.toContain('corra');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp - 1 }, BASE)).toContain('+1 de vida');
   expect(mealText(Crop.Pumpkin, 40, { ...HURT, beastHp: BEAST.hp }, BASE)).toContain('no está herida');
 });

@@ -70,6 +70,17 @@ it('llena y con alguien en la boca, la cierra y mira adelante, hasta que le vuel
   const fallen = fedBy(100);
   fallen.players[0].downed = true;
   expect(face(fallen)).toBe('beast.trot');
+  const gone = fedBy(100);
+  gone.players[0].absent = true;
+  expect(face(gone)).toBe('beast.trot');
+});
+
+it('llena, que corra se ve antes', () => {
+  arrive();
+  const hurries = fedBy(100);
+  Object.assign(hurries, { haste: 60 });
+  draw(hurries);
+  expect(face(hurries, 1)).toBe('beast.run');
 });
 
 it('mientras no llega su dibujo, llena sigue como estaba', () => {
@@ -92,8 +103,10 @@ it('con la tecla apretada, sacude la cabeza la primera vez y cada cuarta', () =>
   const s = fedBy(100);
   const once = lengthOf(packed.get('full-beast.refuse')!.timeline);
   const [refuse, shun] = ['full-beast.refuse', 'full-beast.shun'];
+  // Until it ends, what it is given does not make it start again.
+  expect(held(s, once - 6)).toEqual([refuse]);
   const all = held(s, once * 7).filter((name) => name !== 'full-beast.calm');
-  expect(all.slice(0, 6)).toEqual([refuse, shun, shun, shun, refuse, shun]);
+  expect(all.slice(0, 5)).toEqual([shun, shun, shun, refuse, shun]);
 });
 
 it('si pasa un rato, o come algo entre medias, vuelve a sacudirla', () => {

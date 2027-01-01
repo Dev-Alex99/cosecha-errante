@@ -113,7 +113,7 @@ export class Game {
   private pending: PlayerInput[] = [];
   private readonly news = new RunNews();
   private readonly bedNews = new BedNews();
-  private queued: { tick: number; e: GameEvent | Change }[] = [];
+  private queued: { tick: number; e: GameEvent | Change; food?: number }[] = [];
   private readonly mover = createMover();
   /** Where it was a tick ago. */
   private readonly prev = { x: this.mover.x, y: this.mover.y };
@@ -232,7 +232,7 @@ export class Game {
       this.ghosts = [];
       this.own.forget();
     } else {
-      for (const e of s.events) this.queued.push({ tick: s.tick, e });
+      for (const e of s.events) this.queued.push({ tick: s.tick, e, food: before?.food });
       const all = before ? [...changesBetween(before, s), ...this.cast.changesOf(before, s, this.me)] : [];
       if (before && this.journey) all.push(...this.journey.passing(before, s, this.where));
       for (const e of all) this.queued.push({ tick: s.tick + (e.act.after ?? 0), e });
@@ -303,7 +303,7 @@ export class Game {
       const denied = isDenied(input, this.buttons, m, farm, this.own.village);
       if (input.buttons & Btn.Interact) {
         for (const e of this.own.interact(input.seq, m.x, m.y, input.crop as CropKind, s))
-          this.trigger(e, input.seq, farm.food);
+          this.trigger(e, farm.food, input.seq);
       }
       if (denied) this.hud.hand('denied', input.crop);
       this.buttons = input.buttons;
@@ -375,8 +375,8 @@ export class Game {
     play(soundOf(act, a), { x, y, maker: born });
   }
 
-  private trigger(e: GameEvent, seq?: number, food = this.playback.a.food): void {
-    const card = cardSeen(e, food, this.latest, seq === undefined ? null : this.stats);
+  private trigger(e: GameEvent, foodBefore = 0, seq?: number): void {
+    const card = cardSeen(e, foodBefore, this.latest, seq === undefined ? null : this.stats);
     if (!card) return;
     if (e.type === Ev.Kill) {
       this.cast.showDeath(e.a as EnemyKind, e.x, e.y);
@@ -425,9 +425,9 @@ export class Game {
     if (anew) this.cast.undo();
 
     while (this.queued.length && happened(this.queued[0].tick, now)) {
-      const { tick, e } = this.queued.shift()!;
+      const { tick, e, food } = this.queued.shift()!;
       if ('act' in e) this.reveal(e, tick);
-      else this.trigger(e);
+      else this.trigger(e, food);
     }
     this.showRuns(now);
     const headline = last.phase === Phase.Playing ? this.news.headline(dt, isBusy(a, b)) : null;

@@ -77,6 +77,7 @@ const ENOUGH: readonly ScenarioName[] = [
   'cebolla-despierta',
   'percances',
   'canto-4',
+  'arriero',
 ];
 const ALL = Object.keys(SCENARIOS) as ScenarioName[];
 const PLACES = Object.values(Biome);

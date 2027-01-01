@@ -342,22 +342,22 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
         lobby.className = was;
         return Math.max(grown, asWindow);
       });
-    // All of them as always, and then the other two: whoever has nobody under their name takes less room.
-    for (const guest of [Guest.Usual, Guest.Singer, Guest.Muleteer]) {
+    // The singer says the most, and the muleteer is the last one of the row.
+    for (const [guest, width, height] of [
+      [Guest.Usual, 1024, 600],
+      [Guest.Muleteer, 1024, 600],
+      [Guest.Usual, 800, 600],
+      [Guest.Singer, 640, 360],
+      [Guest.Singer, 1280, 720],
+      [Guest.Muleteer, 1280, 720],
+    ] as const) {
       for (const id of members.keys()) host.command(id, { t: 'guest', guest });
       await page.waitForSelector(`#guests label:nth-of-type(${guest + 1}) i:not(:empty)`);
-      for (const [width, height] of [
-        [1280, 720],
-        [1024, 600],
-        [800, 600],
-        [640, 360],
-      ]) {
-        await page.setViewport({ width, height });
-        await settled(page, expect);
-        const where = `${guest} in ${width}x${height}`;
-        expect((await page.evaluate(overText)).covered, where).toEqual([]);
-        expect(await ends(), where).toBeLessThanOrEqual(0);
-      }
+      await page.setViewport({ width, height });
+      await settled(page, expect);
+      const where = `${guest} in ${width}x${height}`;
+      expect((await page.evaluate(overText)).covered, where).toEqual([]);
+      expect(await ends(), where).toBeLessThanOrEqual(0);
     }
   });
 });

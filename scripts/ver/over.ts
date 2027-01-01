@@ -33,7 +33,7 @@ export const overText = (): { drawn: number; covered: string[] } => {
       const x = box.left + ((i >> 2) % el.width) * size,
         y = box.top + Math.floor((i >> 2) / el.width) * size;
       for (const one of written)
-        if (x + size > one.left && x < one.right && y + size > one.top && y < one.bottom) covered.add(one.says);
+        if (x >= one.left && x < one.right && y >= one.top && y < one.bottom) covered.add(one.says);
     }
   }
   return { drawn, covered: [...covered] };

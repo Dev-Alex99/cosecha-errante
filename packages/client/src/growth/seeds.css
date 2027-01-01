@@ -91,28 +91,44 @@
 #lobby.grown #seeds:not(:disabled) label:hover b {
   color: var(--ripe);
 }
-/* In a low window, one line: what each one does is said by the line below. */
-@media (max-height: 460px) {
+/* With so much to choose the window may be longer than the screen: what sets off is always in sight. */
+#lobby:not(.grown) .row {
+  --edge: 1.6rem;
+  position: sticky;
+  bottom: calc(-1 * var(--edge));
+  margin-bottom: calc(-1 * var(--edge));
+  padding: 0.3rem 0 var(--edge);
+  background: var(--panel);
+}
+/* In a low window, one line: what each one does is said by the line below. `:is` only weighs as much as what it undoes. */
+@media (max-height: 480px) {
+  #lobby:not(.grown) #seeds {
+    margin-bottom: 0.7rem;
+  }
+  #lobby:not(.grown) .row {
+    --edge: 0.8rem;
+  }
   #lobby.grown #seeds {
     width: auto;
     gap: 0.1rem 0.9rem;
     margin-top: 0.4rem;
   }
-  #lobby.grown #seeds legend {
+  :is(#lobby, #lobby.grown) #seeds legend {
     margin-bottom: 0.1rem;
   }
-  #lobby.grown #seeds label {
+  :is(#lobby, #lobby.grown) #seeds label {
     grid-template-columns: auto auto;
     align-items: center;
+    justify-content: center;
     gap: 0.3rem;
   }
-  #lobby.grown #seeds canvas {
+  :is(#lobby, #lobby.grown) #seeds canvas {
     width: 26px;
     height: 26px;
     margin: 0;
     padding: 2px;
   }
-  #lobby.grown #seeds small {
+  :is(#lobby, #lobby.grown) #seeds small {
     display: none;
   }
 }

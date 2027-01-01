@@ -144,6 +144,12 @@ it('lo que da y lo que quita van aparte, cada uno con su signo: nadie necesita l
   // Next to its name, that whoever takes it gets no more of those.
   expect(one).toContain('(taller: solo una)');
   expect(one).not.toMatch(/[+−]/);
+  // In a small window, next to the title, which then has to say which one it is.
+  expect(box.dataset.only).toBe(` · ${card(8).name} (taller: solo una)`);
+  press('KeyQ');
+  cards.offer([hand([card(7)])]);
+  press('KeyQ');
+  expect(box.dataset.only).toBe('');
 });
 
 it('con el ratón se elige la que se pulsa, y ninguna se queda con el foco', () => {

@@ -320,7 +320,11 @@
     padding-top: 1.1rem;
   }
   #cards::before {
+    content: attr(aria-label) attr(data-only);
     font-size: 0.85rem;
+  }
+  #cards b i {
+    display: none;
   }
   /* The number goes over the corner of the picture, which is what the mouse presses. */
   #cards button {

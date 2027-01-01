@@ -197,6 +197,7 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   taller: 'captura interactuar rafaga:16:120:todo interactuar rafaga:24:120:todo captura',
   'mejoras-taller': 'esperar:200 mejoras esperar:600 captura elegir:2 rafaga:8:90:jugador captura',
   'mejoras-taller-2': 'esperar:200 mejoras esperar:600 captura elegir:2 rafaga:8:90:jugador captura',
+  'mejoras-taller-4': 'esperar:200 mejoras esperar:600 captura elegir:1 esperar:600 captura',
   'fuego-lento':
     'apuntar:-120:42 usar:2 rafaga:4:100:tick rafaga:12:50:tick rafaga:12:400:tick captura rafaga:16:200:tick captura',
   'honda-roble': 'apuntar:0:28 disparar rafaga:12:40:jugador disparar rafaga:12:40:tick captura',

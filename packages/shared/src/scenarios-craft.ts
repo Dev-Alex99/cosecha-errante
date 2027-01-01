@@ -6,7 +6,7 @@ import { RUINS, type Village } from './village.ts';
 import type { World } from './world.ts';
 
 const { Tick, Wasp, Pumpkin } = EnemyKind;
-const { SlowFire, OakSling, HardGrain, Patience, TightCob, WickPumpkin, WildSeed, Seasoning } = Upgrade;
+const { GoodHand, SlowFire, OakSling, HardGrain, Patience, TightCob, WickPumpkin, WildSeed, Seasoning } = Upgrade;
 /** A journey that starts with the workshop on its feet. */
 const FORGED: Village = { ...RUINS, works: { [Building.Workshop]: { level: 2, given: [], relic: false } } };
 
@@ -34,6 +34,8 @@ export const CRAFT_SCENARIOS = {
   'mejoras-taller': { seed: 7, players: 1, setUp: (w) => choosing(w, [Patience, SlowFire, OakSling]) },
   /** The same, with others. */
   'mejoras-taller-2': { seed: 7, players: 1, setUp: (w) => choosing(w, [WickPumpkin, WildSeed, Seasoning]) },
+  /** As in a game, with a single one of the workshop, and with a full team: in a small window they have little room. */
+  'mejoras-taller-4': { seed: 7, players: 4, setUp: (w) => choosing(w, [WickPumpkin, GoodHand, HardGrain]) },
 
   /** At night, whoever has slow fire: two within reach, who catch up with slower ones. They outlive it: it has to be seen to go out. */
   'fuego-lento': {

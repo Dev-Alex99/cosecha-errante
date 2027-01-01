@@ -77,8 +77,17 @@ export function act(w: World, p: Player, input: PlayerInput): void {
   }
 }
 
+/** It cuts short whatever they were singing. */
+export function hurt(w: World, p: Player, damage: number): void {
+  p.hp -= damage;
+  p.invuln = PLAYER.hurtInvuln;
+  hush(w, p);
+  w.emit(Ev.PlayerHurt, p.mover.x, p.mover.y, p.id);
+  if (p.hp <= 0) fall(w, p);
+}
+
 /** Nobody dies: they lie there until somebody helps them, or they can get up alone. */
-export function fall(w: World, p: Player): void {
+function fall(w: World, p: Player): void {
   p.hp = 0;
   p.downed = true;
   p.downT = 0;

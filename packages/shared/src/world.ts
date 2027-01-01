@@ -42,7 +42,7 @@ import { isContent, stepBeast } from './systems/beast.ts';
 import { stepBoons } from './systems/boons.ts';
 import { stepEnemies } from './systems/enemies.ts';
 import { dropPickup, stepPickups, stepSpoils, type Spoils } from './systems/pickups.ts';
-import { act, createPlayer, fall, stepPlayers, vulnerable } from './systems/players.ts';
+import { act, createPlayer, hurt, stepPlayers, vulnerable } from './systems/players.ts';
 import { emptyPlot, scald, stepPlots } from './systems/plots.ts';
 import { stepProjectiles } from './systems/projectiles.ts';
 import { offerUpgrade } from './systems/sap.ts';
@@ -367,12 +367,7 @@ export class World {
   }
 
   hurtPlayer(p: Player, damage: number): void {
-    if (!vulnerable(p)) return;
-    p.hp -= damage;
-    p.invuln = PLAYER.hurtInvuln;
-    hush(this, p);
-    this.emit(Ev.PlayerHurt, p.mover.x, p.mover.y, p.id);
-    if (p.hp <= 0) fall(this, p);
+    if (vulnerable(p)) hurt(this, p, damage);
   }
 
   /** `by`: what the end of the journey says that it was. */

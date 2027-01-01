@@ -26,6 +26,18 @@ interface Door {
   menu: () => Promise<{ status: string; error: string; free: boolean; name: string; room: string }>;
 }
 
+/** By hand: the types of the real one bring what only Vite understands. */
+interface Scene {
+  prologue: { isTold: boolean; film: object | null };
+}
+/** When the scene was over and when something was asked for. `both`: that was not the only thing to look at. */
+interface FirstVisit {
+  over: number;
+  asks: number;
+  later: number;
+  both: boolean;
+}
+
 const it = test.extend<{ door: Door }>({
   door: async ({ onTestFinished }, use) => {
     const live = new Live(opened.browser, dist);
@@ -268,6 +280,54 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
       expect(failed).toEqual([]);
     },
   );
+
+  it('the first time of all, the beast asks for something once the scene that opens the game is over, and with no map', async ({
+    expect,
+    door,
+  }) => {
+    const { live } = door;
+    await live.open();
+    await live.forget();
+    const { page } = live,
+      { origin } = new URL(page.url());
+    // In a smaller one there is no room for the map.
+    await page.setViewport({ width: 1280, height: 720 });
+    await page.goto('about:blank');
+    await page.goto(`${origin}/#escena`);
+    await loaded(page);
+    await page.waitForFunction(() => (window.__ce as unknown as Scene).prologue.film !== null);
+    await page.evaluate(() => {
+      const seen: FirstVisit = { over: 0, asks: 0, later: 0, both: false };
+      Object.assign(window, { seen });
+      (function look(): void {
+        const has = (sel: string) => document.querySelector(sel) !== null,
+          now = performance.now(),
+          { isTold } = (window.__ce as unknown as Scene).prologue;
+        if (!isTold) seen.over ||= now;
+        if (has('#lesson.on')) {
+          if (seen.asks === 0) seen.both = isTold || has('#banner.show > span');
+          seen.asks ||= now;
+        }
+        seen.both ||= has('#journey.show');
+        // What came out with it would be there by then.
+        if (seen.asks > 0 && now - seen.asks > 500) seen.later = now;
+        else requestAnimationFrame(look);
+      })();
+    });
+    await page.keyboard.press('Space');
+    await page.waitForFunction(() => !(window.__ce as unknown as Scene).prologue.isTold);
+    await page.click('#solo');
+    await inLobby(page);
+    await page.click('#go');
+    const seen = await page.waitForFunction(() => {
+      const all = (window as unknown as { seen: FirstVisit }).seen;
+      return all.later > 0 && all;
+    });
+    const { over, asks, both } = (await seen.jsonValue()) as FirstVisit;
+    expect(both).toBe(false);
+    // What sounded in it has died away.
+    expect(asks - over).toBeGreaterThan(1000);
+  });
 
   it('whoever changes their mind while they go back gets only what they asked for last', async ({ expect, door }) => {
     const page = await door.open('arrives');

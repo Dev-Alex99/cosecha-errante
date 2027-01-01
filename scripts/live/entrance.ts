@@ -91,38 +91,6 @@ describe.concurrent('the scene that opens the game', { timeout: 60_000 }, () => 
     },
   );
 
-  it('in a first visit the beast speaks when it is over, and not before', async ({ expect, live }) => {
-    const { page } = live;
-    await live.forget();
-    await come(page);
-    await arrives(page);
-    await page.evaluate(() => {
-      const seen = { over: 0, asks: 0, both: false };
-      Object.assign(window, { seen });
-      (function look(): void {
-        const asks = document.querySelector('#lesson.on') !== null,
-          { isTold } = window.told().prologue;
-        seen.both ||= asks && (isTold || document.querySelector('#banner.show > span') !== null) && seen.asks === 0;
-        if (!isTold) seen.over ||= performance.now();
-        if (asks) seen.asks ||= performance.now();
-        else requestAnimationFrame(look);
-      })();
-    });
-    await page.keyboard.press('Space');
-    await expect.poll(() => read(page)).toEqual(MENU);
-    await page.click('#solo');
-    await page.waitForSelector('#lobby[open]');
-    await page.click('#go');
-    const seen = await page.waitForFunction(() => {
-      const all = (window as unknown as { seen: { over: number; asks: number; both: boolean } }).seen;
-      return all.asks > 0 && all;
-    });
-    const { over, asks, both } = (await seen.jsonValue()) as { over: number; asks: number; both: boolean };
-    expect(both).toBe(false);
-    // What sounded in it has died away.
-    expect(asks - over).toBeGreaterThan(1000);
-  });
-
   it('is told once, and again from the menu', async ({ expect, live }) => {
     const { page } = live;
     await come(page);

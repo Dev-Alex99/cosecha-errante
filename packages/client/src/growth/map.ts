@@ -10,6 +10,7 @@ import {
   type Snapshot,
   type Village,
 } from '@ce/shared';
+import { isNew } from '../learnt.ts';
 import {
   FLOORS,
   HILL,
@@ -147,13 +148,15 @@ export class JourneyMap {
 
   /**
    * It grows, and then the beast walks to where it is from the place before, and what it leaves behind comes into flower.
-   * Says whether there is room for it: it leaves alone what is read in the corners.
+   * Says whether it has come out. There may be no room for it: it leaves alone what is read in the corners, and the first
+   * thing that the beast ever teaches.
    */
   cross(): boolean {
     const { where } = this,
       { lands, stretch } = where;
     const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
-    if (lands.length === 0 || MAP.width * pixel > innerWidth - 2 * CORNER) return false;
+    if (lands.length === 0 || (stretch === 0 && isNew())) return false;
+    if (MAP.width * pixel > innerWidth - 2 * CORNER) return false;
     const stops = isStop(where);
     const from = stops ? landAt(stretch) + WALKS.to : stretch > 0 ? villageAt(stretch - 1) : WALKS.enters,
       to = stops ? villageAt(stretch) : landAt(stretch) + WALKS.from;

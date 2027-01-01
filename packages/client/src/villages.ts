@@ -15,6 +15,7 @@ export interface KnownVillage {
   next: number | null;
 }
 
+/** index.html also looks at it, before there is any code. */
 const KEY = 'ce:villages';
 /** Far more than anybody has: it is only so that the list has an end. */
 const MOST = 50;

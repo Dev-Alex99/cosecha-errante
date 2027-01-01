@@ -56,6 +56,39 @@ const readFlowers = () => {
   });
 };
 
+/** From the first thing that the page shows until a game takes its place: where each thing that can be pressed has been. */
+const watchPlaces = (): void => {
+  const places: Record<string, string[]> = {};
+  const look = (): void => {
+    const menu = document.querySelector('#menu');
+    if (menu?.matches('[hidden], .away')) return;
+    requestAnimationFrame(look);
+    for (const [i, one] of [...(menu?.querySelectorAll<HTMLElement>('button, input') ?? [])].entries()) {
+      if (!one.checkVisibility({ visibilityProperty: true })) continue;
+      // What is under the mouse moves a little on purpose, but not its place.
+      const { offsetLeft, offsetTop, offsetHeight } = one,
+        at = `${offsetLeft},${offsetTop} ${offsetHeight}`,
+        been = (places[one.id || `${i} ${one.textContent}`] ??= []);
+      if (been.at(-1) !== at) been.push(at);
+    }
+  };
+  look();
+  Object.assign(window, { places });
+};
+const readPlaces = (): Record<string, string[]> => (window as unknown as { places: Record<string, string[]> }).places;
+/** Three villages, which are the most that are shown without asking for the rest. */
+const keepVillages = (): void => {
+  const known = ['ABCDEFGH', 'WMWMWMWM', 'K7PQ3RST'].map((code) => ({
+    code,
+    seat: 0,
+    token: 'x',
+    levels: 15,
+    next: 3,
+    at: Date.now() - 365 * 24 * 3600 * 1000,
+  }));
+  localStorage.setItem('ce:villages', JSON.stringify(known));
+};
+
 const noticeOfMouse = (): boolean => document.querySelector('#needsMouse')!.checkVisibility();
 /** As a browser with a mouse plugged in answers. Chrome only knows how to pretend that there is none. */
 const plugMouse = (): void => {
@@ -90,17 +123,7 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
     live,
   }) => {
     const { page } = live;
-    await page.evaluate(() => {
-      const known = ['ABCDEFGH', 'WMWMWMWM', 'K7PQ3RST'].map((code) => ({
-        code,
-        seat: 0,
-        token: 'x',
-        levels: 15,
-        next: 3,
-        at: Date.now() - 365 * 24 * 3600 * 1000,
-      }));
-      localStorage.setItem('ce:villages', JSON.stringify(known));
-    });
+    await page.evaluate(keepVillages);
     await page.reload();
     await loaded(page);
     const sizes = [
@@ -161,6 +184,56 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
       await page.waitForSelector(`${dialog}:not([open])`);
     }
   });
+
+  for (const [who, width, height] of [
+    ['whoever is new', 1280, 720],
+    ['whoever is new', 640, 360],
+    ['whoever has villages', 1280, 720],
+    ['whoever has villages', 640, 360],
+  ] as const)
+    it(`nothing that can be pressed moves until the game starts, for ${who} in ${width}x${height}`, async ({
+      expect,
+      live,
+    }) => {
+      const { page } = live;
+      await page.setViewport({ width, height });
+      if (who === 'whoever has villages') await page.evaluate(keepVillages);
+      await page.evaluateOnNewDocument(watchPlaces);
+      await page.setCacheEnabled(false);
+      const FILES = { letters: /\.woff2$/, drawings: /\/start-[^/]*\.webp$/, solo: /\/solo-[^/]*\.js$/ };
+      const late = new Set(Object.values(FILES)),
+        kept: { path: string; give: () => void }[] = [];
+      live.meet((path, _, give) => {
+        if ([...late].some((file) => file.test(path))) kept.push({ path, give });
+        else give();
+      });
+      const arrive = async (what: keyof typeof FILES): Promise<void> => {
+        const mine = (): typeof kept => kept.filter(({ path }) => FILES[what].test(path));
+        await expect.poll(() => mine().length).toBeGreaterThan(0);
+        // It may be asked for once more.
+        late.delete(FILES[what]);
+        for (const { give } of mine()) give();
+      };
+      // Without waiting for all the parts.
+      await page.evaluate(() => void (location.hash = 'partes'));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      const says = (): Promise<string> => page.$eval('#status', (el) => el.textContent);
+      const press = async (): Promise<void> => {
+        await page.click('#solo');
+        await expect.poll(says).toBe('Cargando la partida…');
+      };
+      // Before there is anything that can answer, which does as soon as it can.
+      await press();
+      await arrive('letters');
+      await page.waitForFunction(() => document.fonts.status === 'loaded');
+      await arrive('drawings');
+      await loaded(page);
+      await arrive('solo');
+      await page.waitForFunction(() => !!window.__ce!.game);
+      const places = await page.evaluate(readPlaces);
+      expect(Object.keys(places).length).toBeGreaterThan(7);
+      expect(Object.entries(places).filter(([, been]) => been.length > 1)).toEqual([]);
+    });
 
   it('whoever only has a touch screen is told what is missing, and whoever also has a mouse is not', async ({
     expect,

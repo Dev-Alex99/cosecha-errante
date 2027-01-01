@@ -107,8 +107,7 @@ export function setUpMenu(): () => void {
     if (fits === fitted) return;
     const again = fitted !== '';
     fitted = fits;
-    const short = $('#latest').children.length > 0;
-    menu.classList.toggle('short', short);
+    const short = menu.classList.contains('short');
     const room = measure({
       box: menu,
       name: short ? ROW : NAME,

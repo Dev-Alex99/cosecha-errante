@@ -67,55 +67,7 @@ for (const [button, name] of [
   dialog.addEventListener('close', () => mark('close', dialog));
   $(button).onclick = () => openDialog(dialog);
 }
-// Wherever the font goes, its licence goes with it.
-$<HTMLAnchorElement>('#fontLicence').href = fontLicence;
-const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
-
-const view = new View(),
-  prologue = new Prologue(view);
-/** Milliseconds after which whoever has opened the page is already reading the menu, and nothing takes it away. */
-const READS = 2000;
-/** What there is to see for so long, or nothing yet. Over a slow network the page is read long before this runs. */
-function isRead(): boolean {
-  const [painted] = performance.getEntriesByName('first-contentful-paint');
-  return painted !== undefined && performance.now() - painted.startTime > READS;
-}
-/** The scene that opens the game, which whoever comes to play with somebody does not wait for. */
-const tells =
-  !returns &&
-  !renewed &&
-  !invitation &&
-  isNew() &&
-  !isRead() &&
-  // The tools open the game without it, but for those that look at it.
-  (import.meta.env.MODE !== 'ver' || location.hash === '#escena');
-/** All that the scene is asked to is here. */
-let built = (): void => {};
-const isBuilt = new Promise<void>((resolve) => (built = resolve));
-// From now on, and not when there is a picture: the menu would be seen for a moment, and what is not seen can be skipped.
-if (tells) prologue.tell((signal) => isBuilt.then(() => bringScene(signal)));
-/** Nobody looks at an empty page for longer. The scene is left for the next time. */
-const soon = setTimeout(() => prologue.leave(), READS);
-try {
-  // Not before, or it would keep the menu waiting: over a slow network it takes as long as its drawings.
-  await view.init($('#stage'), () => {
-    if (!returns && !renewed) needed.forEach(askEarly);
-  });
-  clearTimeout(soon);
-} catch (cause) {
-  prologue.leave();
-  $('#play').hidden = true;
-  if (cause instanceof MissingArt)
-    $('#unsupported').textContent = 'No se pudieron descargar los dibujos. Revisa tu red y recarga la página.';
-  $('#unsupported').hidden = false;
-  throw cause;
-}
-/** The scene that opens the game takes something of these two. */
-let playPart: Code['play'] | null = null,
-  soloPart: Code['solo'] | null = null;
-/** The server no longer has something of this version. */
-let outdated = false;
-
+// Also before them: what comes later would move what can already be pressed.
 const nameInput = $<HTMLInputElement>('#name'),
   codeInput = $<HTMLInputElement>('#code');
 nameInput.value = ofBrowser.read('ce:name') ?? '';
@@ -164,6 +116,8 @@ function villageRow(village: KnownVillage, isLatest: boolean, again: () => void)
 function showVillages(shown = VILLAGES_SHOWN): void {
   const all = knownVillages(),
     rows = all.slice(0, shown).map((one, i) => villageRow(one, i === 0, () => showVillages(shown)));
+  $('#menu').classList.toggle('short', all.length > 0);
+  $('#menu').classList.remove('awaits');
   $('#latest').replaceChildren(...rows.splice(0, 1));
   $('#villages').replaceChildren(...rows);
   if (all.length <= shown) return;
@@ -174,6 +128,68 @@ function showVillages(shown = VILLAGES_SHOWN): void {
   $('#villages').append(rest);
 }
 showVillages();
+const LOADING = 'Cargando la partida…';
+/** What starts a game and was pressed before it could answer: it does as soon as it can. */
+let pressed: HTMLElement | null = null;
+const STARTS = '#solo, #create, #join, .village button:not(.away)';
+function keepPress(e: Event): void {
+  const button = (e.target as Element).closest<HTMLElement>(STARTS);
+  if (!button) return;
+  e.preventDefault();
+  e.stopPropagation();
+  pressed = button;
+  $('#status').textContent = LOADING;
+}
+$('#play').addEventListener('click', keepPress, true);
+
+// Wherever the font goes, its licence goes with it.
+$<HTMLAnchorElement>('#fontLicence').href = fontLicence;
+const openVolume = setUpVolume(() => session?.controls.enabled ?? false);
+
+const view = new View(),
+  prologue = new Prologue(view);
+/** Milliseconds after which whoever has opened the page is already reading the menu, and nothing takes it away. */
+const READS = 2000;
+/** What there is to see for so long, or nothing yet. Over a slow network the page is read long before this runs. */
+function isRead(): boolean {
+  const [painted] = performance.getEntriesByName('first-contentful-paint');
+  return painted !== undefined && performance.now() - painted.startTime > READS;
+}
+/** The scene that opens the game, which whoever comes to play with somebody does not wait for. */
+const tells =
+  !returns &&
+  !renewed &&
+  !invitation &&
+  isNew() &&
+  !isRead() &&
+  // The tools open the game without it, but for those that look at it.
+  (import.meta.env.MODE !== 'ver' || location.hash === '#escena');
+/** All that the scene is asked to is here. */
+let built = (): void => {};
+const isBuilt = new Promise<void>((resolve) => (built = resolve));
+// From now on, and not when there is a picture: the menu would be seen for a moment, and what is not seen can be skipped.
+if (tells) prologue.tell((signal) => isBuilt.then(() => bringScene(signal)));
+/** Nobody looks at an empty page for longer. The scene is left for the next time. */
+const soon = setTimeout(() => prologue.leave(), READS);
+try {
+  // Not before, or it would keep the menu waiting: over a slow network it takes as long as its drawings.
+  await view.init($('#stage'), () => {
+    if (!returns && !renewed) needed.forEach(askEarly);
+  });
+  clearTimeout(soon);
+} catch (cause) {
+  prologue.leave();
+  $('#play').hidden = true;
+  if (cause instanceof MissingArt)
+    $('#unsupported').textContent = 'No se pudieron descargar los dibujos. Revisa tu red y recarga la página.';
+  $('#unsupported').hidden = false;
+  throw cause;
+}
+/** The scene that opens the game takes something of these two. */
+let playPart: Code['play'] | null = null,
+  soloPart: Code['solo'] | null = null;
+/** The server no longer has something of this version. */
+let outdated = false;
 
 function fail(text: string): void {
   $('#status').textContent = '';
@@ -287,7 +303,7 @@ function start(
   }
   // It can take a while: the player may prefer to start something else.
   $('#error').textContent = '';
-  $('#status').textContent = returning ? 'Volviendo a tu partida…' : 'Cargando la partida…';
+  $('#status').textContent = returning ? 'Volviendo a tu partida…' : LOADING;
   const code = Promise.all(needs.filter(({ isDone }) => !isDone).map((one) => one.hurry()));
   void (async () => {
     // Meanwhile the code may have found it out: what it says stays, whatever comes from here.
@@ -348,8 +364,10 @@ $('#play').onsubmit = (e) => {
     codeInput.focus();
   }
 };
+$('#play').removeEventListener('click', keepPress, true);
 if (returns) online({ t: 'resume', ...seat }, null);
 else if (renewed) ask(renewed);
+(pressed as HTMLElement | null)?.click();
 
 let scene: Code['entrance'] | null = null;
 const entrance = codeLater({

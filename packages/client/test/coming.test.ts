@@ -26,6 +26,7 @@ import {
   OF_THE_ROAD,
   OF_THE_SCENE,
   WITH_MENU,
+  chosenOver,
   type Things,
 } from '../src/coming.ts';
 
@@ -238,4 +239,18 @@ it('antes de zarpar, lo de la posada va primero: en la sala se elige con quién 
 
 it('lo que llega con el menú también se pide al jugar, por si no llegó', () => {
   expect(OF_THE_ROAD.code).toEqual(expect.arrayContaining([...WITH_MENU]));
+});
+
+it('the room waits only for what this group can choose, and for nothing if the journey is under way', () => {
+  const having = (...ids: BuildingId[]): Village => ({
+    ...RUINS,
+    works: Object.fromEntries(ids.map((id) => [id, { level: 1, given: [], relic: false }])),
+  });
+  const choose = (village: Village, resumes = false) => chosenOver({ village, resumes });
+  expect(choose(RUINS)).toEqual([]);
+  expect(choose(having(Building.Workshop))).toEqual([]);
+  expect(choose(having(Building.Inn))).toEqual(['guests']);
+  expect(choose(having(Building.Seedhouse))).toEqual(['seeds']);
+  expect(choose(having(Building.Inn, Building.Seedhouse))).toEqual(['guests', 'seeds']);
+  expect(choose(having(Building.Inn, Building.Seedhouse), true)).toEqual([]);
 });

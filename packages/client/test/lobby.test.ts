@@ -33,11 +33,11 @@ describe('how a room opens', () => {
   it('as what grows out of the beast, also if that comes a little late', () => {
     const opening = new Opening(),
       again = vi.fn<() => void>();
-    expect(new Opening().look(true, again)).toBe('grown');
+    expect(new Opening().look(true, true, again)).toBe('grown');
     // The news of the room come one after another.
-    expect([opening.look(false, again), opening.look(false, again)]).toEqual([null, null]);
+    expect([opening.look(false, true, again), opening.look(false, true, again)]).toEqual([null, null]);
     vi.advanceTimersByTime(ROOM_WAITS - 1);
-    expect(opening.look(true, again)).toBe('grown');
+    expect(opening.look(true, true, again)).toBe('grown');
     vi.advanceTimersByTime(ROOM_WAITS);
     expect(again).not.toHaveBeenCalled();
   });
@@ -45,19 +45,33 @@ describe('how a room opens', () => {
   it('as a window if it takes too long, and so it stays until there is another one', () => {
     const opening = new Opening(),
       again = vi.fn<() => void>();
-    opening.look(false, again);
-    opening.look(false, again);
+    opening.look(false, true, again);
+    opening.look(false, true, again);
     vi.advanceTimersByTime(ROOM_WAITS);
     expect(again).toHaveBeenCalledOnce();
-    expect(opening.look(false, again)).toBe('window');
-    expect(opening.look(true, again)).toBe('window');
+    expect(opening.look(false, true, again)).toBe('window');
+    expect(opening.look(true, true, again)).toBe('window');
     opening.close();
-    expect(opening.look(true, again)).toBe('grown');
+    expect(opening.look(true, true, again)).toBe('grown');
     opening.close();
     // The next one waits as long as the first.
-    expect(opening.look(false, again)).toBe(null);
+    expect(opening.look(false, true, again)).toBe(null);
     opening.close();
     vi.advanceTimersByTime(ROOM_WAITS);
     expect(again).toHaveBeenCalledOnce();
+  });
+
+  it('waits for what is chosen in it too, and what comes later goes under what sets off', () => {
+    const opening = new Opening(),
+      again = vi.fn<() => void>();
+    expect(opening.look(true, false, again)).toBe(null);
+    vi.advanceTimersByTime(ROOM_WAITS);
+    expect(again).toHaveBeenCalledOnce();
+    expect(opening.look(true, false, again)).toBe('late');
+    // So it stays, or it would move under the mouse.
+    expect(opening.look(true, true, again)).toBe('late');
+    opening.close();
+    expect(opening.look(true, false, again)).toBe(null);
+    expect(opening.look(true, true, again)).toBe('grown');
   });
 });

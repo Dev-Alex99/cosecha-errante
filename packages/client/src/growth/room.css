@@ -107,6 +107,10 @@ body:has(#lobby.grown[open]) #hud {
   width: auto;
   margin-top: calc(8 * var(--u));
 }
+/* What is pressed does not move: what is chosen and comes once it has been seen goes under it. */
+#lobby.grown.late :is(#guests, #seeds) {
+  order: 7;
+}
 /* With long names, and all that there can be to say of a journey under way. */
 #lobby.tight #seats li {
   overflow: hidden;

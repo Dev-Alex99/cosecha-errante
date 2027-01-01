@@ -2,7 +2,7 @@ import { Leg, Phase, type ClientMessage, type RosterEntry, type RunState, type S
 import type { Cards } from './cards.ts';
 import { orderOf, waitingFor, type Choice, type Waiting } from './choices.ts';
 import { codeLater, type Code } from './code.ts';
-import { Coming } from './coming.ts';
+import { Coming, chosenOver, type CodeName } from './coming.ts';
 import { DifficultyChoice, askDifficulty, type Shows } from './difficulty.ts';
 import { ERRORS, SEAT_IS_GONE } from './errors.ts';
 import { Game } from './game.ts';
@@ -81,7 +81,9 @@ export function openSession(menu: Menu) {
   const roomComes = new Promise<Code['room']>((resolve) => (hasRoom = resolve));
   const difficulties = new DifficultyChoice((difficulty) => current?.send({ t: 'difficulty', difficulty }));
   /** What is chosen in the room. Who to go as and the seeds come later, for whoever has something to choose. */
-  const choosers: Shows[] = [(run) => difficulties.show(run, me, roster, code === '')];
+  const choosers = new Map<'difficulty' | CodeName, Shows>([
+    ['difficulty', (run) => difficulties.show(run, me, roster, code === '')],
+  ]);
   const opening = new Opening();
   let sunrise = 0; // Of the window with the results, which waits for the sun to come up.
   function showLobby(phase: number, falls = 0): void {
@@ -92,7 +94,8 @@ export function openSession(menu: Menu) {
     if (!playing) for (const menu of [volume, pause, cards]) menu?.close();
     attend();
     const waits = phase === Phase.Lobby,
-      look = waits ? opening.look(room !== null, () => showLobby(phase)) : null;
+      isWhole = known !== null && chosenOver(known).every((name) => choosers.has(name)),
+      look = waits ? opening.look(room !== null, isWhole, () => showLobby(phase)) : null;
     // The menu is still there.
     if (waits && !look) return setBusy(true);
     if (!waits) opening.close();
@@ -137,7 +140,8 @@ export function openSession(menu: Menu) {
       lobby.showModal();
       mark('open', lobby);
     }
-    if (look === 'grown')
+    lobby.classList.toggle('late', look === 'late');
+    if (look && look !== 'window')
       room?.show({ code, words: run?.resumes ? ['Tu viaje', 'te espera'] : ['Jugar solo'], roster });
     else room?.hide();
     if (falls < 0) ending?.miss();
@@ -376,7 +380,10 @@ export function openSession(menu: Menu) {
     // What brings the parts does not wait here for the room, or it would never ask again for one that failed.
     pages: ({ growPages }) => void roomComes.then(({ Grown }) => growDialogs(growPages(Grown))),
     seeds({ openSeeds }) {
-      choosers.push(openSeeds(view, hud.icons, (seeds) => current?.send({ t: 'seeds', seeds })));
+      choosers.set(
+        'seeds',
+        openSeeds(view, hud.icons, (seeds) => current?.send({ t: 'seeds', seeds })),
+      );
       tellAgain();
     },
     map: ({ JourneyMap }) => void (hud.says.map = new JourneyMap($('#journey'))),
@@ -397,7 +404,7 @@ export function openSession(menu: Menu) {
     guests(part) {
       view.addGuests(part);
       const guests = new part.GuestChoice(view.assets, (guest) => current?.send({ t: 'guest', guest }));
-      choosers.push((run) => guests.show(run, me, roster, game?.latest?.phase !== Phase.Playing));
+      choosers.set('guests', (run) => guests.show(run, me, roster, game?.latest?.phase !== Phase.Playing));
       tellAgain();
     },
     pass(part) {

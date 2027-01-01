@@ -132,6 +132,18 @@ export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.LastQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
 };
 
+/**
+ * The code of what is chosen in the room over what sets off, for whoever has something to choose. A journey under way has
+ * its own.
+ */
+export const chosenOver = ({ village, resumes }: Pick<RunState, 'village' | 'resumes'>): readonly LaterCode[] =>
+  resumes
+    ? []
+    : [
+        ...(standing(village).includes(Building.Inn) ? (['guests'] as const) : []),
+        ...(openedBy(village).length > 0 ? (['seeds'] as const) : []),
+      ];
+
 /** The crops whose things are needed: while nobody plays, also those that can be chosen for the next journey. */
 export const seedsAhead = (
   { seeds, village }: Pick<RunState, 'seeds' | 'village'>,

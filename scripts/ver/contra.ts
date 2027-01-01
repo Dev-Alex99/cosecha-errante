@@ -1,19 +1,32 @@
 import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
 import { PNG } from 'pngjs';
 import type { Page } from 'puppeteer-core';
 import type { Scenario } from '../../packages/shared/src/scenarios.ts';
 import { handOver } from '../luz/picture.ts';
-import { stateDifferences, type Difference } from '../repetir/compare.ts';
+import { stateDifferences } from '../repetir/compare.ts';
 import { findCommit, hasOtherModules, isBehind, unpackGame } from '../repetir/versions.ts';
 import { closePart, isMine, openPart, readParts } from '../share/parts.ts';
 import { EXACT_GPU, openBrowser, withoutCard, type OpenBrowser } from './browser.ts';
-import { changeBetween, encode, startFilm, upright, type Change, type Still } from './film.ts';
+import { changeBetween, encode, startFilm, upright, type Still } from './film.ts';
 import type { Contest, Options } from './options.ts';
 import { ScenarioServer } from './server.ts';
 import { Session } from './session.ts';
+import {
+  asNew,
+  conclude,
+  describe,
+  explainRules,
+  plural,
+  seconds,
+  type Changed,
+  type Outcome,
+  type Report,
+  type Seen,
+  type Told,
+} from './verdict.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 const OUT = join(ROOT, '.verify/ver/contra');
@@ -28,13 +41,10 @@ export interface Lab {
   out?: string;
   /** Two clients of this copy already built, instead of taking the base out of its commit and building both. */
   dist?: { base: string; here: string };
+  /** What the base can play, instead of what there is in its commit. */
+  scenarios?: Record<string, Scenario>;
   open?: () => Promise<OpenBrowser>;
   parts?: string;
-}
-
-export interface Report {
-  ok: boolean;
-  text: string;
 }
 
 /** One version of the game: its client, its server and its rules. Only the bench of the page is always the one of this copy. */
@@ -210,45 +220,6 @@ class Player {
   }
 }
 
-const seconds = (ms: number): string => (ms / 1000).toFixed(1);
-const plural = (n: number, one: string): string => `${n} ${one}${n === 1 ? '' : 's'}`;
-const MORE = '          ';
-
-function explain({ pixels, most, box: { left, top, right, bottom } }: Change): string {
-  return `${plural(pixels, 'píxel').replace('píxels', 'píxeles')} entre ${left},${top} y ${right},${bottom}; el que más, ${most} de 255`;
-}
-
-/** Whether the drawing is all that changes, or the enemies, say, are already in another place. */
-function explainRules([first, ...rest]: Difference[]): string {
-  if (!first) return 'la partida va igual: solo cambia el dibujo';
-  const more = rest.length === 0 ? '' : ` y ${plural(rest.length, 'campo')} más`;
-  return `la partida ya no es la misma: ${first.field}, ${first.base} en la base y ${first.here} aquí${more}`;
-}
-
-/** Which frames, and after which steps the interface, are not the same in both versions. By their number. */
-interface Changed {
-  frames: Set<number>;
-  screens: Set<number>;
-}
-
-interface First {
-  frame: number;
-  ms: number;
-  change: Change;
-  rules: Difference[];
-}
-
-interface Seen {
-  frames: number;
-  changed: Changed;
-  /** The first frame that changes. Only of those that were asked about. */
-  first: First | null;
-  /** The first change of the interface. */
-  screen: Pick<First, 'ms' | 'change'> | null;
-  /** What the picture does not tell. */
-  notes: string[];
-}
-
 /**
  * Both versions play a scenario at once. Without `suspects` it only takes note of what changes; with them, only those
  * count, and the first one is left in pictures.
@@ -285,7 +256,6 @@ async function playBoth(
     const together = (work: (player: Player) => Promise<void>): Promise<unknown> =>
       Promise.all(players.map((player) => meeting.join(player.version.name, work(player))));
 
-    if (!base.version.scenarios[name]) seen.notes.push(`la base no tiene ${name}: ha jugado el de esta copia`);
     await together((p) => p.start(p.version.scenarios[name] ?? here.version.scenarios[name]));
     for (const { session } of players) session.watch = () => meeting.arrive();
     for (const [number, step] of options.steps.entries()) {
@@ -320,14 +290,6 @@ async function playBoth(
   }
 }
 
-/** What came of a scenario, and how it is told. */
-interface Outcome {
-  scenario: string;
-  how: 'same' | 'other' | 'failed';
-  frames: number;
-  lines: string[];
-}
-
 /**
  * What changes and what to look at. A frame counts when it changes again by playing the same again: what really changes
  * always does, even if it is one pixel in one frame. What does not is the graphics driver (see `EXACT_GPU`), and another
@@ -353,53 +315,14 @@ async function compareGame(
   return { scenario: options.scenario, how: ok ? 'same' : 'other', frames: seen.frames, lines };
 }
 
-/** `dir`: where its pictures will be for whoever reads it. */
-function describe(name: string, dir: string, { frames, changed, first, screen, notes }: Seen): string[] {
-  const file = (picture: string): string => relative(ROOT, join(dir, picture));
-  const ORDER = 'arriba la base, en medio esta copia, abajo lo que cambia';
-  const lines: string[] = [];
-  if (first)
-    lines.push(
-      `DISTINTO  ${name} · desde el cuadro ${first.frame}, a los ${seconds(first.ms)} s · cambian ${changed.frames.size} de ${frames} cuadros`,
-      `${MORE}${explain(first.change)}`,
-      `${MORE}${explainRules(first.rules)}`,
-      `${MORE}${file('distinto.png')}: ${ORDER}. Enteros: base.png y aqui.png`,
-    );
-  if (screen)
-    lines.push(
-      `DISTINTO  ${name} · la interfaz, a los ${seconds(screen.ms)} s`,
-      `${MORE}${explain(screen.change)}`,
-      `${MORE}${file('interfaz.png')}: ${ORDER}`,
-    );
-  if (lines.length === 0) lines.push(`igual     ${name} · ${plural(frames, 'cuadro')}`);
-  return [...lines, ...notes.map((note) => `${MORE}AVISO: ${note}`)];
-}
-
 /** What a part leaves for whoever joins them. */
-interface About {
+interface About extends Told {
   asked: string;
-  notes: string[];
-  outcomes: Outcome[];
-  seconds: number;
 }
 
 /** All that decides what is seen: with the same, any machine compares the same. */
 const identify = (commit: string, games: readonly Options[]): string =>
   JSON.stringify({ base: commit, here: findCommit('HEAD'), games });
-
-function conclude({ notes, outcomes, seconds: time }: Omit<About, 'asked'>): Report {
-  const count = (how: Outcome['how']): number => outcomes.filter((one) => one.how === how).length;
-  const [failed, wrong] = [count('failed'), count('other')];
-  const frames = outcomes.reduce((sum, one) => sum + one.frames, 0);
-  const lines = [...notes, ...outcomes.flatMap((one) => one.lines)];
-  const all = plural(outcomes.length, 'escenario'),
-    played = `${all} · ${plural(frames, 'cuadro')} · ${time.toFixed(1)} s`;
-  if (failed > 0) lines.push(`FALLO: sin comparar ${failed} de ${all}`);
-  if (wrong > 0) lines.push(`DISTINTO en ${wrong} de ${played}`);
-  const ok = wrong + failed === 0;
-  if (ok) lines.push(`ok IGUAL en ${played}`);
-  return { ok, text: lines.join('\n') };
-}
 
 /** What all the parts have seen, as if one machine had, with the pictures of each one in their place. */
 function joinContest({ against, games }: Contest, folder: string, out: string): Report {
@@ -456,10 +379,11 @@ export async function contra(contest: Contest, lab: Lab = {}): Promise<Report> {
       );
     const old = lab.dist ? ROOT : join(work, 'base');
     if (!lab.dist) unpackGame(commit, old);
-    const versions = [
+    const versions: [Version, Version] = [
       await loadVersion('base', old, lab.dist?.base ?? join(work, 'cliente-base')),
       await loadVersion('aqui', ROOT, lab.dist?.here ?? join(work, 'cliente-aqui')),
     ];
+    const known = lab.scenarios ?? versions[0].scenarios;
     const gpu = process.env.CI ? withoutCard() : EXACT_GPU;
     const outcomes: Outcome[] = [];
     const waiting = games.entries();
@@ -476,6 +400,7 @@ export async function contra(contest: Contest, lab: Lab = {}): Promise<Report> {
             return { scenario, how: 'failed', frames: 0, lines: [`FALLO     ${scenario} · ${reason}`] };
           },
         );
+        if (!known[scenario]) outcomes[i] = asNew(outcomes[i], versions[0].name);
         // How long each one takes is how they should be shared out.
         if (part) console.log(`${outcomes[i].lines[0]} · ${seconds(performance.now() - since)} s`);
       }

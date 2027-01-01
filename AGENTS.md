@@ -342,14 +342,17 @@ Las dos versiones juegan a la vez y se compara cada cuadro, punto por punto, y l
 
 ```sh
 gh workflow run comparar.yml -f rama=<rama> -f orden='ver todos --contra origin/main'       # unos 8 minutos
-gh workflow run comparar.yml -f rama=<rama> -f orden='repetir --contra origin/main'         # unos 2
+gh workflow run comparar.yml -f rama=<rama> -f orden='repetir --contra origin/main'         # unos 3
 ```
 
-**Es lo normal para `todos` y para `repetir`.** Aquí, solo los escenarios que estés arreglando. Seis máquinas se reparten los escenarios o las partidas, y el informe, el mismo que saldría aquí, está en el resumen de la ejecución y en `gh run download <id> -n comparar`, con el `distinto.png` de cada escenario que cambia. Búscala con `gh run list -w comparar.yml`.
+**Si `repetir` da `IGUAL` y no tocas `packages/client` ni un dato de `shared` que solo lea él, `ver todos` no hace falta.** Es lo que más cola ahorra.
+
+**Es lo normal para `todos` y para `repetir`.** Aquí, solo los escenarios que estés arreglando. Seis máquinas se reparten los escenarios, y una juega todas las partidas; el informe, el mismo que saldría aquí, está en el resumen de la ejecución y en `gh run download <id> -n comparar`, con el `distinto.png` de cada escenario que cambia. Búscala con `gh run list -w comparar.yml`.
 
 - **La rama, subida y al día con `main`.** Si no, el informe empieza con un `AVISO` y cuenta también los cambios de otros.
 - **Si falta una parte no hay veredicto:** dice qué escenarios faltan y termina en rojo, igual que con un `DISTINTO`. Lee el informe antes de decidir; `gh run rerun <id> --failed` repite solo esa parte.
-- **Va de una en una,** en la misma cola que `romper.yml` y aparte de las de `partidas.yml`, para que a una fusión siempre le queden máquinas. Un escenario distinto se juega dos veces, así que, si cambian todos, tarda cerca del doble.
+- **Va de una en una,** en la misma cola que `romper.yml` y aparte de las de `partidas.yml`, para que a una fusión siempre le queden máquinas. `repetir` tiene la suya y solo espera a otro `repetir`. Un escenario distinto se juega dos veces, así que, si cambian todos, tarda cerca del doble.
+- **Un escenario que la base no tiene** sale como `NUEVO` y no cuenta.
 - **Sin tarjeta gráfica pinta Mesa,** punto por punto igual en las dos versiones. `medir` y `luz` siguen aquí: miden con la tarjeta, y sin ella `luz` da otras cifras.
 
 ## Atacar tus propias pruebas

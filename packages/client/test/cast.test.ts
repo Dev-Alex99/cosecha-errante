@@ -6,6 +6,7 @@ import {
   EMBER,
   EnemyKind,
   Ev,
+  Feat,
   Guest,
   Phase,
   Shot,
@@ -25,6 +26,7 @@ import { Cast, type Stage } from '../src/render/cast.ts';
 import type { Fx } from '../src/render/fx.ts';
 import type { Brambles } from '../src/render/brambles.ts';
 import type { Gear } from '../src/render/gear.ts';
+import { Honours } from '../src/render/honours.ts';
 import type { Works } from '../src/render/works.ts';
 import { table } from './table.ts';
 import './all-cards.ts';
@@ -140,6 +142,21 @@ it('lo que hace el taller se ve en quien ya lo tenía cuando llega su parte del 
   expect(cast['enemies'].slowFire).toBe(crafts.slowFire);
   cast.raise(run, true);
   expect(worn).toEqual([players, []]);
+});
+
+it('los sombreros que cayeron antes de que llegue lo que los dibuja se ven puestos en cuanto llega', () => {
+  const { cast } = screen();
+  const done: unknown[] = [];
+  const gear = {
+    wear: () => void done.push('wear'),
+    crown: (...who: unknown[]) => void done.push(who),
+  } as unknown as Gear;
+  cast.addHonours({ Honours }, () => true);
+  Object.assign(cast.honours!, { hats: [Feat.Queen], landed: 2 });
+  cast.honours!.crown();
+  expect(done).toEqual([]);
+  cast.addGear(gear);
+  expect(done).toEqual(['wear', [[Feat.Queen], 2]]);
 });
 
 it('los faroles que apaga el Hambre Blanca lo están también cuando llega el código de quien vive en ellos', () => {

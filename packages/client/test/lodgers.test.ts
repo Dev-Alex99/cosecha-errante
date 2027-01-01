@@ -375,7 +375,8 @@ describe('ganar un sombrero', () => {
     pass(8, village(2, Feat.Queen));
     expect(heard).toEqual(['hatSprouts', 'hatSwells', 'hatOpens', 'hatLands', 'hatLands', 'hatLands', 'hatLands']);
     expect(told.said).toEqual([HATS[Feat.Queen].name]);
-    expect(told.crowns).toEqual([1, 2, 3, 4].map((count) => [[Feat.Queen], count]));
+    honours.crown();
+    expect(told.crowns).toEqual([1, 2, 3, 4, 4].map((count) => [[Feat.Queen], count]));
     expect(seen()).toEqual([]);
   });
 

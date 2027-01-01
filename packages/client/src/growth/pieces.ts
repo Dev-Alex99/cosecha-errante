@@ -84,11 +84,13 @@ const SHAPES = [
   'kkkkk kkkkk kkkkk kkkkk kkkkk',
   '..k.. .kkk. kkkkk .kkk. ..k..',
 ];
-/** Of the colour of a player, 13 x 12. */
-export function bow(on: Growth, x: number, y: number, player: number): Growth {
+/** Whose it is: a bow of their colour, tied where the stalk bends, and over it their hat with their shape. */
+export function token(player: number): Growth {
   const [dark, middle, light, shine] = TEAM[player];
-  return on.stamp(
-    `..kkk...kkk..
+  // It starts 2 over the stalk: see `.token`, in style.css.
+  return new Growth(19, 25)
+    .stamp(
+      `..kkk...kkk..
      .kwllk.kwllk.
      .kldllkllmlk.
      .kldmkwkmdlk.
@@ -100,15 +102,10 @@ export function bow(on: Growth, x: number, y: number, player: number): Growth {
      klmk.....klmk
      kmkmk...kmkmk
      .k.k.....k.k.`,
-    x,
-    y,
-    { k: INK, d: dark, m: middle, l: light, w: shine },
-  );
-}
-/** That of a player, 17 x 12: its band is of their colour. */
-export function hat(on: Growth, x: number, y: number, player: number): Growth {
-  const [band, , light] = TEAM[player];
-  return on
+      0,
+      13,
+      { k: INK, d: dark, m: middle, l: light, w: shine },
+    )
     .stamp(
       `.....kkkkkkk.....
        ....khhllllsk....
@@ -122,11 +119,11 @@ export function hat(on: Growth, x: number, y: number, player: number): Growth {
        khhhlllllllllsssk
        ksssssssssssddddk
        .kkkkkkkkkkkkkkk.`,
-      x,
-      y,
-      { k: INK, h: straw[4], l: straw[3], s: straw[2], d: straw[1], b: light, B: band },
+      1,
+      0,
+      { k: INK, h: straw[4], l: straw[3], s: straw[2], d: straw[1], b: light, B: dark },
     )
-    .stamp(SHAPES[player], x + 6, y + 2, { k: INK });
+    .stamp(SHAPES[player], 7, 2, { k: INK });
 }
 
 /** The colour of each letter of the small drawing of a crop. See `CropCard`. */

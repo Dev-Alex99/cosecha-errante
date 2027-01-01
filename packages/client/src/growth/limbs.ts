@@ -1,6 +1,6 @@
 import { BARN, STRETCHES } from '@ce/shared';
 import { CROP_CARDS } from '../entities/index.ts';
-import { INK, RAMPS } from '../art/palette.ts';
+import { RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point, type Tones } from './brush.ts';
 import { Living, isCalm, pixelsOf, still } from './living.ts';
 import {
@@ -13,11 +13,10 @@ import {
   TEAM,
   VINE,
   bead,
-  bow,
   flowerOf,
-  hat,
   lightOf,
   moon,
+  token,
   walker,
 } from './pieces.ts';
 
@@ -189,25 +188,11 @@ const SIDES = [
   { y: 2, angle: 0.7 },
 ] as const;
 const sprig = (): Growth => new Growth(120, 33).root({ line: lineThrough(SPRIG), wide: [2.6, 1.2], tones: VINE });
-/** Whose it is: a bow of their colour, tied where the stalk bends, and over it their hat with their shape. */
-function tokenOf(player: number): HTMLElement {
-  // It starts 2 over the stalk: see `.token`, in style.css.
-  const one = still(hat(bow(new Growth(19, 25), 0, 13, player), 1, 0, player));
+const tokenOf = (player: number): HTMLElement => {
+  const one = still(token(player));
   one.classList.add('token');
   return one;
-}
-/** Over itself in ink, which goes out of it that much, in a picture with as much more at each side. */
-function inInk(one: Growth, out: number): Growth {
-  const more = Math.ceil(out),
-    all = new Growth(one.width + 2 * more, one.height + 2 * more);
-  const each = (put: (x: number, y: number, i: number) => void): void =>
-    one.pixels.forEach((pixel, i) => {
-      if (pixel !== 0) put((i % one.width) + more, Math.floor(i / one.width) + more, i);
-    });
-  each((x, y) => all.disc(x, y, out, INK));
-  each((x, y, i) => (all.pixels[y * all.width + x] = one.pixels[i]));
-  return all;
-}
+};
 export class LeafBar {
   private readonly leaves: HTMLElement[];
   private token: HTMLElement;
@@ -220,10 +205,10 @@ export class LeafBar {
       const one = document.createElement('b'),
         { y, angle } = SIDES[i % 2];
       one.style.setProperty('--at', String(i));
-      one.append(...[VINE, HURT, DRY].map((tones) => still(inInk(new Growth(13, 13).leaf(2, y, angle, 11, tones), 1))));
+      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, 11, tones).inInk(1))));
       return one;
     });
-    const shade = still(inInk(sprig(), 2));
+    const shade = still(sprig().inInk(2));
     shade.classList.add('shade');
     this.token = tokenOf(this.mine);
     box.append(shade, still(sprig()), ...this.leaves, this.token);

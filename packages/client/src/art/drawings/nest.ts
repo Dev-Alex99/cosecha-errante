@@ -245,7 +245,7 @@ export default {
           return { ground, body: chunks(body!, t, 4.4) };
         }),
       ],
-      { ticks: [2, 2, 2, 3, 4] },
+      { ticks: [2, 2, 2, 3, 4], pack: 'day' },
     ),
   },
 } satisfies EntityDrawing;

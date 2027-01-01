@@ -72,6 +72,9 @@ describe('a drawing written as text', () => {
     expect(clip.layers.ground!.map(letters)).toEqual(Array(3).fill('sss ...'));
     expect(clip).toMatchObject({ name: 'bug.go', ticks: [1, 2, 3], loop: false, impact: null });
     expect(read({ ticks: 2, body: [A, B], impact: 0 })).toMatchObject({ ticks: [2, 2], impact: 0 });
+    // It goes with its entity, unless it says otherwise.
+    expect(clip.pack).toBe('start');
+    expect(read({ ticks: 1, body: A, pack: 'day' }).pack).toBe('day');
   });
 
   it('can also be painted with the brush, in the size of its entity', () => {
@@ -113,6 +116,9 @@ describe('a drawing written as text', () => {
     ['a frame that lasts nothing', { ticks: 0, body: 'rrr\nrrr' }, 'más de 0 ticks'],
     ['a blow out of the clip', { ticks: 1, impact: 1, body: 'rrr\nrrr' }, 'impact es 1'],
     ['a blow in a loop', { ticks: 1, impact: 0, loop: true, body: 'rrr\nrrr' }, 'no puede repetirse'],
+    ['a loop in another pack', { ticks: 1, loop: true, pack: 'day', body: 'rrr\nrrr' }, 'otra parte (day)'],
+    ['a blow in another pack', { ticks: 1, impact: 0, pack: 'day', body: 'rrr\nrrr' }, 'otra parte (day)'],
+    ['one that stays, in another pack', { ticks: 1, stays: true, pack: 'day', body: 'rrr\nrrr' }, 'otra parte (day)'],
     ['nothing at all', { ticks: 1 }, 'no tiene ningún dibujo'],
     ['a sheet that is not there', { ticks: 1, body: { png: 'no.png', frames: 1 } }, 'capa body: no.png: ENOENT'],
   ])('says where it is wrong: %s', (_, clip, message, more) => {

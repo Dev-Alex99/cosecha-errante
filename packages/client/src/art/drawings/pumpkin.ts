@@ -170,6 +170,7 @@ export default {
       fruit,
       ramp: SKIN,
       glint: [3, -4],
+      late: 'day',
     }),
   },
 } satisfies EntityDrawing;

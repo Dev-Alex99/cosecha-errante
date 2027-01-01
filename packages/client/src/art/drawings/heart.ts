@@ -184,7 +184,7 @@ export default {
         splash(0.75, 4),
         splash(0.95, 3),
       ],
-      { ticks: [1.5, 2, 2, 3, 3], outline: false },
+      { ticks: [1.5, 2, 2, 3, 3], outline: false, pack: 'day' },
     ),
     /** It gets some life back. */
     heal: film(

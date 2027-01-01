@@ -1,4 +1,4 @@
-import type { ClipDrawing } from './drawing.ts';
+import type { ClipDrawing, LaterPack } from './drawing.ts';
 import { INK, RAMPS, SIGNS, type Color, type Ramp } from './palette.ts';
 import { around, buried, burst, film, flashed, shadow, star, wave, type Pose } from './parts.ts';
 import { Sketch } from './sketch.ts';
@@ -128,6 +128,8 @@ export interface Fruitful {
   ramp: Ramp;
   /** Where its spark is, from its middle. */
   glint: readonly [x: number, y: number];
+  /** Of what it takes a while to see: how a locust eats it, and how what nobody picked up goes. Its own if it has none. */
+  late?: LaterPack;
 }
 
 const BITES = [
@@ -146,6 +148,7 @@ export function endsOf({
   fruit,
   ramp,
   glint,
+  late,
 }: Fruitful): Record<'harvested' | 'eaten' | 'lie' | 'last' | 'lost', ClipDrawing> {
   /** A pull, the plant leaves with its roots, and only leaves are left. */
   const harvested: Pose[] = [
@@ -201,10 +204,10 @@ export function endsOf({
 
   return {
     harvested: film(harvested.map(inPlot), { ticks: [2, 1, 2, 3, 4] }),
-    eaten: film(eaten.map(inPlot), { ticks: [3, 3, 3, 4] }),
+    eaten: film(eaten.map(inPlot), { ticks: [3, 3, 3, 4], pack: late }),
     lie: film(bounces, { ticks: [3, 4, 6, 4], loop: true, outline: false }),
     /** It comes and goes faster than it bounces. */
     last: film([bounces[0], {}, bounces[2], {}], { ticks: [3, 2, 3, 2], loop: true, outline: false }),
-    lost: film(lost, { ticks: [4, 3, 3, 3] }),
+    lost: film(lost, { ticks: [4, 3, 3, 3], pack: late }),
   };
 }

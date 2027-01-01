@@ -191,6 +191,30 @@ it('solo vuelve a medir la interfaz si ha cambiado ella o la ventana', () => {
   expect([look(), look()]).toEqual([4, 4]);
 });
 
+it('donde hay mucho que leer se ve además si detrás hay alguien o algo que viene, y no un bancal', () => {
+  const [cards, rest] = [panel(0, 0, 1280, 720), panel(0, 0, 1280, 720)].map((one) =>
+    Object.assign(one, { on: new Set<string>() }),
+  );
+  for (const one of [cards, rest])
+    one.classList.toggle = (name, on) => {
+      if (on) one.on.add(name);
+      else one.on.delete(name);
+    };
+  const all = [cards, rest] as unknown as HTMLElement[],
+    veil = new Veil(all, [], [], [all[0]]);
+  const look = (there: Parameters<typeof scene>[0]): string[] => {
+    veil.update(scene(there), { x: -320, y: -180, scale: 2 });
+    return [[...cards.on].join(' '), [...rest.on].join(' ')];
+  };
+  expect(look({ x: FAR, stage: Stage.Ripe })).toEqual(['veiled', 'veiled']);
+  expect(look({ x: 0 })[0].split(' ').toSorted()).toEqual(['peopled', 'veiled']);
+  expect(look({ x: FAR })).toEqual(['veiled', 'veiled']);
+  expect(look({ x: FAR, shots: [{ x: 0, y: 0, owner: NO_OWNER }] })[0]).toContain('peopled');
+  cards.box = { left: 0, top: 0, right: 0, bottom: 0 };
+  veil.stale = true;
+  expect(look({ x: 0 })).toEqual(['', 'veiled']);
+});
+
 it('baja lo que taparían las esquinas de arriba, todo junto, y nada por las demás partes', () => {
   const veil = veilOver(panel(0, 0, 100, 60), panel(500, 0, 600, 90), panel(200, 0, 400, 50));
   const sight = { x: -300, y: -100, scale: 2 };

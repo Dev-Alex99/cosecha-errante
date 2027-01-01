@@ -1206,6 +1206,10 @@ input[type='range'] {
 #hud .veiled button::before {
   opacity: 0.8;
 }
+/* But whoever plays sees who is there, and what comes. */
+#hud .peopled button::before {
+  opacity: 0.55;
+}
 #hud .veiled {
   text-shadow:
     var(--unit) 0 0 var(--contour),

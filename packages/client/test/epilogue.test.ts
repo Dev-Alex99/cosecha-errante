@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDINGS, Biome, Building, type BiomeId, type BuildingId, type Village, type Works } from '@ce/shared';
 import { clipsOf, type Assets, type ClipArt } from '../src/art/atlas.ts';
 import { BUILDING_CARDS } from '../src/entities/buildings.ts';
+import { INN } from '../src/entities/inn.ts';
 import { Arrives, RAISED } from '../src/epilogue/arrives.ts';
 import { Falls } from '../src/epilogue/falls.ts';
 import { peopleOf } from '../src/epilogue/last.ts';
@@ -65,7 +66,7 @@ const works = (levels: Partial<Record<BuildingId, number>>): Village => ({
     Object.entries(levels).map(([id, level]): [string, Works] => [id, { level, given: [], relic: false }]),
   ),
 });
-const BUILT = works({ [Building.Granary]: 2, [Building.Workshop]: 1, [Building.Lookout]: 1 });
+const BUILT = works({ [Building.Granary]: 2, [Building.Workshop]: 1, [Building.Lookout]: 1, [Building.Inn]: 1 });
 const COLORS = [0x86c8ff, 0xf6c85a, 0xffffff, 0x2f4fa8];
 
 const wins = (village = BUILT, biome: BiomeId = Biome.Forest, { assets } = ALL, people = 4, calm = false): Arrives =>
@@ -97,7 +98,7 @@ describe('lo que se ve cuando la bestia llega', () => {
   it('encima amanece lo que el grupo ha levantado en el pueblo, con el nivel de cada cosa, y quien lo habita', () => {
     const one = wins();
     expect(at(one, ARRIVES.builds - 0.1, 'granary.')).toEqual([]);
-    for (const name of ['granary.second', 'workshop.first', 'lookout.first', 'neighbour.'])
+    for (const name of ['granary.second', 'workshop.first', 'lookout.first', 'inn.first', 'neighbour.'])
       expect([name, at(one, ENDS, name).length > 0]).toEqual([name, true]);
     for (const name of ['granary.first', 'granary.third', 'granary.ruin'])
       expect([name, at(one, ENDS, name).length]).toEqual([name, 0]);
@@ -114,7 +115,9 @@ describe('lo que se ve cuando la bestia llega', () => {
     for (const [id, { stages }] of Object.entries(RAISED)) {
       const building = Number(id) as BuildingId;
       expect(stages).toHaveLength(BUILDINGS[building].levels.length);
-      expect(stages).toEqual(BUILDING_CARDS[building].stages.slice(1).map(({ clip }) => clip));
+      // The card of the inn has only its ruin until what raises it comes.
+      const all = building === Building.Inn ? INN.raised.stages : BUILDING_CARDS[building].stages;
+      expect(stages).toEqual(all.slice(1).map(({ clip }) => clip));
     }
   });
 });

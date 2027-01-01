@@ -157,7 +157,8 @@ async function play(name: ScenarioName, place: BiomeId): Promise<string[]> {
 
 describe('without its drawings, and when they come late, the game goes on', () => {
   describe.concurrent.each(Array.from({ length: LANES }, (_, lane) => lane))('lane %i', (lane) => {
-    it.each(PLAYED.filter((_, i) => i % LANES === lane))('in %s', { concurrent: false }, async (name, place) => {
+    const played = PLAYED.filter((_, i) => i % LANES === lane);
+    it.for(played)('in %s', { concurrent: false }, async ([name, place], { expect }) => {
       expect(await play(name, place)).toEqual([]);
     });
   });

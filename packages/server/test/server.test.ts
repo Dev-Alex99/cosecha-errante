@@ -1,6 +1,6 @@
 import { once } from 'node:events';
 import { connect as connectTcp, createServer, type AddressInfo } from 'node:net';
-import { expect, it } from 'vitest';
+import { it } from 'vitest';
 import { PROTOCOL_VERSION } from '@ce/shared';
 import { start } from './real-server.ts';
 
@@ -10,6 +10,7 @@ const HANDSHAKE =
   'Sec-WebSocket-Version: 13\r\nSec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==\r\n\r\n';
 
 it.concurrent('with PORT=0 logs the real port first, then one JSON line per event', async (test) => {
+  const { expect } = test;
   const { next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
@@ -28,6 +29,7 @@ it.concurrent('with PORT=0 logs the real port first, then one JSON line per even
 });
 
 it.concurrent('an anonymous hostile message does not end the process nor the games of others', async (test) => {
+  const { expect } = test;
   const { next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
@@ -53,6 +55,7 @@ it.concurrent('an anonymous hostile message does not end the process nor the gam
 });
 
 it.concurrent('a client that never reads the replies does not use up the memory nor end the games of others', async (test) => {
+  const { expect } = test;
   // Little memory, so that piling up replies ends the process in seconds.
   const { next } = start(test, 0, ['--max-old-space-size=64']);
   const first = await next();
@@ -81,6 +84,7 @@ it.concurrent('a client that never reads the replies does not use up the memory 
 }, 20_000);
 
 it.concurrent('logs an error and exits when the port is taken', async (test) => {
+  const { expect } = test;
   const holder = createServer().listen(0, '127.0.0.1');
   await once(holder, 'listening');
   const { port } = holder.address() as AddressInfo;
@@ -95,6 +99,7 @@ it.concurrent('logs an error and exits when the port is taken', async (test) => 
 it.concurrent.for(['SIGTERM', 'SIGINT'] as const)(
   'on %s tells the players before ending, without waiting for those who never answer',
   async (signal, test) => {
+    const { expect } = test;
     const { child, next } = start(test, 0);
     const first = await next();
     if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
@@ -122,6 +127,7 @@ it.concurrent.for(['SIGTERM', 'SIGINT'] as const)(
 );
 
 it.concurrent('on SIGUSR2 opens no more rooms, and ends when the last one does', async (test) => {
+  const { expect } = test;
   const { child, next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
@@ -152,6 +158,7 @@ it.concurrent('on SIGUSR2 opens no more rooms, and ends when the last one does',
 });
 
 it.concurrent('on SIGUSR2 without rooms ends at once, and says so once even if a connection does not close', async (test) => {
+  const { expect } = test;
   const { child, next } = start(test, 0);
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
@@ -170,6 +177,7 @@ it.concurrent('on SIGUSR2 without rooms ends at once, and says so once even if a
 });
 
 it.concurrent('takes the address of the player from where the environment says, and does not start if that is wrong', async (test) => {
+  const { expect } = test;
   const { next } = start(test, 0, [], { ADDRESS_HEADER: 'X-Real-IP', PROXY_ADDRESSES: '192.0.2.1' });
   const first = await next();
   if (first.event !== 'start') throw new Error(`unexpected first event: ${first.event}`);
@@ -184,6 +192,7 @@ it.concurrent('takes the address of the player from where the environment says, 
 });
 
 it.concurrent('does not start with a wrong address of its own site', async (test) => {
+  const { expect } = test;
   const { child, next } = start(test, 0, [], { PUBLIC_ORIGIN: 'http://game.example' });
   expect(await next()).toMatchObject({ event: 'error', message: expect.stringContaining('PUBLIC_ORIGIN') });
   if (child.exitCode === null) await once(child, 'exit');
@@ -191,6 +200,7 @@ it.concurrent('does not start with a wrong address of its own site', async (test
 });
 
 it.concurrent('of a test whose process is killed, ends too', async (test) => {
+  const { expect } = test;
   const { child, next } = start(test, 0);
   expect(await next()).toMatchObject({ event: 'start' });
   const exited = once(child, 'exit');

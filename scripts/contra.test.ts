@@ -230,7 +230,9 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     }
   }
 
-  it.concurrent('shows the first frame that changes both times, by one pixel, and not what only happens once', async () => {
+  it.concurrent('shows the first frame that changes both times, by one pixel, and not what only happens once', async ({
+    expect,
+  }) => {
     const argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'];
     const part = await play(
       'pixel',
@@ -255,7 +257,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     expect(ok).toBe(false);
   });
 
-  it.concurrent('the copy of the interface that is photographed changes nothing in the game', async () => {
+  it.concurrent('the copy of the interface that is photographed changes nothing in the game', async ({ expect }) => {
     const opened = await sharedBrowser();
     try {
       const page = await opened.tabs.newPage();
@@ -271,7 +273,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it.concurrent('what beats before or after an element is photographed as it is, and stays so', async () => {
+  it.concurrent('what beats before or after an element is photographed as it is, and stays so', async ({ expect }) => {
     const opened = await sharedBrowser();
     try {
       const page = await opened.tabs.newPage();
@@ -301,7 +303,9 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     }
   });
 
-  it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async () => {
+  it.concurrent('are the same picture wherever each drawing is in its atlas: a new one changes only what it draws', async ({
+    expect,
+  }) => {
     // A scale that is not a whole number looks at the very edges of the atlas, which is what `INSIDE` is for. Without a
     // graphics card they are looked up too roughly for any margin, but there it is seen if something is not `crisp`.
     const size = process.env.CI ? '640x360' : '1000x560';
@@ -311,7 +315,7 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
     expect(ok).toBe(true);
   });
 
-  it.concurrent('when a version fails, says which one and does not wait for it', async () => {
+  it.concurrent('when a version fails, says which one and does not wait for it', async ({ expect }) => {
     const { ok, text } = await play('broken', '<script>console.error("roto")</script>');
     expect(text).toContain('FALLO     granja · base: roto');
     expect(text).toContain('FALLO: sin comparar 1 de 1 escenario');

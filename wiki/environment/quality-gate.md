@@ -93,6 +93,8 @@
 - Se descartó: que fueran oyentes de paso por recoger (tras una recogida, la cuenta no se mueve) y el `beforeAll` de Chrome.
 - Aprendizaje: una prueba cerca de su límite no se ve mientras pasa. Desde entonces `verify` dice al final cuáles lo están más (`close to its limit`): con una máquina de CI normal, por encima del 35% ya puede caer en una lenta.
 
+- 2027-01-01 (issue #326): **el `expect` global no vale en las pruebas que corren a la vez.** Es el de la última que empezó y, cuando esa acaba, el de ninguna: el siguiente `expect.poll` de otra falla con «must be called inside a test». `main` quedó en rojo por eso en `sound.test.ts`, y otra ejecución del mismo commit pasó. Había 137 usos en ocho archivos. Ahora los rechaza `ce/own-expect`, la primera regla propia de oxlint (`scripts/lint/concurrent.mjs`): sigue también las funciones que esas pruebas llaman, pero solo dentro de su archivo; por eso lo que comparten las que abren el juego no puede importar `expect`. Cuesta 0,1 s de lint.
+
 ## Puntos ciegos conocidos
 
 A 26 dic 2026, según los PR #31 a #52:

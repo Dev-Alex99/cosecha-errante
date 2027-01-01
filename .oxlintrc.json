@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "import", "vitest"],
+  "jsPlugins": ["./scripts/lint/concurrent.mjs"],
   "categories": { "correctness": "error" },
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
   // Without **/node_modules/** oxlint walks into Pixi's sources. The audits are dated evidence and are never edited.
@@ -11,7 +12,8 @@
     "typescript/no-misused-promises": "error",
     // A reference directive would bring the DOM or Node back into a package whose tsconfig leaves them out.
     "typescript/triple-slash-reference": ["error", { "lib": "never", "types": "never", "path": "never" }],
-    "max-lines": ["error", { "max": 500 }]
+    "max-lines": ["error", { "max": 500 }],
+    "ce/own-expect": "error"
   },
   "overrides": [
     {
@@ -134,6 +136,24 @@
                 "regex": "^(node:)?child_process$",
                 "importNames": ["spawn", "fork", "exec", "execFile"],
                 "message": "Start the server with start (test/real-server.ts), which ends it however the test ends."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      // What these files do is done by several tests at once, and `ce/own-expect` only sees one file at a time.
+      "files": ["scripts/live/**", "scripts/ver/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "paths": [
+              {
+                "name": "vitest",
+                "importNames": ["expect", "onTestFinished", "onTestFailed"],
+                "message": "Take the one of the test that calls: several run at once."
               }
             ]
           }

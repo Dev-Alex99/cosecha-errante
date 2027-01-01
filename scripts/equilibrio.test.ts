@@ -288,12 +288,12 @@ describe('before and after', SLOW, () => {
   afterAll(() => rmSync(`${LAB}-games`, { recursive: true, force: true }));
 
   // They moved nothing when the only bots were those of `medio`. All of it is already seen in the first stretch.
-  it.concurrent.each<[string, StrategyName, string, number]>([
+  it.concurrent.for<[string, StrategyName, string, number]>([
     // With half of what each plant gave, less of it is left lying until it is lost. Not always seen with 6 games.
     ['RESTLESS_MULT=1', 'inquieta', 'perdidas', 24],
     ['BEAST.starvingHpPerSec=20', 'sinComida', 'hambre', 6],
     ['BOMB.damage=0', 'calabaza', 'porCalabaza', 6],
-  ])('sees %s', async (change, strategy, metric, games) => {
+  ])('sees %s', async ([change, strategy, metric, games], { expect }) => {
     const settings = { games, workers: 1, strategies: [strategy], players: [1], stretches: 1 };
     const before = await playAll(settings);
     const after = await playAll({ ...settings, shared: maker.make(readVariants(change)[0]) });
@@ -414,7 +414,7 @@ describe.concurrent('the command', SLOW, () => {
     expect(readdirSync('.verify').filter((name) => name.startsWith('variantes-'))).toEqual([]);
   });
 
-  it.each([
+  it.for<[string[], string]>([
     [['--cifras', 'otra'], '"otra" no existe; hay victorias'],
     [['--variante', 'BARN=1', '--contra', 'HEAD'], 'no valen con --contra'],
     [['--exacto'], '--exacto solo vale con --variante'],
@@ -428,7 +428,7 @@ describe.concurrent('the command', SLOW, () => {
     [['--bioma', 'otro'], '"otro" no existe; hay bosque, volcan, tierras-heladas, sorteo'],
     [['--hash', 'x'], 'no es un hash'],
     [['--contra', 'nada'], 'no es un commit'],
-  ])('rejects %j', async (args, message) => {
+  ])('rejects %j', async ([args, message], { expect }) => {
     const { status, stderr } = await command(...args);
     expect(status).toBe(1);
     expect(stderr).toContain(message);

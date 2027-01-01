@@ -366,7 +366,7 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
   });
 
   // At once with the next one, which only shares the browser: this one has the page of the laboratory for itself.
-  it.concurrent('measures every sound of the game, and all is within its limits', async () => {
+  it.concurrent('measures every sound of the game, and all is within its limits', async ({ expect }) => {
     await lab.use(null);
     const checks = await checkSounds(lab).finally(() => lab.use(TONES));
     expect(checks.filter(({ ok }) => !ok)).toEqual([]);
@@ -375,7 +375,9 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(crowd(lab, 1).filter(({ what }) => what === 'voice').length).toBeGreaterThanOrEqual(MAX_VOICES);
   });
 
-  it.concurrent('asks for sound at the first gesture, sleeps with the tab hidden and wakes up with it', async () => {
+  it.concurrent('asks for sound at the first gesture, sleeps with the tab hidden and wakes up with it', async ({
+    expect,
+  }) => {
     const page = await unwatched(await lab.opened.tabs.newPage());
     try {
       await page.evaluateOnNewDocument(() => {

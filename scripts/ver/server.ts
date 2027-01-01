@@ -139,6 +139,19 @@ export class ScenarioServer {
     this.freeze();
   }
 
+  /** A room that somebody else has made, who plays in it as a bot. Gives its code: whoever comes with it has the seat 1. */
+  invite(seed: number): string {
+    const bot: Client = { address: 'bot', write: () => {}, close: () => {} };
+    this.manager.onText(bot, encodeCommand({ t: 'create', name: BOT_NAMES[0] }));
+    this.bots.set(0, bot);
+    const [room] = this.manager.rooms.values();
+    room.host.world = buildWorld({ seed, players: 1, setUp: () => {} });
+    this.current = () => room.host.world;
+    this.world = room.host.world;
+    this.running = true;
+    return room.code;
+  }
+
   /** The beast walks there, from now on and every day. */
   sail(biome: BiomeId): void {
     this.world.route = this.world.biome = biome;

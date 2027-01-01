@@ -67,6 +67,10 @@ const REFUSED = {
   loading: 'sin cargar',
 } as const;
 
+/** The keys do what the steps say, and whoever presses one puts the buttons of the screen away: a finger brings them back. */
+const takeUp = (): void =>
+  void document.body.dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'touch', bubbles: true }));
+
 /** A page that plays a scenario, in step with the server. */
 export class Session {
   /** Runs something inside the page, as `Page.evaluate`. */
@@ -310,6 +314,7 @@ export class Session {
       case 'burst':
         await this.burst(step.frames, step.every, step.focus);
     }
+    if (this.options.touch) await page.evaluate(takeUp);
   }
 
   private save(png: Uint8Array, frames?: number): void {

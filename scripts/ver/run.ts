@@ -64,7 +64,8 @@ export async function ver(options: Options, lab: Lab = {}): Promise<Report> {
     const { browser, tabs } = opened;
     const page = await tabs.newPage();
     // Firefox ignores the size given at launch.
-    await page.setViewport({ ...options.size, deviceScaleFactor: 1 });
+    const { touch: isMobile = false, size } = options;
+    await page.setViewport({ ...size, deviceScaleFactor: isMobile ? 2 : 1, hasTouch: isMobile, isMobile });
     session = new Session(browser, page, server, options, dir);
     await session.open(url, scenario, lab.acceptSoftware ?? false);
     for (const step of options.steps) await session.play(step);

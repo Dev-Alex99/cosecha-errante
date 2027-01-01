@@ -399,13 +399,13 @@ export function openSession(menu: Menu) {
       showChoices();
     },
     room(part) {
-      const { RoomPage, Newcomers } = part;
-      room = new RoomPage(view.assets);
+      room = new part.RoomPage(view.assets);
       hasRoom(part);
-      view.cast?.addNewcomers(new Newcomers());
+      view.cast?.addNewcomers(new part.Newcomers());
       tellAgain();
     },
-    pages: async ({ growPages }) => growDialogs(growPages((await roomComes).Grown)),
+    // What brings the parts does not wait here for the room, or it would never ask again for one that failed.
+    pages: ({ growPages }) => void roomComes.then(({ Grown }) => growDialogs(growPages(Grown))),
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
     end({ Ending, made }) {
       addSounds('end', made);

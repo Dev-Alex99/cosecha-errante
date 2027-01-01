@@ -76,6 +76,11 @@ export class Saying {
     return this.now === null || isMap(this.now) ? '' : this.now.word;
   }
 
+  /** There is one, or it waits for its turn. */
+  get isTitled(): boolean {
+    return this.word !== '' || this.words !== null;
+  }
+
   /** What warns of a danger takes the place of anything else at once. The rest wait for their turn. Nothing to say: silence. */
   say([text, seconds = 2.4, word = '', map = false, danger = false]: News): void {
     if (text === '') return this.hush(seconds);

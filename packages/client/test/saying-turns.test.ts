@@ -215,6 +215,20 @@ describe('el mapa', () => {
   });
 });
 
+it('se sabe que hay letras grandes desde que esperan su turno hasta que se van', () => {
+  const { all, says, wait } = table();
+  expect(all.isTitled).toBe(false);
+  all.wait(true);
+  all.say(['Etapa 1 de 3', 5, 'Bosque']);
+  wait(9000);
+  expect([says(), all.isTitled]).toEqual(['', true]);
+  all.wait(false);
+  wait(4900);
+  expect([says(), all.isTitled]).toEqual([expect.stringMatching(/Etapa 1/), true]);
+  wait(200);
+  expect(all.isTitled).toBe(false);
+});
+
 it('con la partida detenida dos veces seguidas, o ninguna, a lo que se dice le queda lo mismo', () => {
   const { all, says, wait } = table();
   wait(5000);

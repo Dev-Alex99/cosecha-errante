@@ -81,6 +81,8 @@ export class View {
   readonly sight: Sight = { x: 0, y: 0, scale: 3 };
   /** Moves some pictures down from under the interface, once there is one. */
   below: Hud['below'] | null = null;
+  /** Whether the largest letters are on the screen, or about to be. */
+  isTitled: () => boolean = () => false;
   /** The same, as the part of the world that it is. */
   readonly window: Rect = { left: 0, top: 0, width: 0, height: 0 };
   /** Whoever plays does it with their fingers, on a screen that they hold. */
@@ -379,6 +381,7 @@ export class View {
     } else lights.begin(dt, this.twilight?.step(dt, f, dark) ?? dark, sky);
     this.frame.width = w;
     this.frame.height = h;
+    if (this.beast.village) this.beast.village.titled = this.isTitled();
     this.beast.draw(this.look?.still ? 0 : dt, f, this.seen);
     surround(f && this.scenery.ambienceAt(f.x));
     this.hide(Math.max(this.scenery.dark, this.descent.dark));

@@ -54,6 +54,7 @@ function open() {
     time: 0,
   };
   const village = new Village(scene as unknown as Scene, layers.land, INN);
+  let isHere = false;
   /** What is seen of that clip, whole. */
   const seen = (clip: string): Sprite[] => {
     const frames = new Set(clips.get(clip)!.layers.body!.map((frame) => frame?.texture));
@@ -75,7 +76,8 @@ function open() {
         lights.length = 0;
         scene.time += DT;
         Object.assign(village.rest, { lies, leaves: ends });
-        village.draw(DT, rebuilt, 0, false);
+        village.draw(DT, rebuilt, 0, !isHere);
+        isHere = rebuilt !== null;
       }
     },
     /** The pieces of the granary that are seen: each one is a bit of a drawing, held by its foot. */

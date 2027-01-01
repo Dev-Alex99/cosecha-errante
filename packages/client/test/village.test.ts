@@ -229,6 +229,42 @@ describe('el pueblo que se ve', () => {
     expect(says(null)).toEqual([]);
   });
 
+  it('lo que pide cada obra espera a que se vayan las letras grandes, y sale obra a obra, de izquierda a derecha', () => {
+    const { village, layers } = standing(),
+      step = (dt: number, ahead = 0): void => village.draw(dt, RUINS, ahead, false);
+    /** Across, the middle of what each building asks for, and how much of it is seen. */
+    const asks = (): { at: number; alpha: number }[] =>
+      layers.signs.children.filter(({ visible }) => visible).map(({ x, alpha }) => ({ at: x, alpha }));
+    // On the way there they would go as soon as they had come.
+    for (let i = 0; i < 30; i++) step(0.1, 300 - i * 10);
+    expect(asks()).toEqual([]);
+    village.titled = true;
+    for (let i = 0; i < 50; i++) step(0.1);
+    expect(asks()).toEqual([]);
+    village.titled = false;
+    step(0.4);
+    expect(asks()).toEqual([]);
+    step(0.2);
+    // The first one, which is still coming.
+    const first = asks();
+    expect(first).toHaveLength(8);
+    for (const { alpha } of first) expect(alpha).toBeCloseTo(0.4);
+    const counts = [0.12, 0.12, 0.12, 0.12].map((dt) => {
+      step(dt);
+      return asks().length;
+    });
+    expect(counts).toEqual([16, 24, 32, 40]);
+    expect(Math.max(...first.map(({ at }) => at))).toBeLessThan(Math.max(...asks().map(({ at }) => at)));
+    step(1);
+    expect(asks().every(({ alpha }) => alpha === 1)).toBe(true);
+    // They stay when the beast sets off, and give way to any other large letters.
+    step(0.1, -60);
+    expect(asks()).toHaveLength(40);
+    village.titled = true;
+    step(0.1);
+    expect(asks()).toEqual([]);
+  });
+
   it('cada obra está como el grupo la dejó, y su cartel se quita cuando ya se tiene en pie', () => {
     const { draw, drawn } = standing();
     const looks = (rebuilt: Rebuilt): boolean[] => {

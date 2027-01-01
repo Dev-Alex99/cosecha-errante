@@ -126,3 +126,20 @@ export const findCollisions = (ids: string[]): string[] => {
       .map((other) => `${id} over ${other.id}`),
   ]);
 };
+
+/** The camera gets there little by little, in frames: a busy machine draws few of them in a given time. */
+export const settled = (page: Page): Promise<void> =>
+  page.evaluate(async () => {
+    const { view } = window.__ce!;
+    const frame = () => new Promise(requestAnimationFrame);
+    // The first one that knows the new size.
+    await frame();
+    await frame();
+    // It moves in whole pixels: near the end some frames go by without any.
+    for (let still = 0, before = { x: NaN, y: NaN }; still < 10;) {
+      await frame();
+      const now = view.screenToWorld(0, 0);
+      still = now.x === before.x && now.y === before.y ? still + 1 : 0;
+      before = now;
+    }
+  });

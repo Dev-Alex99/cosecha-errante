@@ -101,7 +101,7 @@ Un viaje lleva tres cultivos (`w.seeds`, `seeds.ts`), y los demás se quedan en 
 
 **Lo que hace llorar** no detiene a un jefe: lo frena cada vez menos y, a los `TEARS.tires` ticks, sacude la cabeza y deja de notarlo un rato (`weepsOf`). Dos nubes no suman.
 
-El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo, su disparo o el aviso de un enemigo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`).
+El bot de `medio` planta todos los cultivos. Los demás solo conocen un cultivo, su disparo o el aviso de un enemigo cuando se lo enseñas (`strategies.ts`, `strategist.ts` y `CROP_OF` en `usage.ts`). Hasta dónde llega un disparo lo saben todos por `reach.ts`: su alcance más el radio de quien lo recibe.
 
 ## Añadir una mejora, un bioma, una orden o un dato de la partida
 

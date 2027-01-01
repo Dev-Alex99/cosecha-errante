@@ -131,11 +131,11 @@ export const OF_EACH_BOSS: Readonly<Record<BossKind, Things>> = {
   [Boss.LastQueen]: { code: ['boss', 'queen', 'fury'], drawings: ['return', 'feast', 'revenge', 'fury', 'farewell'] },
 };
 
-/** The crops whose things are needed: before it sets off, also those that can still be chosen. */
+/** The crops whose things are needed: while nobody plays, also those that can be chosen for the next journey. */
 export const seedsAhead = (
   { seeds, village }: Pick<RunState, 'seeds' | 'village'>,
   phase: number,
-): readonly CropKind[] => (phase === Phase.Lobby ? [...seeds, ...openedBy(village)] : seeds);
+): readonly CropKind[] => (phase === Phase.Playing ? seeds : [...seeds, ...openedBy(village)]);
 
 /** The part of a stretch from which the beast is close to its pass. There is at least a day and a night left. */
 export const CLOSE = 0.5;

@@ -143,6 +143,8 @@ describe('cuándo pide cada cosa, y dónde', () => {
     now.s.stock[Crop.Pumpkin] = 1;
     expect(say('feed', { ...now, ...mouth, crop: Crop.Pumpkin })).toBe('Dame calabaza, que tengo hambre');
     expect(say('feed', now)).toBe('Acércate, que tengo hambre');
+    // As close to its head as anybody can get.
+    expect(say('feed', { ...now, x: 288, y: 25, crop: Crop.Pumpkin })).toBe('Dame calabaza, que tengo hambre');
   });
 
   it('sin nada que darle, tiene hambre de lo que haya en la granja', () => {

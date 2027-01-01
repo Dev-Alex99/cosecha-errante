@@ -34,12 +34,12 @@ function table() {
   const go = (p: Player, to: { x: number; y: number }): void => void Object.assign(p.mover, { x: to.x, y: to.y });
   const feed = (p: Player): void => w.begin(p, Deed.Feed, Crop.Corn);
   /** Somebody already feeds it, and this player comes. */
-  const meet = (crop?: number): number | null => {
+  const meet = (crop?: number, to: { x: number; y: number } = MOUTH): number | null => {
     go(me, FAR);
     see();
     feed(other);
     see();
-    go(me, MOUTH);
+    go(me, to);
     return see(crop);
   };
   /** They leave, and all of that is long ago. */
@@ -53,6 +53,8 @@ function table() {
 
 it('tells whoever comes to the mouth with food who already feeds the beast', () => {
   expect(table().meet()).toBe(1);
+  // As close to its head as anybody can get.
+  expect(table().meet(undefined, { x: 288, y: 25 })).toBe(1);
 });
 
 it('says nothing to whoever was there first, nor when nobody else feeds it', () => {

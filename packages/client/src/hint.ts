@@ -2,11 +2,11 @@ import {
   BEAST,
   Btn,
   CROPS,
-  MOUTH,
   Phase,
   RUINS,
   choreAt,
   doorAt,
+  isAtMouth,
   type BuildingId,
   type CropKind,
   type Farm,
@@ -70,7 +70,7 @@ export function isDenied(
   const pressed = buttons & ~held,
     empty = farm.stock[crop] === 0;
   if (pressed & Btn.Use && empty) return true;
-  const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
+  const atMouth = isAtMouth(x, y);
   if (pressed & Btn.Interact && doorAt(farm, x, y) !== null)
     return choreAt(farm, village, x, y, crop as CropKind) === null;
   return (pressed & Btn.Interact) !== 0 && atMouth && (empty || farm.food >= BEAST.foodMax - 1);

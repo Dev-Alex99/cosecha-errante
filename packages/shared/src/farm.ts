@@ -1,4 +1,5 @@
 import {
+  ARENA_RX,
   BEAST,
   BED_PLOTS,
   COMPOST_GROWTH,
@@ -60,6 +61,13 @@ export function doorAt({ leg }: Pick<Farm, 'leg'>, x: number, y: number): Buildi
   return null;
 }
 
+/**
+ * Whether the beast can be fed from there. Its head is over the edge of the shell, so whoever goes from `MOUTH` to that
+ * edge only gets closer to it: until the edge it is as at that point. Towards the farm it goes no farther than `r`.
+ */
+export const isAtMouth = (x: number, y: number): boolean =>
+  x <= ARENA_RX && hypot(Math.min(0, x - MOUTH.x), y - MOUTH.y) < MOUTH.r;
+
 /** A single key: what it does depends on what is near. Null if it does nothing there. */
 export function choreAt(farm: Farm, village: Village, x: number, y: number, crop: CropKind): Chore | null {
   if (farm.phase !== Phase.Playing) return null;
@@ -69,7 +77,7 @@ export function choreAt(farm: Farm, village: Village, x: number, y: number, crop
     if (wants === 'relic') return { deed: Deed.Give, crop, plot: -1, building, relic: village.relics[0] };
     return wants && farm.stock[crop] > 0 ? { deed: Deed.Give, crop, plot: -1, building } : null;
   }
-  if (hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r)
+  if (isAtMouth(x, y))
     return farm.stock[crop] > 0 && farm.food < BEAST.foodMax - 1 ? { deed: Deed.Feed, crop, plot: -1 } : null;
   const plot = nearestPlot(farm.plots, x, y);
   if (plot < 0) return null;

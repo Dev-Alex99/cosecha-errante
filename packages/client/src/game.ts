@@ -6,7 +6,6 @@ import {
   Deed,
   Did,
   Ev,
-  MOUTH,
   Leg,
   Phase,
   SHOTS,
@@ -17,6 +16,7 @@ import {
   computeStats,
   copyMover,
   doorAt,
+  isAtMouth,
   createMover,
   decodeSnapshot,
   launchFlight,
@@ -438,7 +438,7 @@ export class Game {
     const me = playerOf(last, this.me);
     const farm = this.own.farm ?? last;
     const plot = me && !me.downed && last.phase === Phase.Playing ? nearestPlot(farm.plots, x, y) : -1;
-    const atMouth = Math.hypot(x - MOUTH.x, y - MOUTH.y) < MOUTH.r;
+    const atMouth = isAtMouth(x, y);
     const f = (this.drawn ??= createFrame({ a, b, t }, this.plots, this.news.here));
     f.a = a;
     f.b = b;

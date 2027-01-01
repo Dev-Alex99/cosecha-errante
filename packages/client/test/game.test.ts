@@ -266,11 +266,16 @@ it('lo que se dibuja y las pistas se ponen al día en cada cuadro', () => {
   expect(upgraded(1, Stage.Dry)).toBe('E · Regar maíz: inquieta 9 s');
   expect(upgraded(0, Stage.Dry)).toBe('E · Regar maíz');
   w.stock[Crop.Chili] = 6;
-  // At the mouth, nothing on the ground is offered.
-  Object.assign(mover, { x: MOUTH.x, y: MOUTH.y });
-  deliver(30);
-  expect(drawn.at(-1)!.hintPlot).toBe(-1);
-  expect(hints.at(-1)).toMatch(/^E · Dar chile: \+\d+ de comida, corre \d+ s más$/);
+  // At the mouth, and from there to its head, nothing on the ground is offered.
+  for (const at of [
+    { x: MOUTH.x, y: MOUTH.y },
+    { x: 288, y: 25 },
+  ]) {
+    Object.assign(mover, at);
+    deliver(30);
+    expect(drawn.at(-1)!.hintPlot).toBe(-1);
+    expect(hints.at(-1)).toMatch(/^E · Dar chile: \+\d+ de comida, corre \d+ s más$/);
+  }
   expect(tight.at(-1)).toBe(false);
 });
 

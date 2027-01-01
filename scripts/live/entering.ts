@@ -324,6 +324,36 @@ describe.concurrent('entering before the code of a game has arrived', { timeout:
     expect(asks - over).toBeGreaterThan(1000);
   });
 
+  it('whoever does what the beast asks for first, and only walks towards it, gets to feed it', async ({
+    expect,
+    door: { live },
+  }) => {
+    await live.open();
+    await live.forget();
+    const { page } = live;
+    const { world } = await live.play(0);
+    const me = world.players.get(0)!;
+    const units = (): number => world.stock.reduce((a, b) => a + b);
+    const asks = () => page.$eval('#lesson.on', (el) => el.textContent).catch(() => '');
+    await expect.poll(asks, { timeout: 15_000 }).toMatch(/Acércate, que tengo hambre$/);
+    const said = await page.evaluateHandle(() => {
+      const el = document.querySelector('#lesson > span')!,
+        texts: string[] = [];
+      new MutationObserver(() => texts.push(el.textContent)).observe(el, { childList: true });
+      return texts;
+    });
+    await page.keyboard.down('KeyD');
+    // All the way, until the edge of the shell does not let them go on.
+    await expect.poll(() => me.mover.x, { timeout: 15_000 }).toBeGreaterThan(287);
+    await expect.poll(asks).toMatch(/^E · Dame .+, que tengo hambre$/);
+    // It did not ask them to come closer again on their way there.
+    expect(await said.jsonValue()).toHaveLength(1);
+    const before = units();
+    await page.keyboard.press('KeyE');
+    await expect.poll(units).toBe(before - 1);
+    await page.keyboard.up('KeyD');
+  });
+
   it('whoever changes their mind while they go back gets only what they asked for last', async ({ expect, door }) => {
     const page = await door.open('arrives');
     const { code } = await door.live.play(0);

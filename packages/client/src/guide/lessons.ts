@@ -10,6 +10,7 @@ import {
   PLOTS,
   Phase,
   Stage,
+  isAtMouth,
   roomIn,
   type EnemyView,
   type PlayerView,
@@ -144,7 +145,7 @@ const eats = (now: Now): boolean => meal(now) !== undefined && now.s.food < BEAS
 /** At its mouth, or on the way there. */
 function asks(now: Now, near: string, away: string): Said {
   const crop = meal(now)!;
-  if (far(MOUTH, now.x, now.y) > MOUTH.r) return { press: 'walk', text: away };
+  if (!isAtMouth(now.x, now.y)) return { press: 'walk', text: away };
   if (crop !== now.crop) return { press: keyOf(now, crop), text: `Elige ${nameOf(crop)} para mí` };
   return { press: 'interact', text: near.replace('%', nameOf(crop)) };
 }

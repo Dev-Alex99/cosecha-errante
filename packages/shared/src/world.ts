@@ -320,8 +320,7 @@ export class World {
 
   /** Those of a player, by their id. Of whoever is no longer in the game, the ones everybody starts with. */
   statsOf(id: number): PlayerStats {
-    const p = this.players.get(id);
-    return computeStats(p?.upgrades ?? [], p?.guest);
+    return computeStats(this.players.get(id)?.upgrades ?? [], this.players.get(id)?.guest);
   }
 
   shell(): Readonly<ShellStats> {

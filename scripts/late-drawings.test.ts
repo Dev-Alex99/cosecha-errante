@@ -76,6 +76,7 @@ const ENOUGH: readonly ScenarioName[] = [
   'cebollas',
   'cebolla-despierta',
   'percances',
+  'canto-4',
 ];
 const ALL = Object.keys(SCENARIOS) as ScenarioName[];
 const PLACES = Object.values(Biome);
@@ -165,7 +166,6 @@ describe('without its drawings, and when they come late, the game goes on', () =
     expect([...missed.values()].flat().filter((clip) => !enough.has(clip))).toEqual([]);
     // Nobody can miss those of a biome: until it is all here, there is a meadow.
     const packs = new Set([...enough].map((clip) => LATE.get(clip)));
-    // Nor those of the workshop: until they are here, whoever burns or throws a stone is seen as always.
-    expect(LATER.filter((pack) => !packs.has(pack))).toEqual(['crafts']);
+    expect(LATER.filter((pack) => !packs.has(pack))).toEqual([]);
   });
 });

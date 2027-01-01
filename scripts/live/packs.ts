@@ -31,7 +31,7 @@ import {
 import type { Outline } from '../../packages/client/src/art/sheet.ts';
 import type { Later } from '../../packages/client/src/download.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, loaded, raiseWorkshop } from '../ver/live.ts';
+import { Live, loaded, raiseBoth } from '../ver/live.ts';
 import { parseOptions } from '../ver/options.ts';
 import type { Drawable } from '../ver/page.ts';
 import { ver } from '../ver/run.ts';
@@ -142,6 +142,7 @@ function damage(live: Live, cuts: Partial<Record<GamePack, number>>): string[] {
 /** One that is seen all the time in each pack. */
 const SEEN: Readonly<Record<(typeof LATER)[number], string>> = {
   crafts: 'gear.sling',
+  guests: 'guest.guitar',
   day: 'tick.walk',
   waking: 'waking-corn.rises',
   awakened: 'awakened-corn.walk',
@@ -306,10 +307,11 @@ describe.concurrent('the drawings that arrive later', { timeout: 60_000 }, () =>
       atThePass(world, biome, stretch);
       for (const name of packs) await arrive(name);
     }
-    // What the workshop makes, as soon as it stands.
+    // What the workshop and the inn give, as soon as they stand.
     expect(asked).toHaveLength(arrived);
-    raiseWorkshop(world);
+    raiseBoth(world);
     await arrive('crafts');
+    await arrive('guests');
     // All of them but that of the onion, which nobody carries here.
     expect(asked.toSorted()).toEqual(LATER.filter((name) => name !== 'onion').toSorted());
 

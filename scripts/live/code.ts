@@ -20,7 +20,7 @@ import type { Later } from '../../packages/client/src/download.ts';
 import type { Lands } from '../../packages/client/src/render/lands.ts';
 import type { View } from '../../packages/client/src/render/view.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
-import { Live, hurryParts, raiseWorkshop } from '../ver/live.ts';
+import { Live, hurryParts, raiseBoth } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
 
 /** The code that arrives once the menu is seen, each part before its moment, over a network that does not bring it as it should. */
@@ -41,8 +41,8 @@ const FIRST = 'play';
 /** Those that come with the menu, and those that are there when a game starts. */
 const MENU = [FIRST, 'solo', ...WITH_MENU].toSorted(),
   ROAD = [FIRST, 'solo', ...OF_THE_ROAD.code].toSorted();
-/** Those of a journey with the usual crops: that of the onion is for whoever carries it, and that of the workshop, once it stands. */
-const USUAL = PARTS.filter((name) => name !== 'onion' && name !== 'crafts'),
+/** Those of a journey with the usual crops, and with no workshop. */
+const USUAL = PARTS.filter((name) => !['onion', 'gear', 'crafts'].includes(name)),
   /** Through the forest and the volcano: nobody asks there for whoever waits in the ice. */
   WARM = USUAL.filter((name) => name !== 'hunger'),
   /** Only through the volcano, before the last stretch: there the Queen does not come. */
@@ -128,10 +128,12 @@ const it = test.extend<{ road: Road }>({
             // Whoever makes its sounds must have come too.
             boss: sound?.library.sounds.queenClimb,
             choices: game.cast?.['works'],
-            crafts: game.cast?.['players'].gear,
+            crafts: game['crafts'],
             ember: sound?.library.sounds.emberClimb,
             epilogue: game.epilogue,
             fury: sound?.library.sounds.queenShed,
+            gear: game.cast?.['players'].gear,
+            guests: game.cast?.['songs'],
             guide: document.querySelector('#lesson'),
             hunger: sound?.library.sounds.hungerClimb,
             lands: game.countries,
@@ -175,15 +177,16 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     await expect.poll(live.tick).toBeGreaterThan(world.tick + 10);
     expect(parts()).toEqual(ROAD);
     world.distance = BEAST.journey * CLOSE;
-    await expect.poll(here).toEqual([...ROAD, 'boss', 'epilogue', 'fury', 'pass', 'queen'].toSorted());
+    const near = [...ROAD, 'boss', 'epilogue', 'fury', 'pass', 'queen'];
+    await expect.poll(here).toEqual(near.toSorted());
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
-    await expect.poll(here).toEqual(USUAL.filter((name) => name !== 'ember' && name !== 'hunger'));
+    await expect.poll(here).toEqual([...near, 'guests', 'vigil', 'village'].toSorted());
     expect(asked.map(partOf)).not.toContain('ember');
     Object.assign(walks(world, CLOSE), { leg: Leg.Road });
     await expect.poll(here).toEqual(WARM);
     walks(world, CLOSE, Biome.Ice);
     await expect.poll(here).toEqual(USUAL);
-    raiseWorkshop(world);
+    raiseBoth(world);
     await expect.poll(here).toEqual(PARTS.filter((name) => name !== 'onion'));
     expect(twice(asked)).toEqual([]);
     expect(errors).toEqual([]);

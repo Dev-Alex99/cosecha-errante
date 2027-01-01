@@ -13,6 +13,8 @@ export const GAME: RunResult = {
   harvested: { ripe: 0, restless: 0, ground: 0 },
   plants: { ripe: 0, restless: 0 },
   meals: 0,
+  dark: { shot: 0, fed: 0, atMouth: 0 },
+  sung: 0,
   suffered: 0,
   tale: { days: [], ran: 0, healed: 0, players: [] },
   shot: [0, 0, 0],

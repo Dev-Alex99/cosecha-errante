@@ -51,11 +51,15 @@ async function tap(page: Page, sel: string): Promise<void> {
 }
 
 /** All of it with taps: a mouse that moves takes the buttons away. */
-async function begin(page: Page, way: '#create' | '#solo', before = (): void => {}): Promise<void> {
+async function begin(
+  page: Page,
+  way: '#create' | '#solo',
+  before: () => void | Promise<void> = () => {},
+): Promise<void> {
   await page.waitForSelector('body.touch');
   await page.tap(way);
   await page.waitForSelector('#lobby[open]');
-  before();
+  await before();
   await page.tap('#go');
   await page.waitForSelector('#lobby:not([open])');
   await page.waitForSelector('#touch');
@@ -277,20 +281,26 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
   });
 
   it('no button is small or over another thing, and playing moves nothing of the page', async ({ expect, live }) => {
-    const { page } = live,
-      { world } = await play(live);
+    await live.calm();
+    const { page } = live;
+    await begin(page, '#create', async () => {
+      const code = new URL(page.url()).searchParams.get('sala')!;
+      // The list of who plays is as long as it can be.
+      for (const name of ['Ana', 'Sole', 'Bernardina']) await live.joinRoom(code, name);
+    });
+    const world = worldOf(live);
     for (let i = 0; i < SAP.opens[0]; i++) world.killEnemy(world.spawnEnemy(EnemyKind.Corn, 0, 100)!);
-    await page.waitForSelector('#sap.waits');
-    for (const [width, height] of [
-      [844, 390],
-      [667, 375],
-    ]) {
-      await onPhone(page, width, height);
-      const { small, over, out } = await page.evaluate(() => {
-        const all = [...document.querySelectorAll('.round, .slot, .pick, #beast, #alarm:not(:empty), #trip')].filter(
-          (el) => el.checkVisibility(),
+    await page.waitForSelector('.pick.waits');
+    const wrong = () =>
+      page.evaluate(() => {
+        const seen = '.round, .slot, .pick, #beast, #alarm:not(:empty), #trip, #cards:not([hidden]) button';
+        const all = [...document.querySelectorAll<HTMLElement>(seen)].filter((el) =>
+          el.checkVisibility({ visibilityProperty: true }),
         );
-        const boxes = all.map((el) => ({ name: el.id || el.className, box: el.getBoundingClientRect() }));
+        const boxes = all.map((el) => ({
+          name: el.id || el.dataset.zone || el.className || el.textContent,
+          box: el.getBoundingClientRect(),
+        }));
         return {
           small: boxes.filter(({ box }) => box.width < 44 || box.height < 44).map(({ name }) => name),
           out: boxes
@@ -304,8 +314,29 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
           ),
         };
       });
-      expect({ small, over, out }).toEqual({ small: [], over: [], out: [] });
-    }
+    const everywhere = async (): Promise<void> => {
+      for (const [width, height] of [
+        [844, 390],
+        [780, 300],
+        [740, 320],
+        [667, 375],
+        [568, 320],
+        // Upright and wide enough for nobody to be asked to turn it.
+        [600, 960],
+      ]) {
+        await onPhone(page, width, height);
+        await expect.poll(wrong, { message: `${width}x${height}` }).toEqual({ small: [], over: [], out: [] });
+      }
+    };
+    await everywhere();
+    await tap(page, '.pick');
+    await page.waitForSelector('#cards:not([hidden]) button');
+    await everywhere();
+    await tap(page, '.pick');
+    await page.waitForSelector('#cards[hidden]');
+    await onPhone(page);
+    // And the farmer is larger than with a mouse in a window of that size: see `gameScale`.
+    await expect.poll(() => page.evaluate(() => (window.__ce!.view as unknown as { scale: number }).scale)).toBe(1.3);
     // Two fingers that open, two quick touches and one that stays.
     const [a, b] = [await page.touchscreen.touchStart(300, 200), await page.touchscreen.touchStart(340, 200)];
     await a.move(150, 200);
@@ -376,6 +407,32 @@ describe.concurrent('with the fingers', { timeout: 60_000 }, () => {
       await look('end', '#lobby');
       expect(Object.entries(small).filter(([, those]) => those.length > 0)).toEqual([]);
     });
+
+  it('with an inn, and whoever fits in the room, what sets off is seen in the lowest phones', async ({
+    expect,
+    live,
+  }) => {
+    await live.calm();
+    const { page } = live;
+    await page.waitForSelector('body.touch');
+    await page.tap('#create');
+    await page.waitForSelector('#lobby.grown[open]');
+    const code = new URL(page.url()).searchParams.get('sala')!;
+    for (const name of ['Ana', 'Sole', 'Bernardina']) await live.joinRoom(code, name);
+    worldOf(live).setVillage(INN);
+    await page.waitForSelector('#guests:not([hidden])');
+    for (const [width, height] of [
+      [780, 300],
+      [740, 320],
+      [568, 320],
+    ]) {
+      await onPhone(page, width, height);
+      const hidden = () =>
+        page.$eval('#go', (el) => Math.max(0, Math.round(el.getBoundingClientRect().bottom) - innerHeight));
+      await expect.poll(hidden, { message: `${width}x${height}` }).toBe(0);
+      expect(await tooSmall(page, '#lobby'), `${width}x${height}`).toEqual([]);
+    }
+  });
 
   it('whoever only has a mouse downloads nothing of it, until they touch a screen', async ({ expect, live }) => {
     const { page } = live;

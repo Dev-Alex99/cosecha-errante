@@ -166,3 +166,15 @@ body:has(#lobby.grown[open]) #hud {
     margin-top: 8px;
   }
 }
+/* In the lowest phones, what sets off has to be seen without moving the page: what is left says it all by itself. */
+@media (pointer: coarse) and (max-height: 340px) {
+  #lobby.tight.shared #lobbyText,
+  #lobby.tight #difficulty :is(small, legend) {
+    display: none;
+  }
+  /* As high as a fingertip is what is pressed, and not what is said of it. */
+  #lobby.tight #guests p {
+    margin-block: -4px;
+    pointer-events: none;
+  }
+}

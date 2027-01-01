@@ -81,7 +81,7 @@ export { CHILI_CONE, SLOW_FIRE } from './crops/chili.ts';
 export { CORN_SHOT } from './crops/corn.ts';
 export { TEARS, Weeps, bossPace, dry, isInTears, pierces, weepsOf } from './crops/onion.ts';
 export { BOMB } from './crops/pumpkin.ts';
-export { BRISTLES, DECOY } from './crops/turnip.ts';
+export { BRISTLES, BURST, DECOY } from './crops/turnip.ts';
 export { EMBER_BLOWS } from './enemies/ember-colossus.ts';
 export { LAVA, isInLava } from './enemies/ember-lava.ts';
 export { FROST, isInFrost } from './enemies/hunger-ice.ts';

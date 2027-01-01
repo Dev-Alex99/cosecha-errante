@@ -16,6 +16,7 @@ import {
   type Enemy,
   type Projectile,
 } from '../src/index.ts';
+import { gnaw } from '../src/content/crops/turnip.ts';
 import { FIRST_REIGN, nestQueen } from '../src/content/enemies/nest-queen.ts';
 import { besideLava } from '../src/content/minds/ember-lava.ts';
 import { born, decoys, playing, run, stick } from './turnip-world.ts';
@@ -76,6 +77,34 @@ describe('a turnip that a boss finds', () => {
     while (boss.state === 'eat') w.step();
     expect(boss).toMatchObject({ state: 'reel', brood: 0 });
     expect(boss.hp).toBeGreaterThan(next);
+  });
+
+  it('bursts only if its time is over: not in the mouth of a boss, nor in the lava', () => {
+    const { w, boss } = facing(EnemyKind.NestQueen, 'eat');
+    const lures = [stick(w, boss.x, boss.y + QUEEN.behind), stick(w, -160, 130)];
+    const ticks = lures.map(({ x, y }) => born(w, EnemyKind.Tick, x, y + 30));
+    w.launch({ kind: Shot.Swell, owner: -1, x: -160, y: 130, vx: 0, vy: 0, life: 3, damage: 0, hits: 1 });
+    while (decoys(w) > 0) {
+      lures.forEach(({ x, y }, i) => Object.assign(ticks[i], { x, y: y + 30, cooldown: 9 }));
+      w.step();
+      // As if many had bitten them already.
+      for (const lure of lures) Object.assign(lure, { damage: 90 });
+    }
+    expect(lures.every(({ life }) => life < 0)).toBe(true);
+    expect(ticks.map(({ hp }) => hp)).toEqual([30, 30]);
+  });
+
+  it('takes no part of her life from a boss with its thorns either', () => {
+    const { w, boss } = facing(EnemyKind.NestQueen, 'reel');
+    const next = boss.maxHp * FIRST_REIGN.steps[0][0];
+    boss.hp = Math.ceil(next) + 3;
+    const lure = stick(w, boss.x + 10, boss.y);
+    gnaw(lure, 9);
+    lure.life = 1;
+    run(w, 1);
+    expect(boss.hp).toBeLessThan(Math.ceil(next) + 3);
+    expect(boss.hp).toBeGreaterThan(next);
+    expect(boss.brood).toBe(0);
   });
 
   it.each([

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BEAST,
   BRISTLES,
+  BURST,
   BURROW,
   Biome,
   Btn,
@@ -24,6 +25,7 @@ import {
   sec,
   type Enemy,
 } from '../src/index.ts';
+import { gnaw } from '../src/content/crops/turnip.ts';
 import { worksOf } from '../src/village.ts';
 import { born, decoys, playing, run, stick } from './turnip-world.ts';
 
@@ -151,6 +153,36 @@ describe('a turnip that is thrown', () => {
     const { kills } = w.players.get(0)!;
     while (w.enemies.includes(tick)) w.step();
     expect(w.players.get(0)!.kills).toBe(kills + 1);
+  });
+
+  it.each([
+    [0, 30],
+    [1, 20],
+    [2, 10],
+    [3, 0],
+  ])(
+    'bursts into thorns when its time is over, and the more it has been bitten the more it hurts: %i',
+    (bites, left) => {
+      const w = playing(),
+        lure = stick(w, 100);
+      gnaw(lure, bites);
+      const near = born(w, EnemyKind.Tick, 100 + BURST.radius, 0),
+        far = born(w, EnemyKind.Tick, 100 + BURST.radius + 20, 0);
+      lure.life = 1;
+      run(w, 1);
+      expect(near.hp).toBe(left);
+      expect(far.hp).toBe(30);
+      expect(w.players.get(0)!.kills).toBe(left === 0 ? 1 : 0);
+    },
+  );
+
+  it('is seen to swell before it bursts, however many bite it, and then no bite takes anything from it', () => {
+    const lure = stick(playing(), 100);
+    gnaw(lure, 50);
+    expect(lure.life).toBe(DECOY.swells);
+    const { damage } = lure;
+    gnaw(lure, 3);
+    expect(lure).toMatchObject({ life: DECOY.swells, damage });
   });
 
   it('means nothing to an awakened plant', () => {

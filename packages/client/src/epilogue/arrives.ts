@@ -16,7 +16,7 @@ import { ARRIVES, SCRIPTS } from './script.ts';
  */
 export const RAISED: Readonly<Record<BuildingId, { x: number; stages: readonly ClipName[] }>> = {
   [Building.Granary]: { x: -62, stages: ['granary.first', 'granary.second', 'granary.third'] },
-  [Building.Workshop]: { x: 112, stages: ['workshop.first'] },
+  [Building.Workshop]: { x: 112, stages: ['workshop.first', 'workshop.second'] },
   [Building.Lookout]: { x: -190, stages: ['lookout.first'] },
   [Building.Seedhouse]: { x: 0, stages: [] },
   [Building.Inn]: { x: 178, stages: ['inn.first'] },

@@ -47,7 +47,7 @@ beforeEach(() => {
 const cues = (): string[] => heard.map(({ cue }) => cue);
 
 /** As far from the mouth as it can be thrown from, where there is no plot. */
-const AFAR = { x: MOUTH.x - 60, y: MOUTH.y + 105 };
+const AFAR = { x: MOUTH.x - 50, y: MOUTH.y + 92 };
 /** Both players of the table go as that one, and stand there. */
 function sit(guest: GuestId, at: { x: number; y: number }) {
   const t = table();

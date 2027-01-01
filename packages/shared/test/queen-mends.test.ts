@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { ENEMIES, EnemyKind, FIRST_REIGN, LAST_REIGN, NO_OWNER, sec, type Enemy, type World } from '../src/index.ts';
+import {
+  ENEMIES,
+  EnemyKind,
+  FIRST_REIGN,
+  LAST_REIGN,
+  Nest,
+  NO_OWNER,
+  sec,
+  type Enemy,
+  type World,
+} from '../src/index.ts';
 import { bare, facing, live, until } from './queen-scene.ts';
 
 const { mends } = FIRST_REIGN;
@@ -29,7 +39,7 @@ describe('si nadie la ataca, la Reina del nido se rehace', () => {
     expect(queen.state).toBe('walk');
     expect(queen.hp / queen.maxHp).toBeCloseTo(0.5 + mends!.part);
     // Nothing else comes of it.
-    expect(w.enemies.filter(({ kind }) => kind === EnemyKind.Nest)).toEqual([]);
+    expect(w.enemies.filter(({ kind }) => kind === Nest.Brood)).toEqual([]);
   });
 
   it('hasta que pasa el plazo, no', () => {
@@ -130,6 +140,18 @@ describe('el fuego que le prende alguien es un ataque: su vestido es de papel', 
     }
     // What has burnt sets the wait back.
     until(w, () => queen.state === 'mend', 14);
+  });
+
+  it('tampoco delante de un equipo, a cuya Reina el fuego le quita poco', () => {
+    const { w, queen } = hurt();
+    Object.assign(queen, { hp: 5000, maxHp: 10_000 });
+    lit(queen, 3);
+    for (let i = 0; i < sec(2); i++) {
+      live(w);
+      expect(queen.state).not.toBe('mend');
+    }
+    // As soon as it goes out, she does.
+    until(w, () => queen.state === 'mend', 1.2);
   });
 
   it('si empieza a arder a mitad, se corta como con un golpe', () => {

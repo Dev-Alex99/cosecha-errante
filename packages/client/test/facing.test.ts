@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { BEAST, EnemyKind, Leg, Phase, World, decodeSnapshot, encodeSnapshot, sec, type Snapshot } from '@ce/shared';
-import { Fewer } from '../src/facing.ts';
+import { Facing, Fewer } from '../src/facing.ts';
 import './all-cards.ts';
 
 const QUEEN = 'Son menos: la Reina irá perdiendo fuerza';
@@ -89,4 +89,19 @@ it('con otro jefe empieza de nuevo, y de quien ya no estaba cuando llegó no dic
   after(1);
   w.setAbsent(2, true);
   expect(after(1)).toMatch(/^Son menos: .*Rescoldo irá perdiendo fuerza$/);
+});
+
+it('lo que solo sirve mientras lo hace, como cortar a la Reina cuando se rehace, no espera; lo demás, sí', () => {
+  const { w } = table();
+  const told = (state: string): boolean[] => {
+    const now: boolean[] = [];
+    w.enemies.find(({ kind }) => kind === EnemyKind.NestQueen)!.state = state;
+    const hud = {
+      tip: (_text: string, _seconds?: number, hurries = false) => void now.push(hurries),
+      advise: () => false,
+    };
+    new Facing().explain(hud, decodeSnapshot(encodeSnapshot(w)));
+    return now;
+  };
+  expect([told('mend'), told('eat'), told('walk')]).toEqual([[true], [false], []]);
 });

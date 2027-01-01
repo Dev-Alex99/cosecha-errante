@@ -108,7 +108,7 @@ export interface Reign {
 }
 
 /** Where it ends lies on the ground until she sets off. */
-export const rush: ShotDef = { predicted: false, stays() {} };
+export const rush: ShotDef = { predicted: false, stays: true };
 
 export function queen(reign: Reign): BossDef<QueenState> {
   const { name, hp, damage, aims, radius, tall, toughness } = reign;

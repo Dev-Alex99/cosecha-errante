@@ -14,10 +14,11 @@ import {
 } from '../../config.ts';
 import { Ev, NO_OWNER, type Enemy, type Plot } from '../../entities.ts';
 import type { World } from '../../world.ts';
-import { TEARS, bossPace } from '../crops/onion.ts';
+import { TEARS } from '../crops/onion.ts';
 import type { ShotBirth } from '../defs.ts';
 import { COMMON, LOOSE, type Common, type Loose } from '../enemies/states.ts';
 import { hypot, isWithin } from '../../hypot.ts';
+import { bossPace } from './onion.ts';
 
 type Point = Record<'x' | 'y', number>;
 

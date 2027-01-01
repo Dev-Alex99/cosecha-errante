@@ -31,17 +31,7 @@ interface Point {
 export const isInSob = (s: Point, at: Point, margin = 0): boolean =>
   ((at.x - s.x) / (SOB.rx + margin)) ** 2 + ((at.y - s.y) / (SOB.ry + margin)) ** 2 < 1;
 
-export const sob: ShotDef = {
-  predicted: false,
-  stays(w, s) {
-    if (s.life % SOB.every !== 0) return;
-    for (const p of w.players.values()) if (isInSob(s, p.mover)) w.hurtPlayer(p, s.damage);
-    for (const e of w.targets()) {
-      const { family } = w.defOf(e);
-      if ((family === 'parasite' || family === 'boss') && isInSob(s, e)) w.trample(e, SOB.soaks, 0, 0, 0);
-    }
-  },
-};
+export const sob: ShotDef = { predicted: false, stays: true };
 
 export const awakenedOnion: AwakenedDef<Common | Loose> = {
   family: 'awakened',

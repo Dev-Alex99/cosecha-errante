@@ -1,6 +1,7 @@
 import { DT } from '../config.ts';
-import { CHILI_CONE, ENEMIES, SLOW_FIRE, dry } from '../content/index.ts';
+import { CHILI_CONE, ENEMIES, SLOW_FIRE } from '../content/index.ts';
 import { MINDS } from '../content/minds/index.ts';
+import { dry } from '../content/minds/onion.ts';
 import { clampToArena } from '../movement.ts';
 import { hypot } from '../hypot.ts';
 import type { Enemy } from '../entities.ts';

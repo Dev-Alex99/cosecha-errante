@@ -1,12 +1,15 @@
-import { PLOTS, Stage, sec } from '../../config.ts';
-import { NO_OWNER, type Enemy } from '../../entities.ts';
+import { LANTERNS, PLOTS, Stage, sec } from '../../config.ts';
+import { NO_OWNER, type Enemy, type Projectile } from '../../entities.ts';
 import { isWithin } from '../../hypot.ts';
+import { angleDiff } from '../../movement.ts';
 import type { World } from '../../world.ts';
 import { FROST, isInFrost } from '../enemies/hunger-ice.ts';
 import { Shot } from '../ids.ts';
+import { isItsNight } from './ember-lava.ts';
 import { richest } from './moves.ts';
 
-// Where the White Hunger calls the frost, and what it does to the store. All of it goes away with her.
+// Where the White Hunger calls the frost, what it does to the beds and to the store, and what a flame melts of it. All of it
+// goes away with her.
 
 /** Of the store. */
 export const LARDER = {
@@ -21,6 +24,19 @@ export const LARDER = {
 export function callFrost(w: World, { x, y }: { x: number; y: number }): void {
   const { warns: life, damage } = FROST;
   w.launch({ kind: Shot.Frost, owner: NO_OWNER, x, y, vx: 0, vy: 0, life, damage, hits: 1 });
+}
+export function freeze(w: World, { x, y, damage }: Projectile): void {
+  if (!isItsNight(w)) return;
+  for (let i = 0; i < w.plots.length; i++) if (isInFrost(PLOTS[i], x, y)) w.plots[i].frozen = true;
+  for (const p of w.players.values()) if (isInFrost(p.mover, x, y)) w.hurtPlayer(p, damage);
+}
+/** A flame from there melts the ice of what is ahead, and lights the lanterns that she has put out. */
+export function warm(w: World, x: number, y: number, aim: number, reach: number, halfAngle: number): void {
+  const isWarm = (at: { x: number; y: number }): boolean =>
+    isWithin(at.x - x, at.y - y, reach) &&
+    (isWithin(at.x - x, at.y - y, 14) || Math.abs(angleDiff(Math.atan2(at.y - y, at.x - x), aim)) < halfAngle);
+  for (let i = 0; i < w.plots.length; i++) if (w.plots[i].frozen && isWarm(PLOTS[i])) w.plots[i].frozen = false;
+  if (w.dimmed.some((i) => isWarm(LANTERNS[i]))) w.dimmed = w.dimmed.filter((i) => !isWarm(LANTERNS[i]));
 }
 /** Somebody has cut her breath short: what was on its way does not come. */
 export function callOff(w: World): void {

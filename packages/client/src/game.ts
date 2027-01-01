@@ -317,7 +317,7 @@ export class Game {
    */
   private ghost({ seq }: PlayerInput, shot: Volley[number]): void {
     const { life } = shot;
-    const late = SHOTS[shot.kind].land ? this.lateness() : 0;
+    const late = SHOTS[shot.kind].lands ? this.lateness() : 0;
     this.ghosts.push({ ...shot, struck: 0, seq, pace: life / (life + late) });
   }
 

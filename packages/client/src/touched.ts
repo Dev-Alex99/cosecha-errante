@@ -16,6 +16,6 @@ export const flown = (ghosts: readonly Ghost[], s: Snapshot): Ghost[] =>
   ghosts.filter((g) => {
     stepFlight(g, g.pace);
     if (g.life <= ALMOST) return false;
-    const e = SHOTS[g.kind].land ? undefined : touched(g, s);
+    const e = SHOTS[g.kind].lands ? undefined : touched(g, s);
     return !e || goesOn(g, e);
   });

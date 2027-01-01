@@ -1,5 +1,6 @@
 import { PLAYER } from '../config.ts';
 import { ENEMIES, SHOTS, canBeHit } from '../content/index.ts';
+import { LANDINGS, STAYS } from '../content/minds/index.ts';
 import { NO_OWNER, type Projectile } from '../entities.ts';
 import { goesOn, reaches } from '../flight.ts';
 import { isWithin } from '../hypot.ts';
@@ -23,13 +24,13 @@ export function stepProjectiles(w: World): void {
   const left = walk(all, (s) => {
     stepFlight(s);
     const def = SHOTS[s.kind];
-    if (def.land) {
+    if (def.lands) {
       if (s.life > 0) return true;
-      def.land(w, s);
+      LANDINGS[s.kind]!(w, s);
       return false;
     }
     if (def.stays) {
-      def.stays(w, s);
+      STAYS[s.kind]!(w, s);
       return s.life > 0;
     }
     if (s.owner === NO_OWNER) {

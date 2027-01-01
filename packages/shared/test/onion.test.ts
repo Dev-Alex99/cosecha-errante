@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { bossPace } from '../src/content/minds/onion.ts';
 import {
   BOMB,
   Btn,
@@ -10,15 +11,14 @@ import {
   Ev,
   MOUTH,
   PLOTS,
-  SHOTS,
   SOB,
+  STAYS,
   Shot,
   Stage,
   TEARS,
   Upgrade,
   Weeps,
   World,
-  bossPace,
   computeStats,
   decodeSnapshot,
   encodeSnapshot,
@@ -390,7 +390,7 @@ describe('the awakened onion', () => {
       // As they are when its turn comes: nobody has moved.
       Object.assign(mover, { x, y: 0 });
       Object.assign(boss, { x, y: 0 });
-      SHOTS[Shot.Sob].stays!(w, w.projectiles[0]);
+      STAYS[Shot.Sob]!(w, w.projectiles[0]);
       const spent = [100 - me.hp, ...all.map((e) => e.maxHp - e.hp)];
       w.enemies = [boss];
       return spent;

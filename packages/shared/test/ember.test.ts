@@ -15,8 +15,8 @@ import {
   PLAYER,
   PLOTS,
   Phase,
-  SHOTS,
   STRETCHES,
+  LANDINGS,
   Shot,
   Stage,
   isGrown,
@@ -293,7 +293,7 @@ describe('la lava', () => {
     for (const over of [{ leg: Leg.Road }, { phase: Phase.Lost }]) {
       const { w } = called((w) => plant(w, 1, Stage.Ripe));
       Object.assign(w, over);
-      for (const swell of pools(w, Shot.Swell)) SHOTS[Shot.Swell].land!(w, swell);
+      for (const swell of pools(w, Shot.Swell)) LANDINGS[Shot.Swell]!(w, swell);
       expect(w.plots[1].stage).toBe(Stage.Ripe);
       expect(pools(w, Shot.Lava)).toEqual([]);
     }

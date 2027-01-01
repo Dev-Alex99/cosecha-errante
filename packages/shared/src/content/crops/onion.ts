@@ -1,6 +1,5 @@
 import { DT, sec } from '../../config.ts';
 import type { Enemy } from '../../entities.ts';
-import type { World } from '../../world.ts';
 import { hypot } from '../../hypot.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
 import { Awakened, Shot } from '../ids.ts';
@@ -46,55 +45,8 @@ export function weepsOf({ crying, wept }: Eyes): Weeps {
   return wept > TEARS.tires / 2 ? Weeps.Less : Weeps.Yes;
 }
 
-/** What is left of the speed of a boss. */
-export const bossPace = ({ crying, wept }: Eyes): number =>
-  crying === 0 ? 1 : TEARS.boss + (1 - TEARS.boss) * Math.min(1, wept / TEARS.tires);
-
-/** Only once in the same tick, however many clouds it is in. A boss also tires, and in the end does not notice them. */
-function sting(w: World, e: Enemy, by: number): void {
-  if (e.crying === 2 || weepsOf(e) === Weeps.Dry) return;
-  if (w.defOf(e).family === 'boss' && ++e.wept > TEARS.tires) {
-    e.wept = TEARS.tires + TEARS.dries;
-    return;
-  }
-  e.crying = 2;
-  e.lastHitBy = by;
-  e.hp -= TEARS.stings * DT;
-  if (e.hp <= 0) w.killEnemy(e);
-}
-
-/** One tick less of it. */
-export function dry(e: Enemy, tick: number): void {
-  if (e.wept > TEARS.tires) {
-    e.wept--;
-    // As new.
-    if (e.wept === TEARS.tires) e.wept = 0;
-  } else if (e.wept > 0 && tick % TEARS.forgets === 0) e.wept--;
-}
-
-export const thrownOnion: ShotDef = {
-  predicted: true,
-  land(w, s) {
-    for (const e of w.targets()) {
-      // A nest has no eyes.
-      if (w.defOf(e).family === 'nest') continue;
-      const dx = e.x - s.x,
-        dy = e.y - s.y;
-      if (isInTears(s, e, w.defOf(e).radius)) w.hurtEnemy(e, s.damage, dx, dy, 0, s.owner);
-    }
-    const { tearTicks: life } = w.statsOf(s.owner);
-    w.launch({ kind: Shot.Tears, owner: s.owner, x: s.x, y: s.y, vx: 0, vy: 0, life, damage: 0, hits: 1 });
-  },
-};
-
-export const tears: ShotDef = {
-  predicted: false,
-  stays(w, s) {
-    for (const e of w.targets()) {
-      if (w.defOf(e).family !== 'nest' && isInTears(s, e)) sting(w, e, s.owner);
-    }
-  },
-};
+export const thrownOnion: ShotDef = { predicted: true, lands: true };
+export const tears: ShotDef = { predicted: false, stays: true };
 
 /** It always takes the same to land. */
 function volley({ mover: { x, y } }: Shooter, { ax, ay }: { ax: number; ay: number }): Volley {
@@ -118,8 +70,5 @@ export const onion: CropDef = {
   start: 2,
   looted: false,
   awakened: Awakened.Onion,
-  use(w, p, input) {
-    for (const shot of volley(p, input)) w.launch({ owner: p.id, ...shot });
-  },
   volley,
 };

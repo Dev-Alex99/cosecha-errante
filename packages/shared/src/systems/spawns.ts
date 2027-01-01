@@ -143,7 +143,7 @@ function startDay(w: World, wave: Wave): void {
 /** What a boss had called to the ground goes away with its night: nobody has to keep away from it any more. */
 function clearGround(w: World): void {
   w.projectiles = w.projectiles.filter(
-    ({ kind, owner }) => owner !== NO_OWNER || !('land' in SHOTS[kind] || 'stays' in SHOTS[kind]),
+    ({ kind, owner }) => owner !== NO_OWNER || !(SHOTS[kind].lands || SHOTS[kind].stays),
   );
 }
 

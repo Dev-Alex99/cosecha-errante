@@ -9,7 +9,7 @@ import {
   OF_EACH_BOSS,
   OF_THE_PASS,
   OF_THE_ROAD,
-  OF_THE_SCENE,
+  OF_THE_END,
   OF_THE_VILLAGE,
 } from '../../packages/client/src/coming.ts';
 import outlines from '../../packages/client/src/art/packed/outlines.json' with { type: 'json' };
@@ -46,14 +46,17 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => opened.close());
 
-const [, ...REST] = PACKS;
-/** Those of a game. The ones of the scene that opens it have their own tests: see entrance.ts. */
-const LATER = REST.filter((name) => !(OF_THE_SCENE as readonly string[]).includes(name));
+/** Those of a game. */
+const [, ...LATER] = PACKS;
 /** Those that are asked for when a game starts. */
 const ROAD = OF_THE_ROAD.drawings;
 /** After them, at the pass of the forest, of the volcano, of the ice and at the last one, where the Queen comes back too. */
 const ENDS = [
-  [Biome.Forest, 0, [...OF_THE_PASS.drawings, ...OF_EACH_BOSS[Boss.NestQueen].drawings, ...OF_THE_VILLAGE.drawings]],
+  [
+    Biome.Forest,
+    0,
+    [OF_THE_PASS, OF_EACH_BOSS[Boss.NestQueen], OF_THE_VILLAGE, OF_THE_END].flatMap(({ drawings }) => drawings),
+  ],
   [Biome.Volcano, 1, OF_EACH_BOSS[Boss.EmberColossus].drawings],
   [Biome.Ice, 1, OF_EACH_BOSS[Boss.WhiteHunger].drawings],
   [Biome.Ice, STRETCHES - 1, OF_EACH_BOSS[Boss.LastQueen].drawings],

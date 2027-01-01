@@ -83,7 +83,7 @@ const makerOf = (seq: number): number => -seq;
 
 /** Une red, predicción e interpolación. No sabe nada de WebSockets ni de Pixi por dentro. */
 export class Game {
-  onPhase: (phase: number, falls: number) => void = () => {}; // `falls`: see `fallsFor`
+  onPhase: (phase: number, falls: number) => void = () => {}; // `falls`: see `fallsFor`. Less than 0: nobody saw it here.
   /** Each snapshot. `turns`: midday, dusk, midnight or dawn has come. Its sounds have already been asked for. */
   onStep: (s: Snapshot, turns: boolean) => void = () => {};
   /** What the server says of the run, when the screen gets to that moment and not when the news arrive. */
@@ -246,7 +246,7 @@ export class Game {
       this.phase = s.phase;
       this.news.begin(s);
       if (s.phase === Phase.Playing) this.hud.begin();
-      this.onPhase(s.phase, (before && this.journey?.fallsFor(before, s)) ?? 0);
+      this.onPhase(s.phase, before ? (this.journey?.fallsFor(before, s) ?? 0) : -1);
     }
     // Nobody has seen what came before, or nobody looks: there is nothing to wait for.
     if (unseen) this.showRuns(Infinity);

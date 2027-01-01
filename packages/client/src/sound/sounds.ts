@@ -267,11 +267,14 @@ export interface Loop {
 /**
  * When a file is needed, in the order in which it matters. `menu`: with the page open. `game`: as soon as there is one,
  * and before its first night. `end`: near the end of the journey, good or bad. `boss`, `ember` and `hunger`: at the pass where that
- * boss waits. `return`: at the last one, before the Queen comes back. `village`: on the way down to it. `entrance`: while the scene that opens the game is told. `day` and `night`: what plays then. `occasions.ts` says when each one comes.
+ * boss waits. `return`: at the last one, before the Queen comes back. `village`: on the way down to it. `entrance`: while the
+ * scene that opens the game is told. `hill`: then, and near the end, for the two that close it. `day` and `night`: what plays
+ * then. `occasions.ts` says when each one comes.
  */
 export const OCCASIONS = [
   'menu',
   'entrance',
+  'hill',
   'game',
   'end',
   'boss',

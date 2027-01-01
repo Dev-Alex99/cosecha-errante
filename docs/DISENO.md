@@ -266,7 +266,7 @@ Superar una noche no daba nada. Ahora, al amanecer, el equipo elige **una** cosa
 - **Noche (45 s):** los parásitos suben al caparazón y van a por el corazón, los cultivos o los jugadores.
 - **Pueblo (60 s como mucho):** un día sin enemigos entre dos etapas.
 - **Etapa (unos 5 minutos):** tres días de camino y su última noche. Son [tres](#la-travesía-tres-etapas).
-- **Final:** ganas al amanecer de la última noche de la tercera etapa; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia.
+- **Final:** ganas al amanecer de la última noche de la tercera etapa; pierdes si la bestia muere. Caer no elimina a nadie: un compañero te levanta gratis, o te levantas solo a costa de la vida de la bestia. Antes del árbol que cuenta el viaje, una escena corta enseña cómo acabó: la bestia se echa y es una colina con lo que levantaron, o cae y queda un brote.
 
 ## Contenido del prototipo
 

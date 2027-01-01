@@ -14,6 +14,7 @@ import type { Outing } from './camera.ts';
 import type * as BossPart from '../parts/boss.ts';
 import type * as ChoicesPart from '../parts/choices.ts';
 import type * as CraftsPart from '../parts/crafts.ts';
+import type { TellLast } from '../epilogue/script.ts';
 import type * as FuryPart from '../parts/fury.ts';
 import type { Bosses } from './boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
@@ -64,6 +65,8 @@ export class View {
   private outing: Outing | null = null;
   /** Instead of following somebody, while a scene is told. */
   look: Look | null = null;
+  /** What tells how the journey ends, once it has arrived. */
+  epilogue: { tellLast: TellLast } | null = null;
   /** Another place, which is seen instead of the world. */
   private film: Container | null = null;
   private hidden = 0;

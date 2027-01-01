@@ -35,7 +35,8 @@ const slides = ({ hiss }: Pen, from: number, to: number, volume: number): void =
   for (let at = from; at < to; at += 0.45) hiss(620 - (at - from) * 70, 0.9, volume, 190, at);
 };
 
-export const OF_THE_ENTRANCE = {
+/** What is also heard when a journey ends. */
+export const OF_THE_HILL = {
   /** Its heart, under everything. */
   hillBeats: {
     ...ITS,
@@ -52,6 +53,37 @@ export const OF_THE_ENTRANCE = {
       }
     },
   },
+  /** All the birds at once. */
+  hillBirds: {
+    ...ITS,
+    gain: 3,
+    seconds: 1.3,
+    priority: 4,
+    write({ hiss, tone }) {
+      for (let i = 0; i < 22; i++) hiss(1500 + ((i * 397) % 900), 0.05, 0.42 * (1 - i / 30), 700, i * 0.052);
+      for (let i = 0; i < 5; i++) tone('sine', 2300 + ((i * 311) % 700), 3100, 0.07, 0.09, 0.05 + i * 0.13);
+    },
+  },
+  /** The first leg on the ground. */
+  hillLands: { ...ITS, gain: -4, seconds: 1.9, ducks: 'hard', write: (pen) => weight(pen, 1, 1.8) },
+  /** All of it goes up, and what it had on it comes down. */
+  hillRises: {
+    ...ITS,
+    gain: -3,
+    seconds: 2.9,
+    ducks: 'hard',
+    write(pen) {
+      slides(pen, 0, 2, 0.5);
+      snaps(pen, 13, 0.1, 2.2, 0.32);
+      pen.tone('triangle', 33, 55, 2.6, 0.55);
+      pen.tone('sawtooth', 44, 73, 2.2, 0.1, 0.2);
+    },
+  },
+  /** Each step of its walk. */
+  hillTreads: { ...ITS, gain: -5, seconds: 0.8, voices: 2, write: (pen) => weight(pen, 0.8, 0.75) },
+} as const satisfies Partial<Record<SoundName, Recipe>>;
+
+export const OF_THE_ENTRANCE = {
   /** A lid that has been a stone for too long, and the breath that comes after. */
   hillOpens: {
     ...ITS,
@@ -62,17 +94,6 @@ export const OF_THE_ENTRANCE = {
       hiss(900, 0.35, 0.3, 300);
       tone('sine', 55, 49, 1, 0.5, 0.25);
       hiss(240, 0.9, 0.35, 420, 0.35);
-    },
-  },
-  /** All the birds at once. */
-  hillBirds: {
-    ...ITS,
-    gain: 3,
-    seconds: 1.3,
-    priority: 4,
-    write({ hiss, tone }) {
-      for (let i = 0; i < 22; i++) hiss(1500 + ((i * 397) % 900), 0.05, 0.42 * (1 - i / 30), 700, i * 0.052);
-      for (let i = 0; i < 5; i++) tone('sine', 2300 + ((i * 311) % 700), 3100, 0.07, 0.09, 0.05 + i * 0.13);
     },
   },
   /** The ground that does not give yet. It stops just before the leg comes out: what comes next needs that silence. */
@@ -98,21 +119,6 @@ export const OF_THE_ENTRANCE = {
       pen.tone('sine', 90, 42, 0.5, 0.6);
     },
   },
-  /** The first leg on the ground. */
-  hillLands: { ...ITS, gain: -4, seconds: 1.9, ducks: 'hard', write: (pen) => weight(pen, 1, 1.8) },
-  /** All of it goes up, and what it had on it comes down. */
-  hillRises: {
-    ...ITS,
-    gain: -3,
-    seconds: 2.9,
-    ducks: 'hard',
-    write(pen) {
-      slides(pen, 0, 2, 0.5);
-      snaps(pen, 13, 0.1, 2.2, 0.32);
-      pen.tone('triangle', 33, 55, 2.6, 0.55);
-      pen.tone('sawtooth', 44, 73, 2.2, 0.1, 0.2);
-    },
-  },
   /** It calls, after all that time. Two voices of the same throat, a fifth apart, that open and go down. */
   hillCalls: {
     ...ITS,
@@ -130,8 +136,6 @@ export const OF_THE_ENTRANCE = {
       hiss(260, 1, 0.22, 120, 0.9);
     },
   },
-  /** Each step of its walk. */
-  hillTreads: { ...ITS, gain: -5, seconds: 0.8, voices: 2, write: (pen) => weight(pen, 0.8, 0.75) },
   /** Something that goes by right in front of whoever looks. */
   hillPasses: { ...ITS, gain: 4, seconds: 0.55, priority: 3, write: ({ hiss }) => hiss(180, 0.5, 0.8, 900) },
 } as const satisfies Partial<Record<SoundName, Recipe>>;

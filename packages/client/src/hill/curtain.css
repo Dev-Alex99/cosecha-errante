@@ -1,13 +1,14 @@
-/* What goes over the scene that opens the game. It arrives with its part of the code: see parts/entrance.ts. */
-#entrance {
+/* What goes over the beast seen from beside it: see curtain.ts. It arrives with the code of whoever tells it. */
+.curtain {
   --at: calc(var(--front, 0) * 100%);
   position: fixed;
   inset: 0;
   z-index: 5;
+  outline: none;
   color: var(--cream);
   /* The dark between two places, and the sun, which comes in from the right. */
   background:
-    linear-gradient(rgb(15 10 36 / var(--dark, 0)) 0 0),
+    linear-gradient(rgb(var(--shut, 15 10 36) / var(--dark, 0)) 0 0),
     linear-gradient(
       to left,
       rgb(255 158 74 / calc(var(--glow, 0) * 0.28)) 0,
@@ -16,18 +17,18 @@
       rgb(255 140 74 / 0) calc(var(--at) + 26%)
     );
 }
-#entrance::before,
-#entrance::after {
+.curtain::before,
+.curtain::after {
   content: '';
   position: absolute;
   inset: 0 0 auto;
   height: calc(12vh * var(--bars, 0));
   background: var(--contour);
 }
-#entrance::after {
+.curtain::after {
   inset: auto 0 0;
 }
-#entrance p {
+.curtain p {
   position: absolute;
   inset: auto 0 0;
   z-index: 1;
@@ -40,7 +41,7 @@
   text-align: center;
 }
 /* Over the picture and not beside what is read, which on a small screen takes all of its bar. */
-#entrance button {
+.curtain button {
   position: absolute;
   top: calc(12vh + 0.7rem);
   right: 0.9rem;
@@ -50,10 +51,10 @@
   transition: opacity 0.4s;
 }
 /* For whoever only looks. They are still there, and can be read. */
-#entrance.calm:not(:focus-within) button {
+.curtain.calm:not(:has(:focus-visible)) button {
   opacity: 0.55;
 }
-#entrance .loud {
+.curtain .loud {
   right: auto;
   left: 0.9rem;
 }

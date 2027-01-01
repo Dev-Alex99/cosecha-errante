@@ -149,9 +149,9 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   'ultima-reina-embiste': 'rafaga:24:80:todo mover:d:500 rafaga:24:100:todo captura',
   'ultima-reina-cae': 'apuntar:90:-30 disparar rafaga:24:130:todo rafaga:24:200:todo captura',
   'ultima-reina-cae-4': 'apuntar:40:-30 disparar rafaga:24:240:todo captura',
-  // The light goes out over the field before anything is told.
-  'final-4': 'apuntar:40:-30 disparar esperar:16000 captura',
-  'final-solo': 'esperar:9000 captura',
+  // The light goes out over the field before anything is told: the scene, and then the tree.
+  'final-4': 'apuntar:40:-30 disparar esperar:5500 rafaga:24:300:todo esperar:9000 captura',
+  'final-solo': 'esperar:600 rafaga:24:220:todo esperar:8000 captura',
   rescoldo: 'rafaga:24:250:embercolossus rafaga:24:250:embercolossus',
   'rescoldo-placa':
     'apuntar:60:-10 usar:2 rafaga:12:150:embercolossus usar:3 rafaga:12:150:embercolossus rafaga:12:200:todo',

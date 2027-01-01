@@ -16,7 +16,15 @@ const WORK = resolve(import.meta.dirname, '../.verify/medir-test');
 
 /** Breaks every budget that depends on the page. It becomes a script of the game, so it cannot use anything from here. */
 function misbehave(parts: string[]): void {
-  for (const file of [...parts, 'gordo.js', 'gordo.png', 'day-gordo.webp', 'start-gordo.webm', 'gordo.webm'])
+  for (const file of [
+    ...parts,
+    'gordo.js',
+    'gordo.png',
+    'day-gordo.webp',
+    'entrance-gordo.webp',
+    'start-gordo.webm',
+    'gordo.webm',
+  ])
     void fetch(`/assets/${file}`);
   const kept: unknown[] = [];
   let frame = 0;

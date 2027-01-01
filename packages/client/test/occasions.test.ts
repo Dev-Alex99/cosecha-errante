@@ -31,30 +31,30 @@ describe('qué sonidos hacen falta en cada momento', () => {
     ['la bestia está herida', { beastHp: BEAST.hp * 0.89 }],
     ['le queda poca comida', { food: 29 }],
   ])('los del final, antes que la música, cuando %s', (_, change) => {
-    expect(at(change)).toEqual(['menu', 'game', 'end', 'day']);
-    expect(at({ ...change, night: true })).toEqual(['menu', 'game', 'end', 'night']);
+    expect(at(change)).toEqual(['menu', 'hill', 'game', 'end', 'day']);
+    expect(at({ ...change, night: true })).toEqual(['menu', 'hill', 'game', 'end', 'night']);
   });
 
   it('en el paso, los del final y los del jefe', () => {
     for (const leg of [Leg.Pass, Leg.LastNight])
-      expect(at({ leg })).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'day']);
+      expect(at({ leg })).toEqual(['menu', 'hill', 'game', 'end', 'boss', 'fury', 'day']);
   });
 
   it('en el último paso, sea cual sea, también los del amanecer que no lo es', () => {
     const last = occasionsOf({ ...CALM, leg: Leg.Pass } as Snapshot, BIOMES[Biome.Volcano].boss, true);
-    expect(last).toEqual(['menu', 'game', 'end', 'return', 'ember', 'day']);
+    expect(last).toEqual(['menu', 'hill', 'game', 'end', 'return', 'ember', 'day']);
     expect(occasionsOf(CALM as Snapshot, BIOMES[Biome.Volcano].boss, true)).toEqual(['menu', 'game', 'day']);
   });
 
   it('camino del pueblo y en él, los suyos, y ya no los del jefe, que no vuelve hasta el paso siguiente', () => {
     for (const here of [Biome.Forest, Biome.Volcano, Biome.Ice])
       for (const leg of [Leg.Descent, Leg.Village])
-        expect(at({ leg }, here)).toEqual(['menu', 'game', 'end', 'village', 'day']);
+        expect(at({ leg }, here)).toEqual(['menu', 'hill', 'game', 'end', 'village', 'day']);
   });
 
   it('solo los del jefe de ese bioma, y ninguno donde no viene nadie', () => {
-    expect(at({ leg: Leg.Pass }, Biome.Volcano)).toEqual(['menu', 'game', 'end', 'ember', 'day']);
-    expect(at({ leg: Leg.Pass }, Biome.Ice)).toEqual(['menu', 'game', 'end', 'hunger', 'day']);
+    expect(at({ leg: Leg.Pass }, Biome.Volcano)).toEqual(['menu', 'hill', 'game', 'end', 'ember', 'day']);
+    expect(at({ leg: Leg.Pass }, Biome.Ice)).toEqual(['menu', 'hill', 'game', 'end', 'hunger', 'day']);
     expect(at({}, Biome.Volcano)).toEqual(['menu', 'game', 'day']);
   });
 
@@ -67,10 +67,10 @@ describe('qué sonidos hacen falta en cada momento', () => {
         const s = { ...CALM, phase, night: true, leg: Leg.Return, clock: sec(seconds) / NIGHT_TICKS } as Snapshot;
         return [occasionsOf(s, BIOMES[here].boss, true), overOf(s, BIOMES[here].boss, true)];
       };
-      expect(returns(0.5)[0]).toEqual(['menu', 'game', 'end', 'return', his, 'night']);
+      expect(returns(0.5)[0]).toEqual(['menu', 'hill', 'game', 'end', 'return', his, 'night']);
       expect(returns(0.5)[1]).not.toContain(his);
       // She climbs at 3.8 s.
-      expect(returns(1.5)[0]).toEqual(['menu', 'game', 'end', 'boss', 'fury', 'return', 'night']);
+      expect(returns(1.5)[0]).toEqual(['menu', 'hill', 'game', 'end', 'boss', 'fury', 'return', 'night']);
       expect(returns(1.5)[1]).toContain(his);
       // She falls with the last dawn, which is when the clock starts again.
       expect(returns(0, Phase.Won)[0]).toEqual(expect.arrayContaining(['boss', 'fury']));
@@ -93,7 +93,7 @@ describe('qué sonidos hacen falta en cada momento', () => {
 
   it('cuando la travesía acaba de noche suena la calma, y es la que hace falta', () => {
     const lost = { phase: Phase.Lost, night: true, clock: 0.6, beastHp: 0 };
-    expect(at(lost)).toEqual(['menu', 'game', 'end', 'day']);
+    expect(at(lost)).toEqual(['menu', 'hill', 'game', 'end', 'day']);
   });
 
   it('el momento cambia al mediodía, al anochecer, a medianoche y al amanecer, y en ningún otro', () => {

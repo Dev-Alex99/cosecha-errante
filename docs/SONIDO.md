@@ -81,6 +81,7 @@ Cada archivo dice en `files`, del manifiesto, en qué momento hace falta. El jue
 | `boss` y `fury`, `ember`, `hunger` | En el paso donde espera ese jefe: la Reina, con su vestido y sin él, el Rescoldo y el Hambre Blanca. Se sueltan en el pueblo. Los de la Reina se piden otra vez cuando vuelve, en cuanto el jefe de antes ha acabado de caer: nunca hay los de dos a la vez | Nada: los genera el juego, y desde entonces ocupan 3,3, 2,7 y 2,6 MB de memoria. Los de la Reina tardan 0,2 s en hacerse, y ella sale a los 3,8 s del falso amanecer. Si no llegan a tiempo, no suenan: nada se oye tarde |
 | `return` | En el último paso: lo que suena en el falso amanecer, antes de que salga la Reina | Nada: los genera el juego, y ocupan 0,4 MB |
 | `entrance` | Solo si se cuenta la escena de entrada, y se suelta al acabar | Nada: los genera el juego |
+| `hill` | Con `entrance`, y otra vez a la vez que `end`, para las dos escenas del final | Nada: los genera el juego |
 | `village` | Desde que se abre el paso hacia el pueblo. Se suelta al mediodía siguiente de salir de él | Nada: los genera el juego, y ocupan 1 MB de memoria |
 
 | Qué | Límite | Hoy (Opus) |

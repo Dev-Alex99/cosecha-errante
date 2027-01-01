@@ -16,6 +16,7 @@ const PARTS = [
   'entering',
   'menus',
   'entrance',
+  'epilogue',
   'first-screen',
   'arriving',
   'room',

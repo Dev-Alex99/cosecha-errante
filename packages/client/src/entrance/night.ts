@@ -19,7 +19,7 @@ import type { Link } from '../net.ts';
 import type { Cast } from '../render/cast.ts';
 import type { FrameData } from '../render/moment.ts';
 import type { View } from '../render/view.ts';
-import { clamp } from './curves.ts';
+import { clamp } from '../hill/curves.ts';
 import { CUTS } from './script.ts';
 
 // What happens on the shell while the scene goes on. There is no film: it is a game like any other, whose world is

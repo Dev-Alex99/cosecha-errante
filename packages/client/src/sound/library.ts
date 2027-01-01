@@ -13,6 +13,9 @@ import { Pressed } from './pressed.ts';
 import type { Recipes } from './recipe.ts';
 import type { Reel } from './tape.ts';
 
+/** When some sounds are needed, and how the game makes them. */
+export type Made = Parameters<Library['add']>;
+
 /** A set of recorded sounds: what its manifest says, and the address of each file. */
 export interface RecordedSet {
   manifest: Manifest;

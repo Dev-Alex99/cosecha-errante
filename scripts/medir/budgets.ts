@@ -144,14 +144,24 @@ export const BUDGETS = {
    * it had changed went over (#222).
    */
   'part:hunger': { label: 'código que solo usa el Hambre Blanca', unit: 'kB', max: 5, ci: 5 },
-  /** From #155: what tells the scene that opens the game, with its sounds. Only whoever sees it downloads it. */
-  'part:entrance': { label: 'código de la escena de entrada', unit: 'kB', max: 12, ci: 12 },
+  /**
+   * From #155: what tells the scene that opens the game, with its sounds. Only whoever sees it downloads it. It was 12
+   * until what it shares with those of the end became `hill`.
+   */
+  'part:entrance': { label: 'código de la escena de entrada', unit: 'kB', max: 7, ci: 7 },
+  /** From #148: the beast seen from beside it, which the scene that opens the game and those of its end have in common. */
+  'part:hill': { label: 'código de la bestia de lado', unit: 'kB', max: 7, ci: 7 },
+  /** From #148: how a journey ends, before the tree that tells it. It comes after the first night, and nobody waits for it. */
+  'part:epilogue': { label: 'código de las escenas del final', unit: 'kB', max: 5, ci: 5 },
   'part:worker': { label: 'código que pinta los biomas aparte', unit: 'kB', max: 11, ci: 11 },
   /** From #96: the first pack of drawings, and each one of the rest (`PACKS`), which are asked for when a game starts. */
   art: { label: 'arte al empezar', unit: 'kB', max: 75, ci: 75 },
   pack: { label: 'arte después, la parte más grande', unit: 'kB', max: 100, ci: 100 },
-  /** From #155: they are only asked for to tell it, and the memory they take is let go at its end. */
-  scene: { label: 'arte de la escena de entrada', unit: 'kB', max: 110, ci: 110 },
+  /**
+   * From #155. With #148 those of the end have the same ones: a game asks for them after its first night. The memory that
+   * they take is let go when each of them is over.
+   */
+  scene: { label: 'arte de las escenas', unit: 'kB', max: 110, ci: 110 },
   /**
    * Also what nobody waits for: `code` and `playable` are what somebody does. From #204, a boss, the village or the pass
    * are not in it: each one is asked for as the beast gets close to it (coming.ts). It was 440, and went down to 407.

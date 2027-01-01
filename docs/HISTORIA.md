@@ -13,6 +13,7 @@ La tuya es muy vieja y se está enfriando. Cuando eso pasa, los más jóvenes su
 - **Las tres tierras** son bestias que se quedaron por el camino. El bosque se durmió a gusto. Al volcán nunca se le apagó el corazón, y por eso allí todo crece y despierta deprisa. A la de hielo la pilló el invierno, y sobre ella todo va despacio.
 - **La última noche** la bestia se para y abre el corazón para echar raíces. Lo hace una vez en la vida, y la Reina del nido lleva todo el viaje esperándolo: solo puede anidar en un corazón abierto.
 - **Si llega al amanecer,** hay una colina nueva y ya tienes casa. Volver a jugar es acompañar a la siguiente.
+- **Lo que se levanta en el pueblo del camino** se aprende a levantar. Por eso la colina nueva amanece con lo mismo encima, y el pueblo del camino sigue en pie para quien pase después.
 
 ## Cómo se cuenta
 

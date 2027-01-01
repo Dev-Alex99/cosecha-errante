@@ -28,7 +28,7 @@ import type { Cast } from './render/cast.ts';
 import type { View } from './render/view.ts';
 import type { LocalLink } from './solo.ts';
 import { hush, toggleMute } from './sound/audio.ts';
-import type { Library } from './sound/library.ts';
+import type { Made } from './sound/library.ts';
 import type { OfferedId } from './entities/gifts.ts';
 import { addCards } from './entities/index.ts';
 import { DAWN_LASTS, WON_NEWS } from './entities/pass.ts';
@@ -131,7 +131,7 @@ export function openSession(menu: Menu) {
       return;
     }
     // Whoever has lived the last night sees how it ends.
-    if (phase === Phase.Won && before && !document.hidden) {
+    if (phase === Phase.Won && before && falls >= 0 && !document.hidden) {
       const say = (): void => {
         hud.banner(...WON_NEWS);
         sunrise = window.setTimeout(showLobby, DAWN_LASTS, phase);
@@ -164,6 +164,7 @@ export function openSession(menu: Menu) {
     if (look === 'grown')
       room?.show({ code, words: run?.resumes ? ['Tu viaje', 'te espera'] : ['Jugar solo'], roster });
     else room?.hide();
+    if (falls < 0) ending?.miss();
     tellEnd();
   }
   /** Null until its part of the code arrives: until then the window says how it ended, with nothing else. */
@@ -347,16 +348,22 @@ export function openSession(menu: Menu) {
   let sound: ReturnType<Code['sound']['startSound']> | null = null,
     States: Code['sound']['StateSounds'] | null = null,
     /** The sounds that come with other parts, which may arrive before what makes them. */
-    ofParts: Parameters<Library['add']>[] = [],
+    ofParts: Made[] = [],
     journey: Code['pass'] | null = null,
     /** The flowers of the cards, which may arrive before them. */
     bloom: Parameters<Cards<Choice>['adorn']>[0] | null = null,
     latest: Game | null = null;
-  const addSounds = (...theirs: Parameters<Library['add']>): void => {
+  const addSounds = (...theirs: Made): void => {
     ofParts.push(theirs);
     sound?.library.add(...theirs);
   };
-  const addLate = (when: Parameters<Library['add']>[0], part: Code['onion' | 'ember' | 'hunger']): void => {
+  const withSounds =
+    <Part extends { made: Made[1] }>(when: Made[0], add: (part: Part) => void) =>
+    (part: Part): void => {
+      add(part);
+      addSounds(when, part.made);
+    };
+  const addLate = (when: Made[0], part: Code['onion' | 'ember' | 'hunger']): void => {
     if ('outlines' in part) view.addOnion(part);
     addCards(part.cards);
     addSounds(when, part.made);
@@ -399,11 +406,11 @@ export function openSession(menu: Menu) {
     // What brings the parts does not wait here for the room, or it would never ask again for one that failed.
     pages: ({ growPages }) => void roomComes.then(({ Grown }) => growDialogs(growPages(Grown))),
     map: ({ JourneyMap }) => void (hud.map = new JourneyMap($('#journey'))),
-    end({ Ending, made }) {
-      addSounds('end', made);
-      ending = new Ending(lobby, view.assets, hud);
+    end: withSounds('end', ({ Ending }) => {
+      ending = new Ending(lobby, view, hud);
       tellEnd();
-    },
+    }),
+    epilogue: withSounds('hill', (part) => void (view.epilogue = part)),
     async lands(part) {
       await view.addLands(part);
       view.countries!.onGone = menu.onGone;
@@ -417,15 +424,11 @@ export function openSession(menu: Menu) {
       if (latest) latest.journey = part;
       view.addPass(part);
     },
-    village(part) {
-      view.addVillage(part);
-      addSounds('village', part.made);
-    },
-    boss(part) {
+    village: withSounds('village', (part) => view.addVillage(part)),
+    boss: withSounds('boss', (part) => {
       view.addBosses(part);
       hud.facing = new part.Facing();
-      addSounds('boss', part.made);
-    },
+    }),
     queen: (part) => part.cards.forEach(addCards),
     fury(part) {
       view.addFury(part);

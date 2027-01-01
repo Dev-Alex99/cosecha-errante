@@ -3,10 +3,10 @@ import type { Assets, ClipArt, ClipName, Frame } from '../art/atlas.ts';
 import { frameAt } from '../art/timeline.ts';
 import { crisp } from '../render/layers.ts';
 
-/** What puts the drawings of the scene in their places. */
+/** What puts the drawings of a scene in their places. */
 export class Kit {
   readonly assets: Assets;
-  /** Parts of drawings that only the scene cuts. */
+  /** Parts of drawings that only a scene cuts. */
   private readonly cuts: Texture[] = [];
 
   constructor(assets: Assets) {

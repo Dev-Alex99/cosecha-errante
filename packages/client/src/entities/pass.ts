@@ -17,8 +17,11 @@ export const ONWARD = { from: 3.9, eases: 1.6, lasts: 18 } as const;
 export const DOWNHILL = { steps: 3.6, eases: 1.2 } as const;
 /** Seconds that the false dawn of the last night lasts, and those that its light takes to go. */
 export const FALSE_DAWN = { until: 2.7, goes: 0.8 } as const;
-/** What there is to see before the window with the results covers it, in ms. */
-export const DAWN_LASTS = 7000;
+/**
+ * What there is to see on the shell before how the journey ends is told, in ms: by then the light has taken all that the
+ * night had left.
+ */
+export const DAWN_LASTS = 4500;
 
 /** Seconds from when everybody wakes up in another land until it is told which one it is. */
 export const NEXT = 1.5;

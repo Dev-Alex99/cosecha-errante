@@ -165,12 +165,13 @@ describe('an id does not compile', () => {
     ['a shot without its file or its card', broken([CARDS, REGISTRY], [IDS, 'Shot = {', 'Shot = { New: 99,'])],
     ['an upgrade without its file', broken([GIFTS, REGISTRY], [IDS, 'Upgrade = {', 'Upgrade = { New: 99,'])],
     [
-      'a biome without its file, its painter, its card, its place on the map, what its vote says, its flowers at the end or its name in the address',
+      'a biome without its file, its painter, its card, its place on the map, what its vote says, its land and its flowers at the end, or its name in the address',
       broken(
         [
           'client/src/art/biomes/index.ts',
           'client/src/entities/biomes/index.ts',
           GIFTS,
+          'client/src/epilogue/lands.ts',
           'client/src/growth/ending.ts',
           'client/src/growth/journey.ts',
           'client/src/tour.ts',

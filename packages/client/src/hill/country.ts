@@ -72,6 +72,9 @@ export const MORNING: Land = {
   blades: false,
   scar: true,
 };
+/** Further down, what stands out in the drawings (other nets of lava, other cracks) begins all in the same row. */
+const ENDS = 90;
+/** Their ground turns back where there is least to see: between two nets of lava, and far from the blue ice. */
 export const LANDS = {
   forest: {
     ...MORNING,
@@ -86,7 +89,8 @@ export const LANDS = {
     sky: [lava[3], lava[2], lava[1], lava[0], RAMPS.heart[0], tick[1], basalt[1], basalt[0]],
     clouds: basalt[2],
     ground: 'floor.cinders',
-    winds: [GROUND],
+    winds: [236, -20, 482, 216, 512],
+    ends: ENDS,
     strip: 'strip.crags',
     far: 'sleeper.fire',
     at: 640,
@@ -102,7 +106,8 @@ export const LANDS = {
     sky: [blossom[2], blossom[1], locust[2], locust[1], stripe[1], locust[0]],
     clouds: locust[2],
     ground: 'floor.drifts',
-    winds: [GROUND],
+    winds: [180, 30, 446, 330, 768],
+    ends: ENDS,
     strip: 'strip.firs',
     far: 'sleeper.ice',
     at: -420,

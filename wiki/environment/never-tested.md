@@ -7,7 +7,7 @@ Recuento de lo que los PR #30 a #52 declararon sin probar, a 26 dic 2026. Cuando
 | Personas jugando: si divierte, si se entienden el almacén lleno y las plantas sueltas, esquivar | Bots; el issue #21 las espera |
 | Alguien escuchando el juego | Medidas sobre la mezcla (PR #48). Tampoco se oyeron los dos sonidos nuevos de `2b70b05` ni `beastFull`, de la bestia llena (issue #288) |
 | Safari: imagen, sonido y pestaña oculta | Chrome y Firefox. El AAC, forzado en esos dos |
-| Un móvil de verdad: táctil, memoria del sonido, altavoz | Toques simulados en Chrome y ventanas pequeñas |
+| Un móvil de verdad, iPhone y Android: táctil, calor, memoria, altavoz, y las barras y gestos del sistema | Un viaje jugado con toques simulados en Chrome, a 844x390 y 667x375, y el procesador cuatro veces más lento (issue #106, 1 ene 2027) |
 | Suspender un portátil | Detener Chrome entero 85 s, y el reloj del servidor adelantado en la prueba (PR #34) |
 | Personas con daltonismo | Simulación de tres tipos y un umbral de contraste tomado del informe de arte |
 | La luz con WebGL 1, en pantallas de alta densidad o tras perder el contexto gráfico | El shader roto a propósito: se ve, más gris |

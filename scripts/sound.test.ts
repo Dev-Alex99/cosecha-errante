@@ -109,6 +109,27 @@ describe('the sound in a real browser', { timeout: 60_000 }, () => {
     expect(levelOf(channels[0], 440, 0.15, 0.28)).toBeLessThan(levelOf(channels[0], 440, 0.5, 0.58) - 3);
   });
 
+  it('what is already sounding goes on to its end when its file is let go', async () => {
+    const [hit] = lab.orders([[0, 'hit']]);
+    const left = await lab.page.evaluate(
+      async (voice) => {
+        const ctx = new OfflineAudioContext(2, 48_000, 48_000),
+          kept = new Map(window.__library!.buffers);
+        const mixer = new window.__ce!.sound.Mixer(ctx, kept, { limited: false, whole: 1 });
+        mixer.start(voice, 0);
+        kept.clear();
+        return [...(await ctx.startRendering()).getChannelData(0)];
+      },
+      hit.what === 'voice' ? hit.voice : (null as never),
+    );
+    const { channels } = await lab.mix([hit], 1, { limited: false });
+    for (const [from, to] of [
+      [0.05, 0.25],
+      [0.25, 0.45],
+    ])
+      expect(levelOf(Float32Array.from(left), 440, from, to)).toBeCloseTo(levelOf(channels[0], 440, from, to), 1);
+  });
+
   it('the layers of the music are in step, and each one comes in on the beat', async () => {
     const wave = await hear(
       [],

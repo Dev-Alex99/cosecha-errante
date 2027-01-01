@@ -216,41 +216,6 @@ export const OF_HER_FURY = {
       [1.8, 1.92, 2.02, 2.16, 2.28, 2.44, 2.64].forEach((at, i) => knock(430 - i * 34, 0.3 - i * 0.03, at));
     },
   },
-  /** Leaves that open all around, from here outwards, and a chord that goes up with them. */
-  forestGrows: {
-    ...HERS,
-    gain: 0,
-    seconds: 2.4,
-    pitch: 0,
-    priority: 5,
-    distance: null,
-    ducks: 'soft',
-    write({ tone, hiss, pluck }) {
-      hiss(700, 1.9, 0.35, 5200);
-      hiss(2600, 1.2, 0.18, 6400, 0.7);
-      tone('sine', 73, 147, 1.8, 0.4);
-      [293.7, 370, 440, 587.3, 740, 880, 1174.7].forEach((note, i) => pluck(note, 0.7, 0.14, i * 0.2));
-    },
-  },
-  /** The light goes, backwards: what had opened closes. */
-  sunShuts: {
-    ...HERS,
-    gain: 0,
-    seconds: 2.2,
-    pitch: 0,
-    priority: 5,
-    distance: null,
-    ducks: 'hard',
-    write(pen) {
-      const { tone, hiss, pluck } = pen;
-      [587.3, 440, 293.7, 277.2].forEach((f, i) => pluck(f, 0.5, 0.16, i * 0.12));
-      tone('sawtooth', 294, 69, 1.5, 0.12, 0.1);
-      tone('sawtooth', 311, 73, 1.5, 0.1, 0.12);
-      tone('sine', 110, 28, 1.8, 0.9, 0.3);
-      hiss(1800, 1.4, 0.4, 90, 0.1);
-      scream(pen, 240, 520, 0.8, 0.07, 1.3);
-    },
-  },
   /** She chews paper and sticks it, a mouthful after another and faster, and with all of it on she calls. */
   queenMend: {
     ...HERS,
@@ -290,6 +255,45 @@ export const OF_HER_FURY = {
       tone('sine', 170, 52, 0.3, 0.7, 0.02);
       // It falls around her, in pieces.
       [0.42, 0.55, 0.66, 0.8, 0.96].forEach((at, i) => hiss(2300 - i * 260, 0.14, 0.26 - i * 0.03, 1100 - i * 120, at));
+    },
+  },
+} satisfies Partial<Record<SoundName, Recipe>>;
+
+/** The dawn that is not one, before she is there: what she brings grows, and she gets in front of the sun. */
+export const OF_HER_RETURN = {
+  /** Leaves that open all around, from here outwards, and a chord that goes up with them. */
+  forestGrows: {
+    ...HERS,
+    gain: 0,
+    seconds: 2.4,
+    pitch: 0,
+    priority: 5,
+    distance: null,
+    ducks: 'soft',
+    write({ tone, hiss, pluck }) {
+      hiss(700, 1.9, 0.35, 5200);
+      hiss(2600, 1.2, 0.18, 6400, 0.7);
+      tone('sine', 73, 147, 1.8, 0.4);
+      [293.7, 370, 440, 587.3, 740, 880, 1174.7].forEach((note, i) => pluck(note, 0.7, 0.14, i * 0.2));
+    },
+  },
+  /** The light goes, backwards: what had opened closes. */
+  sunShuts: {
+    ...HERS,
+    gain: 0,
+    seconds: 2.2,
+    pitch: 0,
+    priority: 5,
+    distance: null,
+    ducks: 'hard',
+    write(pen) {
+      const { tone, hiss, pluck } = pen;
+      [587.3, 440, 293.7, 277.2].forEach((f, i) => pluck(f, 0.5, 0.16, i * 0.12));
+      tone('sawtooth', 294, 69, 1.5, 0.12, 0.1);
+      tone('sawtooth', 311, 73, 1.5, 0.1, 0.12);
+      tone('sine', 110, 28, 1.8, 0.9, 0.3);
+      hiss(1800, 1.4, 0.4, 90, 0.1);
+      scream(pen, 240, 520, 0.8, 0.07, 1.3);
     },
   },
 } satisfies Partial<Record<SoundName, Recipe>>;

@@ -5,7 +5,7 @@ import { MADE_OF_STONE } from '../src/sound/mountain.ts';
 import { OF_CRAFTS } from '../src/sound/crafts.ts';
 import { OF_SHELL } from '../src/sound/shell.ts';
 import { OF_THE_HUNGER } from '../src/sound/hunger.ts';
-import { OF_HER_FURY } from '../src/sound/fury.ts';
+import { OF_HER_FURY, OF_HER_RETURN } from '../src/sound/fury.ts';
 import { OF_THE_QUEEN } from '../src/sound/queen.ts';
 import type { Recipes } from '../src/sound/recipe.ts';
 import { OF_THE_RESCOLDO } from '../src/sound/rescoldo.ts';
@@ -109,7 +109,7 @@ it('el salto de la langosta suena justo lo que tarda en llegar', () => {
   expect(RECIPES.locustWarn!.seconds).toBeCloseTo(ENEMIES[EnemyKind.Locust].states.warn.ticks! * DT);
 });
 
-const QUEENS: Recipes = { ...OF_THE_QUEEN, ...OF_HER_FURY };
+const QUEENS: Recipes = { ...OF_THE_QUEEN, ...OF_HER_FURY, ...OF_HER_RETURN };
 /** What her longest charge takes, which is the only thing that a boss does with a sound and without a length. */
 const CHARGES = (DASH.most / DASH.speed) * TICK_RATE;
 

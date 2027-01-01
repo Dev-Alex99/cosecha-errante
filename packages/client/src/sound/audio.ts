@@ -1,7 +1,7 @@
 import { BIOMES, isLastStretch, type BiomeId, type Snapshot } from '@ce/shared';
 import type { Ambience } from './airs.ts';
 import type { Library } from './library.ts';
-import { occasionsOf } from './occasions.ts';
+import { occasionsOf, overOf } from './occasions.ts';
 import type { From, Player } from './player.ts';
 import type { Cue, Scene } from './sounds.ts';
 
@@ -37,9 +37,11 @@ export function wake(): void {
   player?.wake();
 }
 
-/** Asks for the sounds that this moment of the game needs, or will need soon. */
-export const prepare = (s: Snapshot, trip: { here: BiomeId; stretch: number }): void =>
-  void library?.prepare(occasionsOf(s, BIOMES[trip.here].boss, isLastStretch(trip)));
+/** Asks for the sounds that this moment of the game needs, or will need soon, and lets go those that are over. */
+export function prepare(s: Snapshot, trip: { here: BiomeId; stretch: number }): void {
+  const where = [s, BIOMES[trip.here].boss, isLastStretch(trip)] as const;
+  void library?.prepare(occasionsOf(...where), overOf(...where));
+}
 export const play = (cue: Cue, from: From = {}): void => player?.play(cue, from);
 export const silence = (maker: number): void => player?.silence(maker);
 /** While the game is stopped only the interface is heard. */

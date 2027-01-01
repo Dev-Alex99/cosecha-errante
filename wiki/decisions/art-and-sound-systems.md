@@ -126,3 +126,9 @@ Cada sonido que suena se pasa a 32 bits en una copia suya, y cada parte de un bu
 - 2026-12-31: **no crecen.** En un minuto se hicieron unos 150 MB de copias y, pasada la entrada, en Firefox nunca esperaban más de 34. Con los 16,8 MB de sonidos guardados son unos 51 MB al anochecer, dentro de los 60 del límite, que cuenta lo que suena y no lo que espera.
 - 2026-12-31: lo más alto no es la pelea sino la entrada, al descodificar y generar todo a la vez: con lo guardado, unos 65 MB durante unos 9 s en Firefox. El límite de 60 no lo cuenta. El proceso de la página llegó entonces a 248 MB, y de noche se quedó entre 185 y 204.
 - 2026-12-31: se contó con un `FinalizationRegistry` sobre cada `AudioBuffer`, que avisa cuando el navegador recoge uno. No se probó una partida larga, ni con cuatro jugadores, ni la versión AAC.
+
+### Los sonidos de un solo jefe a la vez (issue #265)
+
+- 2027-01-01: **lo que fabrica el juego se suelta al dejarlo atrás,** también la Reina y el pueblo. De 7,4 MB que podían juntarse se pasa a 4,2, que es lo que hay mientras la bestia baja del bosque al pueblo.
+- 2027-01-01: **los de la Reina se vuelven a hacer en el falso amanecer,** y no antes, para que no coincidan con los del jefe anterior. Tardan 0,2 s en Chrome, y 0,5 s con la página seis veces más lenta (los fabrica otro hilo, que esa prueba no frena). Ella sale a los 3,8 s. Los dos sonidos del falso amanecer van aparte, en `return`, porque suenan antes de que dé tiempo.
+- 2027-01-01: **no se sueltan en cuanto dejan de hacer falta.** El jefe puede caer justo antes de que amanezca, y la pantalla va unos 100 ms por detrás de la noticia: su último sonido se habría perdido.

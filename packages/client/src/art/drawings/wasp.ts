@@ -80,8 +80,8 @@ function wasp(how: Doing = {}): Required<Pose> {
       [0.6, 0.5],
       [STRIPE[1]],
     );
-  body.ball(chest.x, chest.y, 4.4, 3.9, STRIPE, { edge: INK, bias: 0.15 });
-  body.rect(chest.x - 2, chest.y - 3, 3, 1, FUR[1]);
+  // Light as its head: whoever does not see blue takes its purple for the floor while the night falls.
+  body.ball(chest.x, chest.y, 4.4, 3.9, FUR, { edge: INK, bias: 0.3 });
 
   const head = { x: chest.x + 5.5, y: chest.y + 0.5 + curled * 0.5 };
   for (const [dx, dy] of [

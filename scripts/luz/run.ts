@@ -38,7 +38,7 @@ import {
   type Legibility,
 } from './measure.ts';
 import { takePicture, type Picture } from './picture.ts';
-import { change, asLast, DAYBREAK, NIGHTFALL, PEELED, PUMPKIN, warningAt, turningAt } from './scenes.ts';
+import { change, asLast, DAYBREAK, NIGHTFALL, PEELED, PUMPKIN, WASPS, warningAt, turningAt } from './scenes.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
 /** At this size a unit of the world takes two whole pixels, and the screen shows 640x360 of them. */
@@ -50,6 +50,8 @@ const FLOOR: Box = { x: -150, y: -90, width: 350, height: 200 };
 const FILM_FRAMES = 20;
 /** Dusk lasts three seconds, and so does dawn. */
 export const DUSK = { moments: 12, every: 250 };
+/** The same, for whoever needs fewer pictures. */
+export const HALF_DUSK = { moments: 6, every: 500 };
 /** What is seen of a dawn. `waits`: until the light has gone over the first of them. `settles`: until nothing is left of it. */
 const DAWN = { waits: 250, moments: 10, every: 250, settles: 3000 };
 /** Around the team of `juntos`: what the light of one player reaches. */
@@ -66,6 +68,8 @@ export interface Results {
     onions: Record<Sight, Legibility>;
     dusk: Record<Sight, Legibility>[];
   };
+  /** Wasps, which are of the colour that somebody who does not see blue takes for that of the floor as the night falls. */
+  wasps: Record<Sight, Legibility>[];
   /** The same while the night ends and some of them are left, and a while later, when it is only day. */
   dawn: { rises: Record<Sight, Legibility>[]; day: Record<Sight, Legibility>[] };
   /** Of the ring of a warning against the floor. */
@@ -98,6 +102,7 @@ export interface Results {
 export type Part = Exclude<keyof Results, 'renderer'>;
 export const PARTS: readonly Part[] = [
   'legibility',
+  'wasps',
   'dawn',
   'warning',
   'turning',
@@ -327,6 +332,8 @@ const measures: { [P in Part]: (studio: Studio) => Promise<Results[P]> } = {
       dusk: await studio.visit(NIGHTFALL, (visit) => through(visit)),
     };
   },
+
+  wasps: (studio) => studio.visit(WASPS, (visit) => through(visit, HALF_DUSK)),
 
   dawn: (studio) =>
     studio.visit(DAYBREAK, async (visit) => {

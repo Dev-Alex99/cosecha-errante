@@ -1,6 +1,6 @@
 import { SIGHT_NAMES, type Sight } from './color.ts';
 import { HARD, type Legibility } from './measure.ts';
-import { DUSK, type Results } from './run.ts';
+import { DUSK, HALF_DUSK, type Results } from './run.ts';
 
 type Four = Readonly<Record<Sight, number>>;
 const all = (n: number): Four => ({ normal: n, protanopia: n, deuteranopia: n, tritanopia: n });
@@ -16,6 +16,8 @@ export const LIMITS = {
   onions: all(0),
   /** By day the drawings themselves are what is hard to see: from this moment on, the light answers for it. */
   dusk: { fromMs: 1000, normal: 0, protanopia: 6, deuteranopia: 1, tritanopia: 1 },
+  /** Of the ones of `WASPS`, at any moment from that one on. */
+  wasps: all(0),
   /** At the worst moment of a dawn, how many more than at the worst one of later that day: each biome has its own ones. */
   dawn: 4,
   /** The least a warning may differ from the floor. */
@@ -61,7 +63,7 @@ const percent = (label: string, value: number, limit: number): Verdict => ({
 });
 
 export function judge(
-  { legibility, dawn, warning, turning, lava, ice, lane, players, sight, shimmer, lit }: Partial<Results>,
+  { legibility, wasps, dawn, warning, turning, lava, ice, lane, players, sight, shimmer, lit }: Partial<Results>,
   bright = false,
 ): Verdict[] {
   const out: Verdict[] = [];
@@ -76,6 +78,16 @@ export function judge(
       const verdict = hard(`anochecer, ${(ms / 1000).toFixed(2)} s`, seen, LIMITS.dusk);
       out.push(ms < LIMITS.dusk.fromMs ? { ...verdict, ok: null } : verdict);
     });
+  }
+  if (wasps) {
+    const late = wasps.slice(LIMITS.dusk.fromMs / HALF_DUSK.every - 1);
+    const worst = (sight: Sight): Legibility => ({
+      hard: Math.max(...late.map((seen) => seen[sight].hard)),
+      median: Math.min(...late.map((seen) => seen[sight].median)),
+      of: late[0][sight].of,
+    });
+    const seen = Object.fromEntries(SIGHT_NAMES.map((sight) => [sight, worst(sight)])) as Record<Sight, Legibility>;
+    out.push(hard(`avispas al anochecer, de ${seen.normal.of}`, seen, LIMITS.wasps));
   }
   if (dawn) {
     const worst = SIGHT_NAMES.map((sight) => {

@@ -187,7 +187,12 @@ export const CRAFT_SCENARIOS = {
       startWithBeds(w);
       w.enemies = [];
       fillStore(w);
-      const has = [[OakSling, WickPumpkin], [SlowFire, WildSeed], [TightCob, Seasoning], [HardGrain]];
+      const has = [
+        [OakSling, WickPumpkin],
+        [SlowFire, WildSeed],
+        [TightCob, Seasoning],
+        [HardGrain, WaterTears],
+      ];
       has.forEach((upgrades, id) => {
         w.players.get(id)!.upgrades = upgrades;
         place(w, id, -60 + id * 36, 88);

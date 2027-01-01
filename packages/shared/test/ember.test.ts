@@ -15,6 +15,7 @@ import {
   PLAYER,
   PLOTS,
   Phase,
+  STAYS,
   STRETCHES,
   LANDINGS,
   Shot,
@@ -287,6 +288,23 @@ describe('la lava', () => {
     expect(me.hp).toBeLessThan(PLAYER.hp);
     for (let i = 0; i < LAVA.lasts; i++) live(w);
     expect(w.projectiles).toEqual([]);
+  });
+
+  it('no quema a quien está fuera, ni al lado', () => {
+    const { w } = called((w) => plant(w, 1, Stage.Ripe));
+    const me = w.players.get(0)!,
+      { x, y } = PLOTS[1];
+    for (let i = 0; i < LAVA.warns; i++) live(w);
+    const [pool] = pools(w, Shot.Lava);
+    /** What a tick of the lava costs whoever is that far from its middle. */
+    const lost = (dx: number, dy: number): number => {
+      stand(w, x + dx, y + dy);
+      Object.assign(me, { hp: PLAYER.hp, invuln: 0 });
+      STAYS[Shot.Lava]!(w, pool);
+      return PLAYER.hp - me.hp;
+    };
+    expect([lost(LAVA.rx - 1, 0), lost(0, LAVA.ry - 1)]).toEqual([LAVA.damage, LAVA.damage]);
+    expect([lost(LAVA.rx + 1, 0), lost(0, LAVA.ry + 1), lost(-200, 0)]).toEqual([0, 0, 0]);
   });
 
   it('en el camino o perdida la pelea, ya no sale', () => {

@@ -42,12 +42,21 @@ export function createPlayer(id: number): Player {
   };
 }
 
-/** Whoever sits down, in the body that they left if it is one of those, with what it has. */
+/** Whoever sits down, in the body that they left if it is one of those, with what it has but the barrow they pushed. */
 export function takenBy(bodies: Player[], id: number): Player {
   const at = bodies.findIndex((body) => body.id === id);
   if (at < 0) return createPlayer(id);
   const [left] = bodies.splice(at, 1);
-  return { ...left, kills: 0, moving: false, absent: false, vote: null, road: null, ready: false };
+  return {
+    ...left,
+    mover: { ...left.mover, loadT: 0 },
+    kills: 0,
+    moving: false,
+    absent: false,
+    vote: null,
+    road: null,
+    ready: false,
+  };
 }
 /** The body of whoever was in a journey that was kept. */
 export const bodyOf = ({ offer, ...one }: Traveller): Player => ({
@@ -116,7 +125,7 @@ function fall(w: World, p: Player): void {
   p.downed = true;
   p.downT = 0;
   p.revive = 0;
-  p.mover.run = 0;
+  p.mover.run = p.mover.loadT = 0;
   w.chronicle().fell(w);
   w.begin(p, Deed.Fall);
   w.emit(Ev.Down, p.mover.x, p.mover.y, p.id);

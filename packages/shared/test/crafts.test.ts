@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  BARROW,
   BEAST,
   BOMB,
   Btn,
@@ -18,6 +19,13 @@ import {
   Upgrade,
   World,
   computeStats,
+  unitsOf,
+  unitsAt,
+  stepMover,
+  WILD,
+  PLAYER,
+  copyMover,
+  createMover,
   decodeSnapshot,
   encodeSnapshot,
   sec,
@@ -30,7 +38,7 @@ import {
 
 // The second batch of the workshop: the row, the wick, what grows wild and what is seasoned.
 
-const { TightCob, WickPumpkin, WildSeed, Seasoning, HardGrain, HeavyPulp, GoodHand, Patience } = Upgrade;
+const { TightCob, WickPumpkin, WildSeed, Seasoning, Barrow, Patience, HardGrain, HeavyPulp, GoodHand } = Upgrade;
 
 function playing(...upgrades: UpgradeId[]): World {
   const w = new World(3);
@@ -251,4 +259,161 @@ it('those that change the same number say so, and nobody has both', () => {
   expect([UPGRADES[WickPumpkin].against, UPGRADES[WildSeed].against]).toEqual([HeavyPulp, GoodHand]);
   expect(UPGRADES[WickPumpkin].crop).toBe(Crop.Pumpkin);
   expect(computeStats([WickPumpkin]).bombRadius).toBeCloseTo(BOMB.radius * 1.4);
+});
+
+describe('a barrow', () => {
+  const { Ripe, Restless, Growing, Empty } = Stage;
+  /** Next to the middle of the first bed, which has that in it. */
+  function reap(stages: readonly number[], ...upgrades: UpgradeId[]): { w: World; events: number[] } {
+    const w = playing(...upgrades);
+    w.stock.fill(0);
+    stages.forEach((stage, i) =>
+      Object.assign(w.plots[i], { stage, crop: [Crop.Corn, Crop.Chili, Crop.Pumpkin][i % 3] }),
+    );
+    Object.assign(w.players.get(0)!.mover, PLOTS[1], { y: PLOTS[1].y + 10 });
+    return { w, events: press(w, Btn.Interact, Crop.Corn) };
+  }
+  const left = (w: World, many: number): number[] => w.plots.slice(0, many).map(({ stage }) => stage);
+
+  it('pulls out all that is ready in the bed, and nothing of the next one', () => {
+    const { w, events } = reap([Ripe, Ripe, Restless, Ripe], Barrow);
+    expect(left(w, 4)).toEqual([Empty, Empty, Empty, Ripe]);
+    const { Corn, Chili, Pumpkin } = Crop;
+    expect([Corn, Chili, Pumpkin].map((crop) => w.stock[crop])).toEqual([
+      CROPS[Corn].yield,
+      CROPS[Chili].yield,
+      CROPS[Pumpkin].yield * 2,
+    ]);
+    expect(events.filter((type) => type === Ev.Harvest)).toHaveLength(3);
+    const { deeds } = w.tale().players[0];
+    expect([deeds.harvested, deeds.saved]).toEqual([2, 1]);
+
+    expect(left(reap([Ripe, Ripe, Restless]).w, 3)).toEqual([Ripe, Empty, Restless]);
+  });
+
+  it('leaves what still grows, and what is under the ice', () => {
+    const { w } = reap([Growing, Ripe, Ripe], Barrow);
+    expect(left(w, 3)).toEqual([Growing, Empty, Empty]);
+    const frozen = playing(Barrow);
+    for (const i of [0, 1, 2]) Object.assign(frozen.plots[i], { stage: Ripe, crop: Crop.Corn, frozen: i === 2 });
+    Object.assign(frozen.players.get(0)!.mover, PLOTS[1], { y: PLOTS[1].y + 10 });
+    press(frozen, Btn.Interact, Crop.Corn);
+    expect(left(frozen, 3)).toEqual([Empty, Empty, Ripe]);
+  });
+
+  it('says what comes out of each plot and how many there were besides its own', () => {
+    const { w } = reap([Ripe, Ripe, Restless], Barrow);
+    const out = w.events.filter(({ type }) => type === Ev.Harvest || type === Ev.Haul);
+    const from = (i: number, type: number, a: number): object => ({ type, x: PLOTS[i].x, y: PLOTS[i].y, a });
+    expect(out).toMatchObject([
+      from(1, Ev.Harvest, Crop.Chili),
+      from(0, Ev.Harvest, Crop.Corn),
+      from(2, Ev.Harvest, Crop.Pumpkin),
+      from(1, Ev.Haul, 2),
+    ]);
+  });
+
+  it('only takes what is ready when harvesting, and not when watering next to it', () => {
+    const { w } = reap([Ripe, Stage.Dry, Ripe], Barrow);
+    expect(left(w, 3)).toEqual([Ripe, Growing, Ripe]);
+    expect(w.players.get(0)!.mover.loadT).toBe(0);
+  });
+
+  it('drops what does not fit, each thing where it was', () => {
+    const w = playing(Barrow);
+    w.stock.fill(0);
+    w.stock[Crop.Corn] = w.room() - 1;
+    const grown = [Crop.Pumpkin, Crop.Corn, Crop.Chili];
+    grown.forEach((crop, i) => Object.assign(w.plots[i], { stage: Ripe, crop }));
+    Object.assign(w.players.get(0)!.mover, PLOTS[1], { y: PLOTS[1].y + 10 });
+    press(w, Btn.Interact, Crop.Corn);
+    expect(w.room()).toBe(0);
+    grown.forEach((of, i) => {
+      const heaps = w.pickups.filter(({ crop }) => crop === of);
+      // The one that was pressed goes first, and only one unit of it fits.
+      expect(heaps.reduce((sum, { lives }) => sum + lives.length, 0)).toBe(CROPS[of].yield - (i === 1 ? 1 : 0));
+      for (const { x, y } of heaps) expect(Math.hypot(x - PLOTS[i].x, y - PLOTS[i].y)).toBeLessThan(21);
+    });
+  });
+
+  it('gives for each plant what it would give alone, and says which ones were better', () => {
+    const w = playing(Barrow);
+    w.stock.fill(0);
+    for (const i of [0, 1, 2]) Object.assign(w.plots[i], { stage: Restless, crop: Crop.Chili, wild: i === 2 });
+    const alone = [0, 1, 2].map((i) => unitsOf(w.plots[i], w.statsOf(0)));
+    expect(alone[2]).toBe(alone[0] + WILD.more);
+    expect(unitsAt(w, 1, w.statsOf(0))).toBe(alone[0] + alone[1] + alone[2]);
+    expect(unitsAt(w, 1, computeStats([]))).toBe(alone[1]);
+    // Under the ice, and where nothing is ready, the key does something else.
+    expect(
+      [1, 3].map((i) => unitsAt({ plots: w.plots.map((plot, k) => ({ ...plot, frozen: k === 1 })) }, i, w.statsOf(0))),
+    ).toEqual([0, 0]);
+    Object.assign(w.players.get(0)!.mover, PLOTS[1], { y: PLOTS[1].y + 10 });
+    press(w, Btn.Interact, Crop.Corn);
+    const lying = w.pickups.reduce((sum, { lives }) => sum + lives.length, 0);
+    expect(w.stock[Crop.Chili] + lying).toBe(alone[0] + alone[1] + alone[2]);
+    expect(w.events.filter(({ type }) => type === Ev.Bounty)).toMatchObject([{ x: PLOTS[2].x, y: PLOTS[2].y }]);
+  });
+
+  it('is let go by whoever falls, and by whoever leaves for a while', () => {
+    for (const ends of [
+      (w: World) => w.hurtPlayer(w.players.get(0)!, 999),
+      (w: World) => w.setAbsent(0, true),
+      (w: World) => {
+        w.removePlayer(0);
+        w.addPlayer(0);
+      },
+    ]) {
+      const { w } = reap([Ripe, Ripe, Ripe], Barrow);
+      const seen = (): number => decodeSnapshot(encodeSnapshot(w)).players[0].loadT;
+      expect(seen()).toBeGreaterThan(0);
+      ends(w);
+      expect(seen()).toBe(0);
+    }
+  });
+
+  it('does not slow down a dodge, and after it weighs as before', () => {
+    const run = (loadT: number, ticks: number): { far: number; loadT: number } => {
+      const m = Object.assign(createMover(-60, 60), { loadT });
+      for (let i = 0; i < ticks; i++)
+        stepMover(
+          m,
+          { seq: i, mx: 127, my: 0, ax: 0, ay: 0, buttons: i === 0 ? Btn.Dash : 0, crop: 0 },
+          computeStats([]),
+          false,
+          false,
+        );
+      return { far: m.x + 60, loadT: m.loadT };
+    };
+    expect(run(BARROW.ticks, PLAYER.dashTicks).far).toBeCloseTo(run(0, PLAYER.dashTicks).far);
+    const after = PLAYER.dashTicks + 6;
+    expect(run(BARROW.ticks, after).far).toBeLessThan(run(0, after).far);
+    expect(run(BARROW.ticks, after).loadT).toBe(BARROW.ticks - after);
+  });
+
+  it('goes with whoever pushes it when their body is copied', () => {
+    const from = Object.assign(createMover(3, 4), { loadT: 9, load: Crop.Pumpkin }),
+      to = createMover();
+    copyMover(from, to);
+    expect(to).toEqual(from);
+  });
+
+  it('is pushed for two seconds at half the speed, and everybody sees it with what it carries', () => {
+    const walked = (ticks: number, ...upgrades: UpgradeId[]): { w: World; far: number } => {
+      const { w } = reap([Ripe, Ripe, Ripe], ...upgrades),
+        m = w.players.get(0)!.mover,
+        from = m.x;
+      for (let i = 0; i < ticks; i++) {
+        w.applyInput(0, { seq: ++seq, mx: 127, my: 0, ax: 0, ay: 0, buttons: 0, crop: 0 });
+        w.step();
+      }
+      return { w, far: m.x - from };
+    };
+    const { ticks, pace } = BARROW;
+    expect(walked(ticks, Barrow).far).toBeCloseTo(walked(ticks).far * pace);
+    expect(walked(ticks + 10, Barrow).far - walked(ticks, Barrow).far).toBeCloseTo(walked(10).far);
+    const seen = (w: World) => decodeSnapshot(encodeSnapshot(w)).players[0];
+    expect(seen(walked(5, Barrow).w)).toMatchObject({ loadT: ticks - 5, load: Crop.Chili });
+    expect(seen(walked(ticks, Barrow).w)).toMatchObject({ loadT: 0 });
+  });
 });

@@ -1,7 +1,7 @@
 import { BED_PLOTS, LAST_NIGHT, PLAYER, PLOTS, PLOTS_OPEN, Stage, roomIn } from '../config.ts';
 import { BUILDINGS, CROPS, WILD, type BuildingId, type CropKind } from '../content/index.ts';
 import { Deed, Ev, Leg, type Player, type Plot } from '../entities.ts';
-import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, weptFrom, type Chore } from '../farm.ts';
+import { choreAt, doChore, eventsOf, isGrown, isIced, paceOf, reachOf, reap, weptFrom, type Chore } from '../farm.ts';
 import { isVigil } from '../journey.ts';
 import { LARDER, thawStore } from '../content/minds/hunger-ice.ts';
 import { remember } from '../feats.ts';
@@ -34,9 +34,10 @@ export function interact(w: World, p: Player): Chore | null {
   const shell = { ...w.shell(), barn: roomIn(w.iced, w.shell().barn) };
   const events = eventsOf(w, chore, stats, shell);
   // What comes out from under the ice goes on as it was.
-  const touched = isIced(w, chore) ? [] : reachOf(w, chore, shell);
-  note(w, p, chore);
+  const touched = isIced(w, chore) ? [] : reachOf(w, chore, stats, shell);
+  note(w, p, chore, touched);
   const spilt = doChore(w, chore, stats, shell);
+  reap(p.mover, chore, stats);
   if (chore.deed === Deed.Eat) eat(w, p, chore.crop);
   if (chore.deed === Deed.Feed) {
     feel(w, chore.crop, stats.spice);
@@ -50,7 +51,7 @@ export function interact(w: World, p: Player): Chore | null {
     w.plots[chore.plot].compost = w.compost > 0;
     w.compost = Math.max(0, w.compost - 1);
   }
-  for (let i = 0; i < spilt; i++) w.dropPickup(chore.crop, events[0].x, events[0].y);
+  for (const i of spilt) w.dropPickup(w.plots[i].crop, PLOTS[i].x, PLOTS[i].y);
   for (const { type, x, y, a } of events) w.emit(type, x, y, a, chore.afar ? p.id : 0);
   if (chore.building !== undefined) give(w, chore.building, chore.relic === undefined ? chore.crop : null);
   return chore;
@@ -66,15 +67,18 @@ function eat(w: World, p: Player, crop: CropKind): void {
 }
 
 /** For the end of the journey, before it is done: what is under the ice is only brought out. */
-function note(w: World, { id }: Player, chore: Chore): void {
+function note(w: World, { id }: Player, chore: Chore, touched: readonly number[]): void {
   if (isIced(w, chore)) return;
   const pages = w.chronicle(),
     today = pages.today(w);
   switch (chore.deed) {
     case Deed.Harvest: {
-      const isLate = w.plots[chore.plot].stage === Stage.Restless;
-      today[isLate ? 'saved' : 'harvested']++;
-      return pages.did(id, isLate ? 'saved' : 'harvested');
+      for (const i of touched) {
+        const how = w.plots[i].stage === Stage.Restless ? 'saved' : 'harvested';
+        today[how]++;
+        pages.did(id, how);
+      }
+      return;
     }
     case Deed.Feed:
       today.fed++;

@@ -2,6 +2,7 @@ import { Texture, TextureSource, type Sprite } from 'pixi.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   Feat,
+  Crop,
   Guest,
   Phase,
   UPGRADES,
@@ -22,13 +23,13 @@ import { createStance } from '../src/render/clips.ts';
 import type { Figure } from '../src/render/figure.ts';
 import { Gear } from '../src/render/gear.ts';
 import { Layers, type Scene } from '../src/render/layers.ts';
-import { createDeed, type FrameData } from '../src/render/moment.ts';
+import { createDeed, loadOf, type FrameData } from '../src/render/moment.ts';
 import { Players } from '../src/render/players.ts';
 import { packedClips } from './packed.ts';
 import './all-cards.ts';
 
 const clips = packedClips(new TextureSource({ width: 2048, height: 2048 }));
-const { SlowFire, OakSling, HardGrain } = Upgrade;
+const { SlowFire, OakSling, HardGrain, Barrow } = Upgrade;
 const has = (id: number, ...upgrades: UpgradeId[]): RunState['players'][number] => ({
   id,
   upgrades,
@@ -72,7 +73,8 @@ function draw(changes: Partial<PlayerView>[], aim = 0, at = { x: 0, y: 0 }): Pie
   changes.forEach((_, id) => w.addPlayer(id));
   const s = decodeSnapshot(encodeSnapshot(w));
   changes.forEach((change, i) => Object.assign(s.players[i], change));
-  const mine = { moving: false, dashT: 0, deed: createDeed() };
+  const { loadT, load } = s.players[0];
+  const mine = { moving: false, dashT: 0, deed: createDeed(), load: loadOf({ loadT, load }) };
   scene.frame++;
   players.draw({ a: s, b: s, t: 1, me: 0, ...at, aim, mine } as unknown as FrameData);
   const seen = scene.layers.crowd.all.filter(({ sprite }) => sprite.visible);
@@ -83,7 +85,8 @@ function draw(changes: Partial<PlayerView>[], aim = 0, at = { x: 0, y: 0 }): Pie
   };
   const bodies = seen.filter(({ sprite }) => nameOf(sprite, 'player.') && !nameOf(sprite, 'player.mark'));
   return seen.flatMap(({ sprite, depth }) => {
-    const name = nameOf(sprite, 'gear.') ?? nameOf(sprite, 'guest.') ?? nameOf(sprite, 'hat.');
+    const name =
+      nameOf(sprite, 'gear.') ?? nameOf(sprite, 'guest.') ?? nameOf(sprite, 'hat.') ?? nameOf(sprite, 'barrow.');
     if (!name) return [];
     const under = bodies.reduce((a, b) => (Math.abs(b.sprite.x - sprite.x) < Math.abs(a.sprite.x - sprite.x) ? b : a));
     const { x, y, alpha, scale } = sprite;
@@ -114,6 +117,23 @@ describe('lo que alguien lleva encima de lo que hace el taller', () => {
     expect(over(-Math.PI / 2)).toEqual([true, true]);
   });
 
+  it('la carretilla va a la espalda, y mientras la empuja, llena de lo que lleva, por delante o más allá de quien da la espalda', () => {
+    gear.wear([has(0, Barrow)]);
+    expect(names(draw([{}]))).toEqual(['gear.barrow', 'gear.wheel']);
+    const loaded = { loadT: 20, load: Crop.Pumpkin };
+    const seen = (aim: number): unknown[] =>
+      draw([loaded], aim, { x: 9, y: 9 }).map(({ name, isOver }) => [name, isOver]);
+    expect(seen(0)).toEqual([['barrow.pumpkin', true]]);
+    expect(seen(Math.PI / 2)).toEqual([['barrow.pumpkinFront', true]]);
+    expect(seen(-Math.PI / 2)).toEqual([['barrow.pumpkinBack', false]]);
+    expect(draw([{ ...loaded, downed: true }])).toEqual([]);
+    // And that of somebody else, as the server says.
+    gear.wear([has(0), has(1, Barrow)]);
+    expect(names(draw([{}, { ...loaded, x: 80 }]))).toEqual(['barrow.pumpkin']);
+    gear.wear([has(0, Barrow)]);
+    expect(names(draw([{ ...loaded, loadT: 0 }]))).toEqual(['gear.barrow', 'gear.wheel']);
+  });
+
   it('se gira con quien lo lleva y va adonde va', () => {
     gear.wear([has(0, OakSling)]);
     const [right] = draw([{}], 0),
@@ -127,6 +147,44 @@ describe('lo que alguien lleva encima de lo que hace el taller', () => {
     gear.wear([has(0, OakSling), has(1, OakSling)]);
     expect(draw([{ downed: true }, { x: 80, absent: true }])).toMatchObject([{ alpha: 0.35 }]);
     expect(draw([{}, { x: 80 }])).toMatchObject([{ alpha: 1 }, { alpha: 1 }]);
+  });
+
+  it('a quien parpadea porque nada le da, le parpadea también lo que lleva o empuja', () => {
+    gear.wear([has(0, Barrow)]);
+    const alphas = new Set<number>();
+    for (let i = 0; i < 12; i++) {
+      scene.time += 1 / 60;
+      const [pushed] = draw([{ loadT: 20, load: Crop.Corn, invuln: true }]),
+        body = scene.layers.crowd.all.find(({ sprite }) => sprite.visible && sprite.alpha === pushed.alpha);
+      expect(body).toBeDefined();
+      alphas.add(pushed.alpha);
+    }
+    expect(alphas).toEqual(new Set([0.45, 1]));
+  });
+
+  it('lo que empuja tapa lo que lleva colgando delante, y nunca el sombrero', () => {
+    gear.wear([{ ...goes(0, Guest.Glutton, Barrow), hat: Feat.Late }]);
+    draw([{ loadT: 20, load: Crop.Corn }], Math.PI / 2);
+    const depthOf = (name: string): number =>
+      scene.layers.crowd.all.find(({ sprite }) =>
+        clips.get(name)!.layers.body!.some((frame) => sprite.visible && frame?.texture === sprite.texture),
+      )!.depth;
+    const [napkin, pushed, hat] = ['guest.napkinFront', 'barrow.cornFront', 'hat.husk'].map(depthOf);
+    expect(pushed).toBeGreaterThan(napkin);
+    expect(hat).toBeGreaterThan(pushed);
+  });
+
+  it('lo que empuja va por el suelo: no sube ni baja con el sombrero', () => {
+    gear.wear([has(0, Barrow)]);
+    const figure = { hatInto: (at: object) => (Object.assign(at, { x: 4, y: -27 }), true) } as unknown as Figure,
+      stance = Object.assign(createStance(), { flip: 1, view: 'side' });
+    gear.draw(0, figure, 0, 0, stance, 1, false, Crop.Corn);
+    const at = scene.layers.crowd.all.filter(({ sprite }) => sprite.visible).map(({ sprite }) => [sprite.x, sprite.y]);
+    gear.draw(0, { hatInto: () => false } as unknown as Figure, 0, 0, stance, 1, false, Crop.Corn);
+    expect(at).toEqual(
+      scene.layers.crowd.all.filter(({ sprite }) => sprite.visible).map(({ sprite }) => [sprite.x, sprite.y]),
+    );
+    expect(at.length).toBeGreaterThan(0);
   });
 
   it('lo que alguien ya llevaba no se vuelve a hacer con cada noticia, y lo que cambia no deja lo de antes', () => {
@@ -216,6 +274,14 @@ describe('lo que lleva quien va con alguien de la posada', () => {
     // Only the sling hides behind what the other two carry.
     expect(wornBy(goes(0, Guest.Glutton, SlowFire)).at(-1)).toBe(WORN[SlowFire]);
     expect(made(goes(0, Guest.Muleteer))).toEqual([]);
+    // Everybody has the wheel, and what is on the back only whoever has nothing else there.
+    expect(made(goes(0, Guest.Singer, Upgrade.Barrow))).toEqual(['gear.wheel']);
+    expect(made(goes(0, Guest.Usual, Upgrade.Barrow))).toEqual(['gear.barrow', 'gear.wheel']);
+    // And the hat is always the last.
+    for (const guest of Object.values(Guest)) {
+      const { clip, at } = wornBy({ ...goes(0, guest, Upgrade.Barrow), hat: Feat.Late }).at(-1)!;
+      expect([clip, at]).toEqual([HATS[Feat.Late].clip, 'hat']);
+    }
   });
 });
 

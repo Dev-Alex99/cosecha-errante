@@ -146,6 +146,12 @@ const EVENT_CARDS: Readonly<
     savours: true,
     sound: 'spice',
   },
+  // With the harvests, which already say what comes out: some straw where the barrow stands, and its wheel.
+  [Ev.Haul]: {
+    show: (fx, x, y) => fx.puff(x, y + 4, 0xe8dcc0, 5, 26),
+    clip: null,
+    sound: 'barrow',
+  },
   // From the hand of whoever stands at the door to what is behind it.
   [Ev.Give]: {
     show(fx, x, y, crop) {

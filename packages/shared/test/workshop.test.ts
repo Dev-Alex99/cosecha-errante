@@ -103,7 +103,7 @@ describe('what the workshop makes', () => {
     ).toEqual([]);
     const levelled = (level: number): UpgradeId[] => CRAFTED.filter((id) => UPGRADES[id].crafted! <= level);
     expect(levelled(1)).toHaveLength(4);
-    expect(levelled(2)).toHaveLength(6);
+    expect(levelled(2)).toHaveLength(7);
     // Nobody carries onions here.
     const usual = OFFERED.filter((id) => id !== Upgrade.LongCry);
     expect(new Set(offers(1).flat())).toEqual(new Set(usual.filter((id) => (UPGRADES[id].crafted ?? 0) <= 1)));
@@ -147,9 +147,9 @@ describe('what the workshop makes', () => {
     const base = computeStats([]);
     /** Of these, less is better. */
     const waits = new Set<string>(['dashCooldown', 'fireCooldown', 'useCooldown', 'wick']);
-    // What these take is not a number of whoever has them, but in the plant that wakes up and in the food (crafts.test.ts).
-    const { WildSeed, Seasoning } = Upgrade;
-    for (const id of CRAFTED.filter((one) => one !== WildSeed && one !== Seasoning)) {
+    // What these take is not a number of whoever has them, but in the plant that wakes up, in the food and in how they walk (crafts.test.ts).
+    const { WildSeed, Seasoning, Barrow } = Upgrade;
+    for (const id of CRAFTED.filter((one) => one !== WildSeed && one !== Seasoning && one !== Barrow)) {
       const changes = Object.entries(computeStats([id])).flatMap(([name, value]) => {
         const by = value - base[name as keyof typeof base];
         return by === 0 ? [] : [by > 0 !== waits.has(name)];

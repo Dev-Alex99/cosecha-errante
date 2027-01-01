@@ -179,6 +179,8 @@ const world = record<World>({
         fireCd: number,
         useCd: number,
         run: number,
+        loadT: number,
+        load: number,
       }),
       aim: number,
       crop: number,

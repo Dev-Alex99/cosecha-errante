@@ -2,6 +2,8 @@ import { ARENA_RX, ARENA_RY, DT, FOUNTAIN, HEART_RADIUS, HILL, PLAYER, WAY } fro
 import { BUILDINGS } from './content/buildings/index.ts';
 import type { ShotBirth } from './content/defs.ts';
 import { RUNS } from './content/guests/glutton.ts';
+import type { CropKind } from './content/ids.ts';
+import { BARROW } from './content/upgrades/barrow.ts';
 import type { PlayerStats } from './stats.ts';
 import { hypot } from './hypot.ts';
 
@@ -44,12 +46,15 @@ export interface Mover {
   useCd: number;
   /** Ticks that they still run for, after eating: see `Meal`. */
   run: number;
+  /** Ticks that they still push a loaded barrow, and the crop that is on top: see `reap` in farm.ts. */
+  loadT: number;
+  load: CropKind;
 }
 
 export const Did = { Fire: 1, Use: 2, Dash: 4 } as const;
 
 export function createMover(x = 0, y = 40): Mover {
-  return { x, y, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, fireCd: 0, useCd: 0, run: 0 };
+  return { x, y, dashT: 0, dashCd: 0, dashX: 0, dashY: 0, fireCd: 0, useCd: 0, run: 0, loadT: 0, load: 0 };
 }
 
 export function copyMover(from: Mover, to: Mover): void {
@@ -62,6 +67,8 @@ export function copyMover(from: Mover, to: Mover): void {
   to.fireCd = from.fireCd;
   to.useCd = from.useCd;
   to.run = from.run;
+  to.loadT = from.loadT;
+  to.load = from.load;
 }
 
 export function clampToArena(p: { x: number; y: number }, margin = 0): void {
@@ -163,6 +170,8 @@ export function stepMover(
   if (m.dashCd > 0) m.dashCd--;
   if (m.fireCd > 0) m.fireCd--;
   if (m.useCd > 0) m.useCd--;
+  const pace = m.loadT > 0 ? BARROW.pace : 1;
+  if (m.loadT > 0) m.loadT--;
 
   let dx = input.mx / 127,
     dy = input.my / 127;
@@ -187,7 +196,7 @@ export function stepMover(
     m.x += (m.dashX / 127) * stats.dashSpeed * DT;
     m.y += (m.dashY / 127) * stats.dashSpeed * DT;
   } else {
-    const speed = stats.speed * (m.run > 0 ? RUNS : 1);
+    const speed = stats.speed * pace * (m.run > 0 ? RUNS : 1);
     m.x += dx * speed * DT;
     m.y += dy * speed * DT;
   }

@@ -51,6 +51,8 @@ export interface DeedNow {
 export interface Mine {
   moving: boolean;
   dashT: number;
+  /** What they push in a barrow: see `loadOf`. */
+  load?: CropKind | null;
   /** `None` if the last thing they did is not a prediction: then it is in the snapshots, as those of the others. */
   deed: DeedNow;
 }
@@ -141,14 +143,25 @@ export interface BodyNow {
   downed: boolean;
   absent: boolean;
   dashT: number;
+  load: CropKind | null;
   moving: boolean;
   deed: DeedNow;
+}
+/** The crop on top of the barrow that they push, or null. */
+export const loadOf = ({ loadT, load }: Pick<PlayerView, 'loadT' | 'load'>): CropKind | null =>
+  loadT > 0 ? load : null;
+/** What this player's own body does before the server tells. */
+export function moveOwn(mine: Mine, mover: Pick<PlayerView, 'dashT' | 'loadT' | 'load'>, moving: boolean): void {
+  mine.moving = moving;
+  mine.dashT = mover.dashT;
+  mine.load = loadOf(mover);
 }
 export const createDeed = (): DeedNow => ({ deed: Deed.None, crop: 0, age: 0, start: 0 });
 export const createBody = (): BodyNow => ({
   downed: false,
   absent: false,
   dashT: 0,
+  load: null,
   moving: false,
   deed: createDeed(),
 });
@@ -161,6 +174,7 @@ export function bodyAt(f: Moment & Partial<Pick<FrameData, 'me' | 'mine'>>, p: P
   out.downed = then.downed;
   out.absent = then.absent;
   out.dashT = mine ? mine.dashT : p.dashT;
+  out.load = mine ? (mine.load ?? null) : loadOf(p);
   out.moving = mine ? mine.moving && !out.downed : p.moving;
   if (mine && mine.deed.deed !== Deed.None) Object.assign(out.deed, mine.deed);
   else deedAt(f, p, out.deed);

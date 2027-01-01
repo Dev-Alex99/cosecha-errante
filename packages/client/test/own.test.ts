@@ -15,6 +15,7 @@ import {
   type Player,
   type PlayerView,
   type World,
+  createMover,
 } from '@ce/shared';
 import type { Act } from '../src/entities/card.ts';
 import { cardOf } from '../src/entities/events.ts';
@@ -88,6 +89,14 @@ describe('lo que hace este jugador', () => {
     far.hands.crop = Crop.Chili;
     press(far, Btn.Use);
     expect(far.drawn.at(-1)!.mine.deed).toMatchObject({ deed: Deed.Use, crop: Crop.Chili });
+  });
+
+  it('su cuerpo se lanza al esquivar sin esperar a la respuesta', () => {
+    const far = standing(nothing);
+    press(far, Btn.Dash);
+    const f = far.drawn.at(-1)!;
+    expect(f.b.players[0].dashT).toBe(0);
+    expect(bodyAt(f, f.b.players[0], createBody()).dashT).toBeGreaterThan(0);
   });
 
   it('la planta cambia al pulsar y no vuelve atrás mientras llega la respuesta', () => {
@@ -353,7 +362,7 @@ it('lo rechazado no se lleva los sucesos de otros', () => {
   const own = new OwnDeeds();
   Object.assign(s, { ack: 5, events: [{ type: Ev.Boom, x: 1, y: 2, a: 3, target: 0 }] });
   s.plots[0].stage = Stage.Empty;
-  expect(own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s)).toMatchObject([{ type: Ev.Plant }]);
+  expect(own.interact(5, createMover(PLOT.x, PLOT.y), Crop.Corn, s)).toMatchObject([{ type: Ev.Plant }]);
   expect(own.settle(s, s.players[0])).toEqual([5]);
   expect(s.events).toHaveLength(1);
 });
@@ -365,7 +374,7 @@ it('lo que hizo otro en otra parcela no se toma por lo suyo', () => {
     const s = structuredClone(far.game.latest!);
     const own = new OwnDeeds();
     s.plots[0].stage = Stage.Empty;
-    own.interact(5, PLOT.x, PLOT.y, Crop.Corn, s);
+    own.interact(5, createMover(PLOT.x, PLOT.y), Crop.Corn, s);
     Object.assign(s, { ack: 5, events: [event] });
     return own.settle(s, { ...s.players[0], deed: Deed.Plant, deedCrop: Crop.Corn, deedAge: 0 });
   };
@@ -426,7 +435,7 @@ describe('la parcela que toca este jugador', () => {
     Object.assign(s, { ack: 0, events: [] });
     s.plots[0].stage = Stage.Empty;
     const own = new OwnDeeds();
-    const act = (seq: number): unknown => own.interact(seq, PLOT.x, PLOT.y, Crop.Corn, s);
+    const act = (seq: number): unknown => own.interact(seq, createMover(PLOT.x, PLOT.y), Crop.Corn, s);
     act(1);
     return { s, own, act };
   };

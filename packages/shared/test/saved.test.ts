@@ -145,6 +145,7 @@ describe('a journey that waits at the village', () => {
     const { world: before } = atTheVillage();
     before.players.get(1)!.guest = Guest.Singer;
     const { world } = back(before, [0, 1]);
+    for (const id of [0, 1]) world.setGuest(id, Guest.Muleteer);
     expect([...world.players.values()].map(({ guest }) => guest)).toEqual([Guest.Usual, Guest.Singer]);
     const old = JSON.parse(JSON.stringify(savedOf(before))) as {
       journey: { players: { guest?: number }[]; past: { days: { falls?: number }[] } };

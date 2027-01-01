@@ -60,6 +60,7 @@ describe('lo que se recuerda del grupo', () => {
     expect(of([before, day({ falls: 0, day: 2 })])).toEqual([]);
     // What happened in another stretch does not count.
     expect(of([day(), day({ day: 2, stretch: 1, falls: 0 })], 1)).toEqual([Feat.Standing]);
+    expect(of([day({ falls: 0 })], 1)).toEqual([]);
   });
 
   it('las inquietas cosechadas se suman en todo el viaje, y acabarlo es otra', () => {

@@ -103,6 +103,13 @@ describe('la cantora', () => {
     const { t } = w.plots[1];
     run(w, 5);
     expect(w.plots[1].t).toBeGreaterThan(t);
+    // All of that second again, and not when the next verse was going to be.
+    Object.assign(w.players.get(0)!.mover, PLOTS[1]);
+    plant(w, 1, Stage.Growing);
+    run(w, SONG.after - 7);
+    expect(w.players.get(0)!.deed).not.toBe(Deed.Sing);
+    run(w, 2);
+    expect(w.players.get(0)!.deed).toBe(Deed.Sing);
   });
 
   it('mirar a otro lado no la calla; que le den, irse o caer, sí', () => {

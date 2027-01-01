@@ -3,7 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { build, type Plugin } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { codeParts } from './build/parts.ts';
-import { ONLY_HEX, onlyWebGL } from './build/pixi.ts';
+import { ONLY_HEX, onlyWebGL, without } from './build/pixi.ts';
 
 const WORK = resolve(import.meta.dirname, '../.verify/build-test');
 afterAll(() => rmSync(WORK, { recursive: true, force: true }));
@@ -94,6 +94,14 @@ it('of a file of Pixi only one thing can be left out, and the build stops if it 
   expect(code).toContain('mesh');
   expect(code).not.toContain('canvas');
   await expect(make('same', files, [without('gpu')])).rejects.toThrow(/Pixi has changed init\.mjs/);
+});
+
+it('a list of Pixi can go without some of its names, and is left as it was if one of them is not there', () => {
+  const list = `import { Mask } from './Mask.mjs';\nimport { MaskPipe } from './MaskPipe.mjs';\nconst all = [\n  MaskPipe,\n  Mask\n];\nadd(Mask);`;
+  expect(without('Mask')(list).replace(/\s+/g, ' ').trim()).toBe(
+    `import { MaskPipe } from './MaskPipe.mjs'; const all = [ MaskPipe, ]; add();`,
+  );
+  expect(without('Mask', 'Gone')(list)).toBe(list);
 });
 
 it('a file of Pixi that is left out and no longer exists stops the build', async () => {

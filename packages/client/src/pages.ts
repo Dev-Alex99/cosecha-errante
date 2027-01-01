@@ -1,6 +1,6 @@
 import type { Grown } from './grown.ts';
 import { trunkFromTheEdge, trunkOverWords } from './growth/edge.ts';
-import { growStalk } from './growth/stalk.ts';
+import { growStalk } from './growth/limbs.ts';
 import { keyOf, type Action } from './input.ts';
 import { topIn } from './menu.ts';
 import { $, mark } from './page.ts';

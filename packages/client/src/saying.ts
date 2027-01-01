@@ -168,6 +168,7 @@ export class Saying {
   /** The game stops, or goes on: what is said stays there meanwhile, but for the map. The menu has its own. */
   hold(on: boolean): void {
     if (on === this.held > 0) return;
+    this.el.classList.toggle('held', on);
     if (on) {
       if (isMap(this.now)) this.leave();
       clearTimeout(this.timer);

@@ -1216,6 +1216,9 @@ input[type='range'] {
 #banner.late {
   animation: late 0.3s var(--late) backwards;
 }
+#banner.held {
+  animation-play-state: paused;
+}
 @keyframes late {
   from {
     opacity: 0;

@@ -73,7 +73,7 @@ describe('a tight cob', () => {
       hold(w, 30, Crop.Corn, [e]);
       return 900 - e.hp;
     };
-    const all = Math.round(CORN_SHOT.damage * 1.25) * CORN_SHOT.pellets;
+    const all = Math.round(CORN_SHOT.damage * 1.18) * CORN_SHOT.pellets;
     expect(lost(-20, 60, TightCob)).toBe(all);
     expect(lost(-20, 60)).toBeLessThan(all);
     // The usual one gets as far as 190.

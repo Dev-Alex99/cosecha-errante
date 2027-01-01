@@ -79,7 +79,7 @@ it('cada carta dice con los números del juego qué cambia para quien la lee', (
     [LongCry, 'Llanto largo', 'El llanto dura 7\u00a0s y no 5'],
     [SlowFire, 'Fuego lento', 'El chile quema 8\u00a0s y se contagia'],
     [OakSling, 'Honda de roble', 'Hiere 7 y no 5'],
-    [TightCob, 'Mazorca prieta', 'En hilera: hasta un tercio más lejos, y cada grano hiere 14 y no 11'],
+    [TightCob, 'Mazorca prieta', 'En hilera: hasta un tercio más lejos, y cada grano hiere 13 y no 11'],
     [WickPumpkin, 'Calabaza de mecha', 'Alcanza un 40% más y hiere 80 y no 70'],
     [WildSeed, 'Semilla brava', 'Lo que riegas, inquieto, da 2 más'],
     [Seasoning, 'Sazón', 'Chile y calabaza le hacen el triple'],

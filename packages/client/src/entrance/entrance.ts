@@ -163,7 +163,7 @@ export class Entrance {
       return;
     }
     if (!this.isStruck) night.strike();
-    this.isStruck = true;
+    this.isStruck = view.look!.home = true;
     view.render(dt, null);
   }
 

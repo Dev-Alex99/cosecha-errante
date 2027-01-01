@@ -396,6 +396,7 @@ export function openSession(menu: Menu) {
       await view.addLands(part);
       view.countries!.onGone = menu.onGone;
     },
+    yard: (part) => view.addYard(part),
     waking: (part) => view.addWaking(part),
     vigil: (part) => view.addVigil(part),
     gear: (part) => view.addGear(part),

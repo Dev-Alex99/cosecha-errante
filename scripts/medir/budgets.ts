@@ -105,6 +105,8 @@ export const BUDGETS = {
   'part:map': { label: 'código del mapa del viaje', unit: 'kB', max: 4.5, ci: 4.5 },
   /** From #154. It comes with the menu, and until then the room is a window. */
   'part:room': { label: 'código de la sala', unit: 'kB', max: 4, ci: 4 },
+  /** From #333. What grows on the shell while nobody plays. It comes with the menu, and nobody waits for it. */
+  'part:yard': { label: 'código de la granja del menú', unit: 'kB', max: 3, ci: 3 },
   /** From #154. What there is to read or to move in the menu and in the pause: until it arrives they are windows. */
   'part:pages': { label: 'código de las páginas del menú', unit: 'kB', max: 3, ci: 3 },
   /**

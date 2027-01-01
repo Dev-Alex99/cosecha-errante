@@ -66,11 +66,15 @@ export class Air {
     // The wind does not always blow the same.
     const t = time + Math.sin(time * 0.43) * 0.7 + Math.sin(time * 1.1) * 0.12;
     for (const swarm of this.swarms) {
-      const before = swarm.shown;
+      const before = swarm.shown,
+        isHere = swarm.biome === crossing.behind || swarm.biome === crossing.ahead;
       swarm.shown = 0;
-      if (swarm.biome === crossing.behind || swarm.biome === crossing.ahead)
-        this.drawSwarm(swarm, crossing, t, left - OUT, top - OUT, w + OUT * 2, h + OUT * 2);
-      for (let i = swarm.shown; i < before; i++) swarm.sprites[i].visible = false;
+      if (isHere) this.drawSwarm(swarm, crossing, t, left - OUT, top - OUT, w + OUT * 2, h + OUT * 2);
+      // How many are seen changes all the time. To hide one or show it again makes Pixi go over the whole scene.
+      for (let i = swarm.shown; i < swarm.sprites.length; i++) {
+        if (i < before) swarm.sprites[i].alpha = 0;
+        if (!isHere && swarm.sprites[i].visible) swarm.sprites[i].visible = false;
+      }
     }
   }
 

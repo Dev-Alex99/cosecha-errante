@@ -1,5 +1,5 @@
 import { RAMPS } from '../art/palette.ts';
-import { Application, Container, type Sprite, type TextureSource } from 'pixi.js';
+import { Application, Container, type Sprite, type TextureSource, Ticker } from 'pixi.js';
 import { ARENA_RX, ARENA_RY, Leg, Phase, isLastNight } from '@ce/shared';
 import { buildAssets, type Assets } from '../art/atlas.ts';
 import { PACKS, type PackName } from '../art/drawing.ts';
@@ -26,6 +26,7 @@ import type { Songs as SongsOfAll } from './songs.ts';
 import type * as GearPart from '../parts/gear.ts';
 import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
+import type * as YardPart from '../parts/yard.ts';
 import type * as WakingPart from '../parts/waking.ts';
 import type { Cast, Stage } from './cast.ts';
 import type { Countries } from './countries.ts';
@@ -53,6 +54,8 @@ export interface Look {
   still: boolean;
   /** From 0, by day, to 1, at night. */
   dark: number;
+  /** What grows there while nobody plays is seen. */
+  home?: boolean;
 }
 
 /** The drawings without which there is no game did not arrive. */
@@ -102,6 +105,8 @@ export class View {
   soils!: readonly Sprite[];
   /** Whoever there is in a game. Null in the menu, until their code arrives. */
   cast: Cast | null = null;
+  /** What there is on the shell while nobody plays. */
+  private yard: InstanceType<typeof YardPart.Yard> | null = null;
   /** The drawings that the menu does not need. The game goes on without those that do not come. */
   readonly later = new Later(LATER, async (name, how) => {
     const source = this.assets.add(await loadPack(name, how));
@@ -141,6 +146,8 @@ export class View {
       powerPreference: 'high-performance',
     });
     await Promise.all([ready, first]);
+    // Pixi looks in each frame whether there are textures to let go of, which it does every some seconds.
+    Ticker.system.maxFPS = 4;
     host.append(this.app.canvas);
     this.assets = buildAssets(await first);
     // Nothing until a game says what it needs, whoever asks again for what is missing.
@@ -211,6 +218,9 @@ export class View {
     const { Brambles, Savour, ...rest } = this.crafts;
     this.beast.savour = new Savour(this.scene);
     this.cast?.addCrafts(new Brambles(this.scene), rest);
+  }
+  addYard({ Yard }: typeof YardPart): void {
+    if (this.cast) this.yard = new Yard(this.scene, this.cast);
   }
   addWaking({ Waking }: typeof WakingPart): void {
     this.cast?.addWaking(new Waking(this.scene));
@@ -380,9 +390,12 @@ export class View {
       play(NEW_LAND.sound);
       if (!this.calm) this.outing?.start();
     }
+    // A scene has its own garden, unless it ends in this one.
+    const shown = this.look && !this.look.home ? f : (this.yard?.step(dt, f, this.isHidden) ?? f);
+    this.lanterns.kept = this.look && !this.look.home ? 0 : (this.yard?.lit ?? 0);
     this.lanterns.draw();
     if (f) this.behind?.step(scene.time, f);
-    this.cast?.draw(f);
+    this.cast?.draw(shown);
     const { x, y } = this.layers.world;
     const { window } = this;
     window.left = -x;

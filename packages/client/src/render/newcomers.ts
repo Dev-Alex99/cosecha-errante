@@ -10,6 +10,10 @@ export class Newcomers {
   private readonly since: number[] = [];
   private isFirst = true;
 
+  isHere(id: number): void {
+    this.since[id] = -Infinity;
+  }
+
   /** In each frame, before asking for any. Those who were there before `me` are already in their places. */
   look(players: readonly PlayerView[], me: number, time: number): void {
     for (const { id } of players)

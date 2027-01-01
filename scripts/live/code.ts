@@ -145,6 +145,7 @@ const it = test.extend<{ road: Road }>({
             vigil: game.cast?.['farm'].vigil,
             village: game.beast.village,
             waking: game.cast?.['farm'].waking,
+            yard: game['yard'],
           };
           const plain = ['cards', 'end', 'letters', 'map', 'outlines', 'pages', 'queen', 'room', 'seeds'];
           return [

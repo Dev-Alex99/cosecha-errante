@@ -1,5 +1,5 @@
 import { Growth, lineThrough } from './brush.ts';
-import { downTheEdge, rootFromTheHeart, trunkOf, type Room } from './menu.ts';
+import { downTheEdge, trunkFromTheHeart, trunkOf, type Room } from './menu.ts';
 import { BARK, PINK, VINE } from './pieces.ts';
 
 /** Two leaves at the end of a root. */
@@ -9,7 +9,7 @@ const sprout = (growth: Growth, x: number, y: number, at: number): Growth =>
 /** Out of the heart. Where there is no room to come down past what is written, it ends over it. */
 export function trunkOverWords(room: Room): Growth {
   const { width, height, heart, edge, clear } = room;
-  if (Math.max(width * 0.42, clear + 14) <= heart.x - 40) return trunkOf(room, rootFromTheHeart(room));
+  if (Math.max(width * 0.42, clear + 14) <= heart.x - 40) return trunkFromTheHeart(room);
   const [x, y] = [clear + 8, edge.y - 6];
   const way = lineThrough([[x, y], [clear - 12, edge.y], [clear * 0.7, edge.y - 2], ...downTheEdge(edge, height)]);
   return sprout(trunkOf(room, way, 46), x, y, 0);

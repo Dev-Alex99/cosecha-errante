@@ -153,6 +153,20 @@ function takesToVillage(w: World, p: Player): boolean {
   return needs && w.food > (isThere ? 40 : 60) && units > (isThere ? 2 : 5);
 }
 
+/** Food at which `medio` leaves the mouth, and who is there giving it. */
+const FED = 90;
+const feeding = new WeakSet<Player>();
+
+/**
+ * Whether the one who feeds the beast goes on doing it. Whoever has walked there gives it a meal and not a single unit: by
+ * going back as soon as it was not hungry, alone they spent the day on the way, and looked much worse than they are.
+ */
+function goesOnFeeding(w: World, p: Player, units: number): boolean {
+  const on = feeding.has(p) ? w.food < FED && units > 0 : w.food < BEAST.foodMax - 30 && units > 2;
+  feeding[on ? 'add' : 'delete'](p);
+  return on;
+}
+
 /**
  * Bot de habilidad media: pelea lo cercano, cosecha, alimenta y replanta. Sirve para medir equilibrio. Without talking,
  * each one keeps to some of the plots, the first one feeds the beast and half of them defend the heart.
@@ -296,7 +310,7 @@ export function botInput(w: World, p: Player, seq: number, reaction: number, min
       return input;
     }
 
-  if (mind ? mind.hungry > 0 && units > 0 : feeder && w.food < BEAST.foodMax - 30 && units > 2) return feed();
+  if (mind ? mind.hungry > 0 && units > 0 : feeder && goesOnFeeding(w, p, units)) return feed();
 
   if (takesToVillage(w, p)) {
     const id = nextWork(w.village),

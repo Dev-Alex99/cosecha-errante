@@ -4,10 +4,12 @@ import {
   BUILDINGS,
   Building,
   Crop,
+  DAY_TICKS,
   EnemyKind,
   Leg,
   Phase,
   RUINS,
+  TICK_RATE,
   World,
   decodeSnapshot,
   encodeSnapshot,
@@ -21,7 +23,7 @@ import { JourneyMap } from '../src/growth/map.ts';
 import { ALL, recall } from '../src/learnt.ts';
 import type { Growth } from '../src/growth/brush.ts';
 import { Fake } from './fake.ts';
-import { hudOn } from './interface.ts';
+import { Pixels, hudOn } from './interface.ts';
 
 vi.mock('../src/sound/audio.ts', () => ({ play() {} }));
 
@@ -40,15 +42,7 @@ beforeEach(() => {
     documentElement: new Fake(),
     body: new Fake(),
   });
-  vi.stubGlobal(
-    'ImageData',
-    class {
-      readonly data: Uint8ClampedArray;
-      constructor(width: number, height: number) {
-        this.data = new Uint8ClampedArray(4 * width * height);
-      }
-    },
-  );
+  vi.stubGlobal('ImageData', Pixels);
   vi.stubGlobal('matchMedia', () => ({ matches: calm }));
   vi.stubGlobal('window', globalThis);
   vi.stubGlobal('innerWidth', 1280);
@@ -114,6 +108,7 @@ interface Where {
   village: Village;
   leg: Leg;
   progress: number;
+  clock: number;
 }
 const where = (more: Partial<Where> = {}): Where & Pick<Snapshot, 'phase'> => ({
   phase: more.stretch === LANDS.length ? Phase.Won : Phase.Playing,
@@ -122,6 +117,7 @@ const where = (more: Partial<Where> = {}): Where & Pick<Snapshot, 'phase'> => ({
   village: RUINS,
   leg: Leg.Road,
   progress: 0,
+  clock: 0,
   ...more,
 });
 /** The map of the pause, or the one that comes out over the game, and where the beast is on it. */
@@ -211,6 +207,20 @@ it('en la primera etapa no sale si aún no se sabe nada, que es cuando la bestia
   expect([0, 1].map(comes)).toEqual([false, true]);
   recall('feed');
   expect(comes(0)).toBe(true);
+});
+
+it('no sale si la noche lo pillaría puesto: se va antes de que crezca la primera letra', () => {
+  const { box, map } = mapped();
+  const before = (seconds: number): Partial<Where> => ({ clock: 1 - (seconds * TICK_RATE) / DAY_TICKS });
+  map.cross(where());
+  let lasts = 0;
+  for (; box.classList.contains('show'); lasts += 0.1) vi.advanceTimersByTime(100);
+  // What it takes to go is not in that.
+  const needs = lasts + 0.4;
+  expect(map.cross(where(before(needs)))).toBe(false);
+  expect(map.cross(where(before(needs + 1)))).toBe(true);
+  // At the village nothing comes when its time is over.
+  expect(map.cross(where({ leg: Leg.Village, ...before(1) }))).toBe(true);
 });
 
 it('la bestia llega andando desde donde estaba, y con menos movimiento ya está allí', () => {

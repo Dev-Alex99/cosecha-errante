@@ -46,6 +46,8 @@ body {
 #asleep {
   position: fixed;
   inset: 0;
+  /* Over the interface, and over what flies off it. */
+  z-index: 2;
   background: #0f0a24;
   opacity: 0;
   pointer-events: none;
@@ -54,6 +56,28 @@ body {
 #asleep.on {
   opacity: 1;
   transition: opacity 0.7s;
+}
+/* In it the beast opens an eye, and the land comes out of its pupil: see render/eye.ts. */
+#asleep.eye {
+  opacity: 1;
+  mask: radial-gradient(
+    ellipse var(--rx) var(--ry),
+    transparent calc(100% - 3 * var(--px)),
+    rgb(0 0 0 / 0.6) calc(100% - 3 * var(--px)) 100%,
+    #000 100%
+  );
+  transition: none;
+}
+#asleep canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: calc(172 * var(--px));
+  height: calc(120 * var(--px));
+  image-rendering: pixelated;
+}
+#asleep.gone:not(.on) {
+  transition: none;
 }
 /* While the scene that opens the game is told, or is on its way: see prologue.ts. */
 [data-entrance] #menu {
@@ -1184,6 +1208,15 @@ input[type='range'] {
 #banner.show {
   opacity: 1;
 }
+/* Everybody is still opening their eyes: see asleep.ts. */
+#banner.late {
+  animation: late 0.3s var(--late) backwards;
+}
+@keyframes late {
+  from {
+    opacity: 0;
+  }
+}
 /* What grows for the great moments. Its shadow is that of its letters: whoever fights there goes on being seen. */
 #title {
   position: absolute;
@@ -1235,6 +1268,10 @@ input[type='range'] {
   color: var(--dim);
 }
 @media (prefers-reduced-motion: reduce) {
+  /* Then the title does not grow: both are there when it gets light. */
+  #banner.late {
+    animation: none;
+  }
   .bar.low {
     animation: none;
     filter: drop-shadow(0 0 2px #ff3b4e) drop-shadow(0 0 3px #ffd0b0);

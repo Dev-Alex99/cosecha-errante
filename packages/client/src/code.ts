@@ -33,6 +33,7 @@ const CODE = {
   hunger: () => import('./parts/hunger.ts'),
   village: () => import('./parts/village.ts'),
   vigil: () => import('./parts/vigil.ts'),
+  eye: () => import('./parts/eye.ts'),
   gear: () => import('./parts/gear.ts'),
   crafts: () => import('./parts/crafts.ts'),
   guests: () => import('./parts/guests.ts'),

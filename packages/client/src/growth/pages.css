@@ -109,7 +109,7 @@ dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
 #volume.grown label {
   color: var(--cream);
   display: grid;
-  grid-template-columns: max(5rem, 130 * var(--u)) max(9rem, 300 * var(--u));
+  grid-template-columns: max(5rem, 130 * var(--u)) calc(150 * var(--px));
   align-items: center;
   font-size: max(0.95rem, 30 * var(--u));
 }
@@ -128,4 +128,36 @@ dialog.page.grown button:is([autofocus], :hover, :focus-visible) {
     min-height: 44px;
     text-align: left;
   }
+}
+/* How loud each thing is: see stalk.ts. What is moved is over it, and it is not seen. */
+.stalk {
+  position: relative;
+  height: calc(17 * var(--px));
+}
+.stalk > :is(.grown, i, input) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.stalk > input {
+  opacity: 0;
+}
+/* From the middle of the flower at one end to its middle at the other one. */
+.stalk > i {
+  clip-path: inset(0 calc(100% - var(--v) * 100%) 0 0);
+}
+.stalk > u {
+  position: absolute;
+  top: 53%;
+  left: calc((8 + var(--v) * 134) * var(--px));
+  translate: -50% -50%;
+}
+.stalk > u > canvas + canvas {
+  position: absolute;
+  inset: calc(-1 * var(--px));
+}
+.stalk:not(:has(:hover, :focus-visible)) > u > canvas + canvas {
+  display: none;
 }

@@ -1,5 +1,6 @@
 import type { Grown } from './grown.ts';
 import { trunkFromTheEdge, trunkOverWords } from './growth/edge.ts';
+import { growStalk } from './growth/stalk.ts';
 import { keyOf, type Action } from './input.ts';
 import { topIn } from './menu.ts';
 import { $, mark } from './page.ts';
@@ -70,6 +71,8 @@ class Leaf {
   open(): void {
     const things = this.things(),
       isOver = !$('#menu').checkVisibility();
+    // They come with the sound.
+    for (const one of this.box.querySelectorAll<HTMLInputElement>('input[type=range]')) growStalk(one);
     this.chosen = things.findIndex((one) => one.contains(document.activeElement));
     this.grown.roots.trunk = isOver ? trunkFromTheEdge : trunkOverWords;
     const behind = open.at(-1) ?? $('#menu');

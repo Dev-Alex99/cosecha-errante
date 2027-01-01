@@ -1,3 +1,4 @@
+import { asleepFor } from './asleep.ts';
 import {
   Biome,
   Difficulty,
@@ -94,8 +95,8 @@ export class RunNews {
     this.here = biome;
     this.comes = [...(ahead === null ? [] : [ahead]), ...roads.filter((road) => road !== ahead)];
     this.village = village;
-    // It is said once they have opened their eyes there.
-    if (stretch > this.stretch && now !== Infinity) this.reading = NEXT;
+    // It is said once they have opened their eyes there, and read which day it is.
+    if (stretch > this.stretch && now !== Infinity) this.reading = NEXT + asleepFor() / 1000;
     this.stretch = stretch;
     this.hard = run.difficulty === Difficulty.Hard;
     return run;

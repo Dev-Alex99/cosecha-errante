@@ -14,6 +14,8 @@ export function portrait(
   clip: ClipName,
   moment: number,
   color: string,
+  /** Pixels from the top of it, at most. */
+  most = Infinity,
 ): HTMLCanvasElement {
   const { layers } = assets.clip(clip);
   const parts = LAYERS.flatMap((layer) => {
@@ -31,7 +33,7 @@ export function portrait(
     top = Math.min(...parts.map((one) => one.top));
   const [all, g] = canvas(
     Math.max(...parts.map((one) => one.left + one.width)) - left,
-    Math.max(...parts.map((one) => one.top + one.height)) - top,
+    Math.min(most, Math.max(...parts.map((one) => one.top + one.height)) - top),
   );
   for (const { layer, sheet, x, y, width, height, ...at } of parts) {
     const [one, on] = canvas(width, height);

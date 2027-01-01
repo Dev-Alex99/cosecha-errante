@@ -53,6 +53,8 @@ const LEAST = 0.9;
 /** Over the letters, for the marks and for what sprouts there, and at each side. In units of the letters. */
 const OVER = 7,
   BESIDE = 4;
+/** Around the marks nothing sprouts, or the letter would be read without them. In units of the letters. */
+const CLEAR = 7;
 /** What a stroke takes to grow, when each letter starts after the one before it, and each stroke of a letter. */
 const GROWS = 0.45,
   NEXT_LETTER = 0.055,
@@ -61,6 +63,10 @@ const GROWS = 0.45,
 interface Glyph {
   wide: number;
   strokes: string[];
+  /** The middle of what goes over it. */
+  mark?: Point;
+  /** Half of a 4 is a 1. */
+  isNumber: boolean;
 }
 
 export function glyphsOf(text: string): Glyph[] {
@@ -68,12 +74,16 @@ export function glyphsOf(text: string): Glyph[] {
   for (const c of text.toUpperCase().normalize('NFD')) {
     const mark = MARKS[c];
     if (mark) {
-      glyphs.at(-1)?.strokes.push(mark);
+      const under = glyphs.at(-1);
+      if (!under) continue;
+      under.strokes.push(mark);
+      const ends = mark.split(' ').map((p) => p.split(',').map(Number));
+      under.mark = [(ends[0][0] + ends.at(-1)![0]) / 2, (ends[0][1] + ends.at(-1)![1]) / 2];
       continue;
     }
     if (!(c in LETTERS)) throw new Error(`nobody has carved "${c}"`);
     const [wide, ...strokes] = LETTERS[c].split('|');
-    glyphs.push({ wide: Number(wide), strokes: strokes.filter(Boolean) });
+    glyphs.push({ wide: Number(wide), strokes: strokes.filter(Boolean), isNumber: /\d/.test(c) });
   }
   return glyphs;
 }
@@ -100,7 +110,14 @@ export function carve(text: string, { tones, leaves, petals }: Wood, high: numbe
   const picture = new Growth(units * size, (HIGH + OVER + 3) * size);
   const last = (glyphs.length - 1) * NEXT_LETTER + 3 * NEXT_STROKE + GROWS;
   let left = BESIDE;
-  glyphs.forEach(({ wide, strokes }, i) => {
+  const marks: Point[] = [];
+  for (const { wide, mark } of glyphs) {
+    if (mark) marks.push([(left + mark[0]) * size, (OVER + mark[1]) * size]);
+    left += wide + GAP;
+  }
+  const isClear = (x: number, y: number): boolean => marks.every(([a, b]) => Math.hypot(a - x, b - y) > CLEAR * size);
+  left = BESIDE;
+  glyphs.forEach(({ wide, strokes, isNumber }, i) => {
     strokes.forEach((stroke, k) => {
       const straight = stroke.startsWith('!');
       const points = stroke
@@ -108,15 +125,16 @@ export function carve(text: string, { tones, leaves, petals }: Wood, high: numbe
         .split(' ')
         .map((p) => p.split(',').map(Number))
         .map(([x, y]): Point => [(left + x) * size, (OVER + y) * size]);
-      const from = i * NEXT_LETTER + k * NEXT_STROKE,
+      const from = i * NEXT_LETTER + (isNumber ? 0 : k * NEXT_STROKE),
         to = from + GROWS;
       const line = lineThrough(points, straight);
-      picture.root({ line, wide: [thick, thick * 0.78], tones, span: [from / last, to / last] });
+      picture.root({ line, wide: [thick, thick * 0.78], tones, span: [from / last, to / last], whole: isNumber });
       // What sprouts from it, near its ends: so it can always be read.
       for (const end of [0, 1]) {
         const roll = (n: number): number => dice(i * 7 + k, end * 10 + n);
         if (roll(0) < 0.42) continue;
         const [x, y] = line[Math.floor((end ? 0.88 + roll(1) * 0.1 : 0.04 + roll(1) * 0.1) * (line.length - 1))];
+        if (!isClear(x, y)) continue;
         const at = (end ? to : from + 0.12) / last,
           span = [at, Math.min(1, at + 0.12)] as const;
         if (end && roll(2) > 0.78)

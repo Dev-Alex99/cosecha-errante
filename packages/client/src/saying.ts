@@ -1,3 +1,4 @@
+import { waitFor } from './asleep.ts';
 import type { News } from './entities/pass.ts';
 import type { JourneyMap } from './growth/map.ts';
 import type { Title } from './growth/title.ts';
@@ -230,7 +231,8 @@ export class Saying {
       el.prepend(said);
     }
     this.now = one;
-    this.since = performance.now();
+    // Since it can be read.
+    this.since = performance.now() + waitFor(el);
     this.ends = this.since + one.lasts;
     el.classList.add('show');
     this.fit();

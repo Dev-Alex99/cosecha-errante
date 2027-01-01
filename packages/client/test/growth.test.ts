@@ -154,6 +154,28 @@ it('una palabra cabe en el ancho que hay, y crece letra a letra', () => {
   expect(count(end)).toBeGreaterThan(100);
 });
 
+it('sobre una tilde no nace nada: en VOLCÁN se lee entera', () => {
+  const wood = { tones: PALE, leaves: VINE, petals: PINK };
+  for (const word of ['Volcán', 'Día 4', 'Última noche', 'Ñ', '¡Amaneció!']) {
+    const grown = carve(word, wood, 40, 900)!;
+    // What goes over the letters: only the marks get so high.
+    const over = Math.floor(grown.width * Math.floor(grown.height * (5 / 24)));
+    expect(count(shown(grown, 1).slice(0, over))).toBeGreaterThan(8);
+    const isGreen = (pixel: number): boolean => VINE.slice(1).some((tone) => toPixel(tone) === pixel);
+    expect(shown(grown, 1).slice(0, over).filter(isGreen)).toHaveLength(0);
+  }
+});
+
+it('una cifra sale entera: un 4 a medio tallar se leería como un 1', () => {
+  const wood = { tones: PALE, leaves: VINE, petals: PINK };
+  const four = carve('4', wood, 40, 900)!;
+  const columns = (t: number): number =>
+    new Set([...shown(four, t)].flatMap((pixel, i) => (pixel ? i % four.width : []))).size;
+  const seen = Array.from({ length: 21 }, (_, i) => columns(i / 20)).filter((some) => some > 0);
+  expect(seen.length).toBeGreaterThan(5);
+  expect(Math.min(...seen) / columns(1)).toBeGreaterThan(0.75);
+});
+
 it('donde las letras no se leerían no hay letras, y donde no hay ni sitio, tampoco', () => {
   const wood = { tones: PALE, leaves: VINE, petals: PINK };
   expect([90, 1, 0, -17].map((widest) => carve('Noche 2', wood, 40, widest) === null)).toEqual([

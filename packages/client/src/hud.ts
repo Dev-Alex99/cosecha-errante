@@ -29,6 +29,7 @@ import {
   sapText,
   storeText,
 } from './alerts.ts';
+import { shutEyes } from './asleep.ts';
 import type { Facing } from './facing.ts';
 import type { FeedingNews } from './feeding.ts';
 import { RAMPS } from './art/palette.ts';
@@ -256,7 +257,7 @@ export class Hud {
     const left = Math.ceil(((1 - s.clock) * span) / TICK_RATE);
     // If the beast dies just then, nobody falls asleep: there is the end of the journey to see.
     const isThere = s.leg === Leg.Village && s.phase === Phase.Playing;
-    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, (v) => $('#asleep').classList.toggle('on', v));
+    this.set('asleep', isThere && (1 - s.clock) * span <= SLEEPS, shutEyes);
     this.text('#clock', clockText(s, left, stretch === STRETCHES - 1));
     this.text('#hint', hintUnder(this.says.word, hint));
     this.dawns = s.leg === Leg.Return && !bossOf(s);

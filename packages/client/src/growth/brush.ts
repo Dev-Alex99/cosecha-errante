@@ -65,6 +65,8 @@ export interface Root {
   tip?: number;
   tones: Tones;
   span?: Span;
+  /** All along it at once, from its middle out: what it says cannot be taken for something else meanwhile. */
+  whole?: boolean;
 }
 
 /** A picture that knows when each of its pixels comes out, so that showing it grow costs no more than copying it. */
@@ -102,8 +104,9 @@ export class Growth {
   }
 
   /** A root, a stalk or the stroke of a letter, from its start. */
-  root({ line, wide, tones, tip = 0, span: [from, to] = WHOLE }: Root): this {
-    const each = (to - from) / line.length;
+  root({ line, wide, tones, tip = 0, span: [from, to] = WHOLE, whole = false }: Root): this {
+    const each = whole ? 0 : (to - from) / line.length,
+      late = whole ? to - from : POINTED * each;
     const radius = (i: number): number =>
       Math.max(
         0.5,
@@ -113,7 +116,7 @@ export class Growth {
     const pass = (color: string, more: number, part: number, off: number): void =>
       line.forEach(([x, y], i) => {
         const r = radius(i);
-        this.disc(x - r * off, y - r * off * 1.2, r * part + more, color, from + i * each, POINTED * each);
+        this.disc(x - r * off, y - r * off * 1.2, r * part + more, color, from + i * each, late);
       });
     pass(INK, 1, 1, 0);
     pass(tones[0], 0, 1, 0);

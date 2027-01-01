@@ -136,6 +136,8 @@ export const BUDGETS = {
   'part:twilight': { label: 'código del anochecer y el amanecer', unit: 'kB', max: 4, ci: 4 },
   /** From #226. The one of the village had no room for what happens at home meanwhile. */
   'part:vigil': { label: 'código de la vela de las plantas', unit: 'kB', max: 3, ci: 3 },
+  /** The eye that the beast opens in the dark, from the village to the next land. */
+  'part:eye': { label: 'código del ojo de la bestia', unit: 'kB', max: 2, ci: 2 },
   /** From #236. All that only whoever carries onions needs: what wakes up, its tears, its sounds and its silhouettes. */
   'part:onion': { label: 'código de la cebolla', unit: 'kB', max: 3, ci: 3 },
   /** From #246. What its upgrades make different on the screen, once the workshop stands. The other four go here too. */

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { writeRecording } from '../packages/server/src/recordings.ts';
 import type { Recording } from '../packages/shared/src/index.ts';
 import { compare, play } from './repetir/compare.ts';
-import { repetir } from './repetir/run.ts';
+import { repetir, type Report } from './repetir/run.ts';
 import { OUT, ROOT, isBehind, loadVersion, type Version } from './repetir/versions.ts';
 
 const LAB = join(ROOT, '.verify/repetir-test');
@@ -184,6 +184,42 @@ describe('the command', { timeout: 60_000 }, () => {
     expect(again.ok).toBe(false);
   });
 
+  /** `count` games on two machines, and what comes of joining what they leave. */
+  async function share(name: string, commit: string, count: number): Promise<{ parts: string; joined: Report }> {
+    const parts = join(LAB, name);
+    for (const part of ['1/2', '2/2']) {
+      const { ok, text } = await repetir(['--contra', commit, '--parte', part], { games: count, parts });
+      expect(text).not.toMatch(/IGUAL|DISTINTO/);
+      expect(ok).toBe(true);
+    }
+    return { parts, joined: await repetir(['--contra', commit, '--juntar', parts], { games: count }) };
+  }
+
+  it('several machines say what one would have said, or nothing if a part is missing', async () => {
+    const commit = commitWith(LESS_FOOD);
+    const { parts, joined } = await share('other', commit, 3);
+    expect(joined.text).toContain('DISTINTO en 3 de 3 partidas');
+    const file = join(OUT, 'diferencia.json'),
+      left = readFileSync(file);
+    rmSync(file);
+    expect(joined).toEqual(await repetir(['--contra', commit], { games: 3 }));
+    expect(readFileSync(file)).toEqual(left);
+
+    const joinAs = (against: string): Promise<Report> =>
+      repetir(['--contra', against, '--juntar', parts], { games: 3 });
+    expect((await joinAs('HEAD')).text).toContain('la parte 1 comparó otras versiones u otras partidas');
+    rmSync(join(parts, 'parte-2-de-2/parte.json'));
+    const { ok, text } = await joinAs(commit);
+    expect(text).toContain('de las 2 partes faltan: 2 (hungry, 2 jugadores, semilla 1). Sin ellas no hay veredicto');
+    expect(text).not.toMatch(/IGUAL|DISTINTO/);
+    expect(ok).toBe(false);
+  });
+
+  it('several machines say IGUAL with the hash that one gives', async () => {
+    const { joined } = await share('same', 'HEAD', 2);
+    expect(joined).toEqual(await repetir(['--contra', 'HEAD'], { games: 2 }));
+  });
+
   it('--contra does not say IGUAL when a field of the state is gone', async () => {
     const commit = commitWith(['src/hash.ts', '      burn: number,\n', '      burn: number,\n      gone: number,\n']);
     const { ok, text } = await repetir(['--contra', commit], { games: 1 });
@@ -224,6 +260,9 @@ describe('the command', { timeout: 60_000 }, () => {
     [[], 'hace falta un archivo o --contra'],
     [['--contra', 'nope'], '"nope" no es un commit'],
     [['--contra', '--help'], 'argument'],
+    [['--contra', 'HEAD', '--parte', '3/2'], '"3/2" no vale'],
+    [['--contra', 'HEAD', '--parte', '1/2', '--juntar', 'x'], '--parte no vale con --juntar'],
+    [['--parte', '1/2', 'game.json'], 'solo valen con --contra, y sin archivo'],
     [['package.json'], 'no se puede leer package.json'],
     [['nope.json'], 'no se puede leer nope.json'],
   ])('explains what is wrong with %j', async (args, message) => {

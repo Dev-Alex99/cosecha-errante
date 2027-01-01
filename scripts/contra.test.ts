@@ -5,9 +5,10 @@ import type { Browser } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { build, draw } from './arte/pack.ts';
 import { createPicture, type DrawnClip } from './arte/pictures.ts';
-import { ROOT, unpackGame } from './repetir/versions.ts';
+import { ROOT, findCommit, unpackGame } from './repetir/versions.ts';
 import { BIOME_PACKS, PACKS, type PackName } from '../packages/client/src/art/drawing.ts';
 import { OF_EACH_BOSS } from '../packages/client/src/coming.ts';
+import { closePart, openPart } from './share/parts.ts';
 import { contra, showStill, type Report } from './ver/contra.ts';
 import { changeBetween, type Still } from './ver/film.ts';
 import { parseContest } from './ver/options.ts';
@@ -31,6 +32,58 @@ describe('the command line', () => {
     expect(() => parseContest(['--contra', 'main'])).toThrow('hace falta un escenario');
     expect(() => parseContest(['nada', '--contra', 'main'])).toThrow('usa humo, granja');
     expect(() => parseContest(['granja', '--contra', 'main', '--navegador', 'firefox'])).toThrow('--navegador');
+    expect(() => parseContest(['granja', '--contra', 'main', '--parte', '3/2'])).toThrow('"3/2" no vale');
+    expect(() => parseContest(['granja', '--contra', 'main', '--parte', '1/2', '--juntar', 'x'])).toThrow(
+      'no vale con',
+    );
+  });
+});
+
+describe('what several machines have seen', () => {
+  const ORDER = ['granja', 'noche-48', 'humo', '--contra', 'HEAD'];
+  const joinAll = (folder: string, order = ORDER): Promise<Report> =>
+    contra(parseContest([...order, '--juntar', folder])!, { out: join(OUT, 'joined') });
+
+  /** What a machine leaves when nothing changes, but `how` can say something else. */
+  function leave(folder: string, n: number, how: { asked?: string; scenarios?: string[] } = {}): void {
+    const { games } = parseContest(ORDER)!;
+    const head = findCommit('HEAD');
+    const { asked = JSON.stringify({ base: head, here: head, games }), scenarios = [games[n - 1].scenario] } = how;
+    const outcomes = scenarios.map((scenario) => ({ scenario, how: 'same', frames: 5, lines: [`igual ${scenario}`] }));
+    closePart(openPart({ n, of: 3 }, folder), { n, of: 3 }, { asked, notes: ['AVISO'], outcomes, seconds: n });
+  }
+
+  it('is told in the order in which they were asked for, and as long as the slowest took', async () => {
+    const folder = join(OUT, 'all');
+    for (const n of [1, 2, 3]) leave(folder, n);
+    const { ok, text } = await joinAll(folder);
+    expect(text.split('\n')).toEqual([
+      'AVISO',
+      'igual granja',
+      'igual noche-48',
+      'igual humo',
+      'ok IGUAL en 3 escenarios · 15 cuadros · 3.0 s',
+    ]);
+    expect(ok).toBe(true);
+  });
+
+  it('gives no verdict if something is missing, and says which scenarios', async () => {
+    const folder = join(OUT, 'missing');
+    for (const n of [1, 3]) leave(folder, n);
+    expect(await joinAll(folder)).toEqual({
+      ok: false,
+      text: 'error: de las 3 partes faltan: 2 (noche-48). Sin ellas no hay veredicto',
+    });
+    // It got to its end, but without one of its own.
+    leave(folder, 2, { scenarios: [] });
+    expect(await joinAll(folder)).toEqual({
+      ok: false,
+      text: 'error: noche-48 ha llegado 0 veces: así no hay veredicto',
+    });
+    leave(folder, 2, { asked: 'something else' });
+    expect((await joinAll(folder)).text).toContain('la parte 2 comparó otras versiones u otros escenarios');
+    leave(folder, 2);
+    expect((await joinAll(folder, [...ORDER, '--red', '50'])).text).toContain('la parte 1 comparó otras versiones');
   });
 });
 
@@ -166,18 +219,32 @@ describe('two versions in a browser', { timeout: 60_000 }, () => {
       return { ...opened, browser: counting };
     };
     try {
-      return await contra(contest, { out: join(OUT, name), dist: { base, here: dist }, open });
+      return await contra(contest, {
+        out: join(OUT, name),
+        parts: join(OUT, `${name}-partes`),
+        dist: { base, here: dist },
+        open,
+      });
     } finally {
       rmSync(base, { recursive: true, force: true });
     }
   }
 
   it.concurrent('shows the first frame that changes both times, by one pixel, and not what only happens once', async () => {
-    const { ok, text } = await play(
+    const argv = ['granja', '--tam', '320x240', '--pasos', 'disparar:100 captura'];
+    const part = await play(
       'pixel',
       `<script>(${dirty.toString()})(3, 4)</script><style>#hud { opacity: 0.9 }</style>`,
-      { again: (index) => writeFileSync(index, readFileSync(index, 'utf8').replace('(3, 4)', '(4, 5)')) },
+      {
+        argv: [...argv, '--parte', '1/1'],
+        again: (index) => writeFileSync(index, readFileSync(index, 'utf8').replace('(3, 4)', '(4, 5)')),
+      },
     );
+    // On a machine of CI. What it saw is told by whoever joins the parts, who has nothing else.
+    expect(part).toEqual({ ok: true, text: 'parte 1 de 1: 1 escenario' });
+    const parts = join(OUT, 'pixel-partes');
+    const contest = parseContest([...argv, '--contra', 'HEAD', '--juntar', parts])!;
+    const { ok, text } = await contra(contest, { out: join(OUT, 'pixel') });
     expect(text).toContain('granja · desde el cuadro 4, a los 0.1 s · cambian 1 de 6 cuadros');
     expect(text).toContain('1 píxel entre 5,232 y 5,232; el que más, 1 de 255');
     expect(text).toContain('la partida va igual');

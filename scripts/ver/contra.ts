@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
@@ -8,13 +8,20 @@ import type { Scenario } from '../../packages/shared/src/scenarios.ts';
 import { handOver } from '../luz/picture.ts';
 import { stateDifferences, type Difference } from '../repetir/compare.ts';
 import { findCommit, hasOtherModules, isBehind, unpackGame } from '../repetir/versions.ts';
-import { EXACT_GPU, SOFTWARE_GPU, openBrowser, type OpenBrowser } from './browser.ts';
+import { closePart, isMine, openPart, readParts } from '../share/parts.ts';
+import { EXACT_GPU, openBrowser, withoutCard, type OpenBrowser } from './browser.ts';
 import { changeBetween, encode, startFilm, upright, type Change, type Still } from './film.ts';
 import type { Contest, Options } from './options.ts';
 import { ScenarioServer } from './server.ts';
 import { Session } from './session.ts';
 
 const ROOT = resolve(import.meta.dirname, '../..');
+const OUT = join(ROOT, '.verify/ver/contra');
+/** Where each part is left. */
+export const PARTS = join(ROOT, '.verify/partes');
+
+/** Scenarios at once in a machine of CI, which nobody else is using: drawing one leaves a core free. */
+const LANES = 2;
 
 /** What the tests change. The command line cannot reach it. */
 export interface Lab {
@@ -22,6 +29,7 @@ export interface Lab {
   /** Two clients of this copy already built, instead of taking the base out of its commit and building both. */
   dist?: { base: string; here: string };
   open?: () => Promise<OpenBrowser>;
+  parts?: string;
 }
 
 export interface Report {
@@ -165,6 +173,8 @@ class Player {
   async start(scenario: Scenario): Promise<void> {
     await this.session.open(await this.server.listen(), scenario, true);
     await this.page.evaluate(startFilm);
+    // The film reads the drawing itself. To show it as well, without a graphics card, is a tenth of all the time.
+    await this.page.addStyleTag({ content: '#stage { visibility: hidden !important }' });
     this.session.paint = 'all';
   }
 
@@ -310,25 +320,40 @@ async function playBoth(
   }
 }
 
+/** What came of a scenario, and how it is told. */
+interface Outcome {
+  scenario: string;
+  how: 'same' | 'other' | 'failed';
+  frames: number;
+  lines: string[];
+}
+
 /**
  * What changes and what to look at. A frame counts when it changes again by playing the same again: what really changes
  * always does, even if it is one pixel in one frame. What does not is the graphics driver (see `EXACT_GPU`), and another
  * card may have its own.
  */
-async function compareGame(versions: Version[], opened: OpenBrowser, options: Options, dir: string) {
+async function compareGame(
+  versions: Version[],
+  opened: OpenBrowser,
+  options: Options,
+  dir: string,
+  shown: string,
+): Promise<Outcome> {
   const suspects = await playBoth(versions, opened, options, dir, null);
   const { frames, screens } = suspects.changed;
   const doubts = frames.size + screens.size;
   const seen = doubts === 0 ? suspects : await playBoth(versions, opened, options, dir, suspects.changed);
   const ok = !seen.first && !seen.screen;
-  const lines = describe(options.scenario, dir, seen);
+  const lines = describe(options.scenario, shown, seen);
   if (ok && doubts > 0) {
     const which = doubts === 1 ? 'uno cambió' : `${doubts} cambiaron`;
     lines[0] += ` · ${which} en una sola de las dos veces: suele ser la tarjeta gráfica, no el código`;
   }
-  return { ok, frames: seen.frames, lines };
+  return { scenario: options.scenario, how: ok ? 'same' : 'other', frames: seen.frames, lines };
 }
 
+/** `dir`: where its pictures will be for whoever reads it. */
 function describe(name: string, dir: string, { frames, changed, first, screen, notes }: Seen): string[] {
   const file = (picture: string): string => relative(ROOT, join(dir, picture));
   const ORDER = 'arriba la base, en medio esta copia, abajo lo que cambia';
@@ -350,21 +375,83 @@ function describe(name: string, dir: string, { frames, changed, first, screen, n
   return [...lines, ...notes.map((note) => `${MORE}AVISO: ${note}`)];
 }
 
+/** What a part leaves for whoever joins them. */
+interface About {
+  asked: string;
+  notes: string[];
+  outcomes: Outcome[];
+  seconds: number;
+}
+
+/** All that decides what is seen: with the same, any machine compares the same. */
+const identify = (commit: string, games: readonly Options[]): string =>
+  JSON.stringify({ base: commit, here: findCommit('HEAD'), games });
+
+function conclude({ notes, outcomes, seconds: time }: Omit<About, 'asked'>): Report {
+  const count = (how: Outcome['how']): number => outcomes.filter((one) => one.how === how).length;
+  const [failed, wrong] = [count('failed'), count('other')];
+  const frames = outcomes.reduce((sum, one) => sum + one.frames, 0);
+  const lines = [...notes, ...outcomes.flatMap((one) => one.lines)];
+  const all = plural(outcomes.length, 'escenario'),
+    played = `${all} · ${plural(frames, 'cuadro')} · ${time.toFixed(1)} s`;
+  if (failed > 0) lines.push(`FALLO: sin comparar ${failed} de ${all}`);
+  if (wrong > 0) lines.push(`DISTINTO en ${wrong} de ${played}`);
+  const ok = wrong + failed === 0;
+  if (ok) lines.push(`ok IGUAL en ${played}`);
+  return { ok, text: lines.join('\n') };
+}
+
+/** What all the parts have seen, as if one machine had, with the pictures of each one in their place. */
+function joinContest({ against, games }: Contest, folder: string, out: string): Report {
+  const parts = readParts<About>(
+    folder,
+    'veredicto',
+    (part) =>
+      `${part.n} (${games
+        .filter(isMine(part))
+        .map(({ scenario }) => scenario)
+        .join(', ')})`,
+  );
+  const asked = identify(findCommit(against), games),
+    other = parts.find(({ about }) => about.asked !== asked);
+  if (other) throw new Error(`la parte ${other.n} comparó otras versiones u otros escenarios`);
+  const outcomes = games.map(({ scenario }) => {
+    const seen = parts.flatMap(({ place, about }) =>
+      about.outcomes.filter((one) => one.scenario === scenario).map((outcome) => ({ place, outcome })),
+    );
+    if (seen.length !== 1) throw new Error(`${scenario} ha llegado ${seen.length} veces: así no hay veredicto`);
+    const [{ place, outcome }] = seen;
+    if (existsSync(join(place, scenario))) cpSync(join(place, scenario), join(out, scenario), { recursive: true });
+    return outcome;
+  });
+  // They ran at the same time.
+  return conclude({ notes: parts[0].about.notes, outcomes, seconds: Math.max(...parts.map((p) => p.about.seconds)) });
+}
+
 /** Plays the same with this copy and with a commit, both at once, and compares every frame they draw. */
-export async function contra({ against, games }: Contest, lab: Lab = {}): Promise<Report> {
+export async function contra(contest: Contest, lab: Lab = {}): Promise<Report> {
+  const { against, part, joins } = contest;
   const started = performance.now();
-  const out = lab.out ?? join(ROOT, '.verify/ver/contra');
-  const work = join(out, '.trabajo');
+  const out = lab.out ?? OUT;
   rmSync(out, { recursive: true, force: true });
+  if (joins !== undefined)
+    try {
+      return joinContest(contest, joins, out);
+    } catch (error) {
+      return { ok: false, text: `error: ${messageOf(error)}` };
+    }
+  const games = part ? contest.games.filter(isMine(part)) : contest.games;
+  const left = part ? openPart(part, lab.parts ?? PARTS) : out;
+  const work = join(out, '.trabajo');
   mkdirSync(work, { recursive: true });
-  const lines: string[] = [];
-  let opened: OpenBrowser | undefined;
+  const notes: string[] = [];
+  const browsers: OpenBrowser[] = [];
   try {
     const commit = findCommit(against);
     if (isBehind(commit))
-      lines.push(`AVISO: a esta rama le faltan cambios de ${against}; una diferencia puede venir de ellos`);
+      notes.push(`AVISO: a esta rama le faltan cambios de ${against}; una diferencia puede venir de ellos`);
     if (hasOtherModules(commit))
-      lines.push(
+      notes.push(
         `AVISO: ${against} usa otras dependencias. Las dos versiones juegan con las de esta copia: no se ve qué cambian`,
       );
     const old = lab.dist ? ROOT : join(work, 'base');
@@ -373,34 +460,37 @@ export async function contra({ against, games }: Contest, lab: Lab = {}): Promis
       await loadVersion('base', old, lab.dist?.base ?? join(work, 'cliente-base')),
       await loadVersion('aqui', ROOT, lab.dist?.here ?? join(work, 'cliente-aqui')),
     ];
-    const gpu = process.env.CI ? SOFTWARE_GPU : EXACT_GPU;
-    opened = await (lab.open?.() ?? openBrowser(games[0], join(work, 'perfil'), gpu));
-    let frames = 0,
-      wrong = 0,
-      failed = 0;
-    for (const options of games) {
-      try {
-        const outcome = await compareGame(versions, opened, options, join(out, options.scenario));
-        lines.push(...outcome.lines);
-        frames += outcome.frames;
-        if (!outcome.ok) wrong++;
-      } catch (error) {
-        const reason = error instanceof Error ? error.message.split('\n')[0] : String(error);
-        lines.push(`FALLO     ${options.scenario} · ${reason}`);
-        failed++;
+    const gpu = process.env.CI ? withoutCard() : EXACT_GPU;
+    const outcomes: Outcome[] = [];
+    const waiting = games.entries();
+    /** Plays one scenario after another until there are none left. */
+    const play = async (lane: number): Promise<void> => {
+      const opened = await (lab.open?.() ?? openBrowser(contest.games[0], join(work, `perfil-${lane}`), gpu));
+      browsers.push(opened);
+      for (const [i, options] of waiting) {
+        const { scenario } = options,
+          since = performance.now();
+        outcomes[i] = await compareGame(versions, opened, options, join(left, scenario), join(out, scenario)).catch(
+          (error: unknown): Outcome => {
+            const [reason] = messageOf(error).split('\n');
+            return { scenario, how: 'failed', frames: 0, lines: [`FALLO     ${scenario} · ${reason}`] };
+          },
+        );
+        // How long each one takes is how they should be shared out.
+        if (part) console.log(`${outcomes[i].lines[0]} · ${seconds(performance.now() - since)} s`);
       }
-    }
-    const played = `${plural(games.length, 'escenario')} · ${plural(frames, 'cuadro')} · ${((performance.now() - started) / 1000).toFixed(1)} s`;
-    if (failed > 0) lines.push(`FALLO: sin comparar ${failed} de ${plural(games.length, 'escenario')}`);
-    if (wrong > 0) lines.push(`DISTINTO en ${wrong} de ${played}`);
-    const ok = wrong + failed === 0;
-    if (ok) lines.push(`ok IGUAL en ${played}`);
-    return { ok, text: lines.join('\n') };
+    };
+    await Promise.all(Array.from({ length: part ? Math.min(LANES, games.length) : 1 }, (_, lane) => play(lane)));
+    const about = { notes, outcomes, seconds: (performance.now() - started) / 1000 };
+    if (!part) return conclude(about);
+    closePart<About>(left, part, { asked: identify(commit, contest.games), ...about });
+    return { ok: true, text: `parte ${part.n} de ${part.of}: ${plural(games.length, 'escenario')}` };
   } catch (error) {
-    lines.push(`error: ${error instanceof Error ? error.message : String(error)}`);
-    return { ok: false, text: lines.join('\n') };
+    return { ok: false, text: [...notes, `error: ${messageOf(error)}`].join('\n') };
   } finally {
-    await opened?.close().catch(() => {});
+    for (const opened of browsers) await opened.close().catch(() => {});
     rmSync(work, { recursive: true, force: true, maxRetries: 3 });
   }
 }
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));

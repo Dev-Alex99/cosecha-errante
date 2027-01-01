@@ -3,11 +3,12 @@ import { once } from 'node:events';
 import { cpSync, globSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { PARTS, readOrder } from './equilibrio/parts.ts';
+import { PARTS } from './equilibrio/parts.ts';
+import { readOrder } from './share/order.ts';
 
+const orders = (text: string): string[] => readOrder(text, ['equilibrio', 'objetivos']);
 const ROOT = resolve(import.meta.dirname, '..');
 const LAB = join(ROOT, '.verify/partidas-test');
-const FLOW = readFileSync(join(ROOT, '.github/workflows/partidas.yml'), 'utf8');
 beforeAll(() => {
   rmSync(LAB, { recursive: true, force: true });
   mkdirSync(LAB, { recursive: true });
@@ -77,7 +78,7 @@ describe('the games that several machines play', { timeout: 60_000 }, () => {
   ])('are told as if one had played them all: %s', async (name, of, orden) => {
     const here = join(LAB, name, 'here');
     mkdirSync(here, { recursive: true });
-    const [command, ...args] = readOrder(orden);
+    const [command, ...args] = orders(orden);
     const [{ parts, folder }, alone] = await Promise.all([share(name, orden, of), run(here, `${command}.ts`, args)]);
     expect(parts.map(({ status, stderr }) => [status, stderr])).toEqual(parts.map(() => [0, '']));
     // A part of the games says nothing of who wins.
@@ -127,14 +128,14 @@ describe('the games that several machines play', { timeout: 60_000 }, () => {
 
 describe('the order that somebody writes in a field', () => {
   it('is cut in words as a shell would, and nothing in it is anything else', () => {
-    expect(readOrder(' objetivos ')).toEqual(['objetivos']);
-    expect(readOrder(`equilibrio --variante "NIGHT.perDay=15|19; corn.food=5" --cifras='victorias,hambre'`)).toEqual([
+    expect(orders(' objetivos ')).toEqual(['objetivos']);
+    expect(orders(`equilibrio --variante "NIGHT.perDay=15|19; corn.food=5" --cifras='victorias,hambre'`)).toEqual([
       'equilibrio',
       '--variante',
       'NIGHT.perDay=15|19; corn.food=5',
       '--cifras=victorias,hambre',
     ]);
-    expect(readOrder('equilibrio $(id) `id` ; id && id > x')).toEqual([
+    expect(orders('equilibrio $(id) `id` ; id && id > x')).toEqual([
       'equilibrio',
       '$(id)',
       '`id`',
@@ -156,7 +157,7 @@ describe('the order that somebody writes in a field', () => {
     ['equilibrio --parte 1/2', '--parte lo pone el flujo'],
     ['objetivos --juntar=x', '--juntar=x lo pone el flujo'],
   ])('is refused: %s', (text, message) => {
-    expect(() => readOrder(text)).toThrow(message);
+    expect(() => orders(text)).toThrow(message);
   });
 
   it('never gets into a command of any workflow, only into what the command reads', () => {
@@ -168,7 +169,9 @@ describe('the order that somebody writes in a field', () => {
   });
 });
 
-describe('the workflow', () => {
+describe.each(['partidas', 'comparar'])('the workflow %s', (name) => {
+  const FLOW = readFileSync(join(ROOT, `.github/workflows/${name}.yml`), 'utf8');
+
   it('starts as many machines as parts there are, and at most eight', () => {
     const [, list] = /part: \[([\d, ]+)\]/.exec(FLOW)!;
     const parts = list.split(', ').map(Number);
@@ -180,7 +183,7 @@ describe('the workflow', () => {
   it('only reads, waits in line and runs on free machines', () => {
     expect(FLOW).toMatch(/^permissions:\n {2}contents: read\n\n/m);
     expect(FLOW.match(/permissions:/g)).toHaveLength(1);
-    expect(FLOW).toMatch(/^concurrency:\n {2}group: partidas\n {2}queue: max\n/m);
+    expect(FLOW).toContain(`\nconcurrency:\n  group: ${name}\n  queue: max\n`);
     expect(new Set(FLOW.match(/runs-on: .*/g))).toEqual(new Set(['runs-on: ubuntu-latest']));
   });
 });

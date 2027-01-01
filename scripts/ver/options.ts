@@ -2,6 +2,7 @@ import { parseArgs } from 'node:util';
 import { BIOMES_BY_NAME, type BiomeName } from '../../packages/client/src/tour.ts';
 import { CROP_COUNT, EnemyKind, type BiomeId } from '../../packages/shared/src/index.ts';
 import { SCENARIOS, type ScenarioName } from '../../packages/shared/src/scenarios.ts';
+import { readPart, type Part } from '../share/parts.ts';
 import type { Net } from './wire.ts';
 
 const DIRECTIONS = ['w', 'a', 's', 'd', 'wa', 'wd', 'sa', 'sd'] as const;
@@ -54,10 +55,15 @@ export interface Options {
 export interface Contest {
   against: string;
   games: Options[];
+  /** Only some of those games, for whoever joins them. */
+  part?: Part;
+  /** Where all the parts are. Then nothing is played. */
+  joins?: string;
 }
 
 export const USAGE = `uso: pnpm ver <escenario> [--pasos "..."] [--red ms,variación] [--navegador chrome|firefox] [--tam 1280x720] [--bioma <nombre>] [--sin-partes]
      pnpm ver <escenarios|todos> --contra <commit> [--pasos "..."] [--red ms,variación] [--tam 1280x720]
+                                                   [--parte 1/8 | --juntar <carpeta>]
 escenarios: ${Object.keys(SCENARIOS).join(', ')}
 pasos, separados por espacios (ms es tiempo de juego; el mundo va de x=-300..300, y=-172..172, con el corazón en 0,0):
   mover:<w|a|s|d|wa|wd|sa|sd>[:ms]   sin ms sigue andando durante los pasos siguientes, hasta mover:alto
@@ -80,6 +86,9 @@ estado.json lista cada sonido del juego con su ms, para comprobar que lo que se 
 --contra juega lo mismo con el código de ese commit y con el de esta copia, con sus cambios sin guardar, y compara cada
 cuadro, punto por punto. Si alguno cambia, termina con 1 y deja el primero en .verify/ver/contra/<escenario>/. La
 interfaz se compara aparte, tras cada paso. Sin --pasos, el jugador hace un poco de todo.
+--parte compara solo la primera de ocho partes de esos escenarios y la deja en .verify/partes; --juntar no juega nada: dice
+lo que han visto todas las que hay en esa carpeta. Lo hace la CI, sin ocupar esta máquina:
+gh workflow run comparar.yml -f rama=<rama> -f orden='ver todos --contra origin/main'.
 El tiempo es simulado y no dice nada del rendimiento: para eso, pnpm medir.`;
 
 const DEFAULT_STEPS: Record<ScenarioName, string> = {
@@ -321,9 +330,10 @@ export function parseContest(argv: string[]): Contest | null {
   const { values, positionals } = parseArgs({
     args: argv,
     allowPositionals: true,
-    options: { ...SHARED_FLAGS, contra: { type: 'string' } },
+    options: { ...SHARED_FLAGS, contra: { type: 'string' }, parte: { type: 'string' }, juntar: { type: 'string' } },
   });
   if (!values.contra) throw new Error('--contra: falta el commit');
+  if (values.parte !== undefined && values.juntar !== undefined) throw new Error('--parte no vale con --juntar');
   if (positionals.length === 0) throw new Error('hace falta un escenario, varios o "todos"');
   const names = positionals.join() === 'todos' ? ALL : positionals.map((name) => oneOf(name, ALL, 'escenario'));
   const shared = {
@@ -332,5 +342,10 @@ export function parseContest(argv: string[]): Contest | null {
     browser: 'chrome' as const,
     size: readSize(values.tam),
   };
-  return { against: values.contra, games: [...new Set(names)].map((scenario) => ({ scenario, ...shared })) };
+  return {
+    against: values.contra,
+    games: [...new Set(names)].map((scenario) => ({ scenario, ...shared })),
+    ...(values.parte === undefined ? {} : { part: readPart(values.parte) }),
+    ...(values.juntar === undefined ? {} : { joins: values.juntar }),
+  };
 }

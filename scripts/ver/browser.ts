@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { TimeoutError, launch, type Browser, type BrowserContext, type Page } from 'puppeteer-core';
@@ -29,6 +29,18 @@ export const EXACT_GPU = [
  * goes straight to the processor: through a graphics card that is not there, it took three of the four cores of CI.
  */
 export const SOFTWARE_GPU = ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-compositing'];
+/**
+ * Mesa also draws with the processor, and in less than a third of the time: 20 s for what took 73 in the same machine of
+ * CI. Only where comparar.yml has installed it.
+ */
+const MESA = '/usr/share/vulkan/icd.d/lvp_icd.json';
+
+/** The quickest way to draw every point without a graphics card. */
+export function withoutCard(): string[] {
+  if (!existsSync(MESA)) return SOFTWARE_GPU;
+  process.env.VK_DRIVER_FILES = MESA;
+  return [...EXACT_GPU, '--disable-gpu-compositing'];
+}
 
 /**
  * Redrawing only a part of the interface reuses the rest if the graphics process has already let go of it, and then the

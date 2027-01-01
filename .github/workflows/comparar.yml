@@ -1,0 +1,139 @@
+name: comparar
+run-name: ${{ inputs.orden }} · ${{ inputs.rama }}
+
+# `pnpm ver … --contra <commit>` and `pnpm repetir --contra <commit>`, by hand and shared out:
+# `gh workflow run comparar.yml -f rama=<branch> -f orden='ver todos --contra origin/main'`.
+# Both versions play on the same machine, so what it draws with changes nothing. Nothing waits for it.
+on:
+  workflow_dispatch:
+    inputs:
+      rama:
+        description: Rama que se compara, al día con main
+        required: true
+        type: string
+      orden:
+        description: 'La orden, sin pnpm: ver todos --contra origin/main, o repetir --contra origin/main'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One at a time, and in line, as in partidas.yml. Each has its own line, so neither waits for the other. GitHub gives this
+# account 20 machines at once: with the eight of partidas.yml, these six leave the six that a pull request needs.
+concurrency:
+  group: comparar
+  queue: max
+
+jobs:
+  # A branch can move while the machines start, and all of them have to play the same.
+  pin:
+    name: versión
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.pin.outputs.commit }}
+      main: ${{ steps.pin.outputs.main }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.rama }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: pin
+        run: |
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "main=$(git rev-parse origin/main)" >> "$GITHUB_OUTPUT"
+
+  part:
+    name: parte ${{ matrix.part }} de 6
+    needs: pin
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      MAIN: ${{ needs.pin.outputs.main }}
+      # What somebody writes in a field is never part of the command.
+      ORDEN: ${{ inputs.orden }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pin.outputs.commit }}
+          # `--contra` needs another commit.
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git update-ref refs/remotes/origin/main "$MAIN"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Draws three times as fast as what the browser brings. The index of packages once took six minutes to come, and a
+      # second later it was there. Without it, this machine only takes longer.
+      - if: startsWith(inputs.orden, 'ver')
+        continue-on-error: true
+        run: |
+          for time in 1 2 3; do sudo timeout 30 apt-get update -qq && break; done
+          sudo timeout 90 apt-get install -qq --no-install-recommends mesa-vulkan-drivers
+      - run: node scripts/comparar.ts --parte ${{ matrix.part }}/6
+      - uses: actions/upload-artifact@v7
+        with:
+          name: parte-${{ matrix.part }}
+          path: .verify/partes
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 5
+
+  # What all of them have seen. Without one of the parts there is no verdict, and it says which one.
+  report:
+    name: informe
+    needs: [pin, part]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMMIT: ${{ needs.pin.outputs.commit }}
+      MAIN: ${{ needs.pin.outputs.main }}
+      ORDEN: ${{ inputs.orden }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.pin.outputs.commit }}
+          fetch-depth: 0
+          persist-credentials: false
+      - run: git update-ref refs/remotes/origin/main "$MAIN"
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: parte-*
+          merge-multiple: true
+          path: partes
+      # With this shell, what fails before `tee` also counts.
+      - shell: bash
+        run: node scripts/comparar.ts --juntar partes 2>&1 | tee informe.txt
+      - if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '```'
+            printf '%s\n%s\n\n' "$ORDEN" "$COMMIT"
+            cat informe.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: comparar
+          path: |
+            informe.txt
+            .verify/ver/contra
+            .verify/repetir/diferencia.json
+          include-hidden-files: true

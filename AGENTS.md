@@ -169,6 +169,7 @@ El cliente recorre fichas: añadir un clip, una luz o un sonido se hace en la fi
 | Qué es un clip y cómo se mueve un cuerpo | `render/clips.ts` |
 | La oscuridad y las luces | `render/lights.ts` |
 | Las flores de la bestia contenta | `render/blooms.ts`; dónde nacen, `flowering` en `art/land.ts` |
+| La salida del pueblo: cómo se apaga todo y el ojo del que sale la tierra nueva | `asleep.ts`, quién está a oscuras y cuánto espera lo que se dice; `render/eye.ts`, que llega con la parte `eye`. Sin ella, un fundido. Míralo con `pnpm ver partida` |
 | Cómo anochece y amanece en el camino | `render/twilight.ts` y `entities/twilight.ts`, que llegan con la parte `twilight`; lo que pone cada bioma, `turn` en su ficha. Míralo con `pnpm ver atardecer` y `noche-superada`, con `--bioma` |
 | Qué tapa a qué | `render/layers.ts` |
 | Partículas y temblor | `render/fx.ts` |

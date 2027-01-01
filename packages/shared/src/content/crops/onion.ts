@@ -69,6 +69,7 @@ function volley(
 export const onion: CropDef = {
   name: 'Cebolla',
   weapon: 'Llanto',
+  reach: { range: TEARS.range, lands: true },
   grow: sec(24),
   ripe: sec(16),
   restless: sec(6),

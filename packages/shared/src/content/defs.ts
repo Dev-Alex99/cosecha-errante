@@ -21,6 +21,8 @@ export interface BeastEffect {
 export interface CropDef {
   name: string;
   weapon: string;
+  /** How far it gets, in units, and whether it falls where it is aimed: for whoever aims without a mouse. */
+  reach: { range: number; lands: boolean };
   /** Ticks each stage lasts. */
   grow: number;
   ripe: number;

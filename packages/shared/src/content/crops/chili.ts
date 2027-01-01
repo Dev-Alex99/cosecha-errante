@@ -12,6 +12,7 @@ export const SLOW_FIRE = { every: 5, reach: 4, fades: sec(2) } as const;
 export const chili: CropDef = {
   name: 'Chile',
   weapon: 'Llamarada',
+  reach: { range: CHILI_CONE.range, lands: false },
   grow: sec(26),
   ripe: sec(15),
   restless: sec(6),

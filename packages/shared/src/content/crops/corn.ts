@@ -1,4 +1,4 @@
-import { sec } from '../../config.ts';
+import { DT, sec } from '../../config.ts';
 import { launchFlight } from '../../movement.ts';
 import type { PlayerStats } from '../../stats.ts';
 import type { CropDef, Shooter, ShotDef, Volley } from '../defs.ts';
@@ -32,6 +32,7 @@ function volley({ mover, aim }: Shooter, _: unknown, stats: PlayerStats): Volley
 export const corn: CropDef = {
   name: 'Maíz',
   weapon: 'Ráfaga',
+  reach: { range: CORN_SHOT.speed * CORN_SHOT.life * DT, lands: false },
   grow: sec(20),
   ripe: sec(17),
   restless: sec(6),

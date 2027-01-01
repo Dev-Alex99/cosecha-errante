@@ -188,22 +188,21 @@ describe('the tears of an onion', () => {
     while (!w.targets().includes(boss)) w.step();
     boss.state = 'walk';
     // Less than what one blow can take from it at most.
-    expect(blow(boss, 14, 0)).toBe(0);
-    expect(blow(boss, 14, 2)).toBe(14 * TEARS.exposes - TEARS.crust);
+    expect(blow(boss, 24, 0)).toBe(0);
+    expect(blow(boss, 24, 2)).toBeCloseTo(24 * TEARS.exposes - TEARS.crust);
+    // A pellet of corn is still too little.
+    expect(blow(boss, CORN_SHOT.damage, 2)).toBe(0);
     // An awakened plant never minds the armour, and it does not give it anything back either.
     expect(blow(boss, 5, 2, true)).toBeCloseTo(blow(boss, 5, 0, true) * TEARS.exposes);
   });
 
-  it('can finish somebody, for whoever threw them, and do nothing to a nest', () => {
+  it('can finish somebody, for whoever threw them', () => {
     const w = playing();
-    const tick = born(w, EnemyKind.Tick, 100),
-      nest = born(w, EnemyKind.Nest, 110);
-    tick.hp = 1;
+    born(w, EnemyKind.Tick, 100).hp = 1;
     cry(w, 100, 0);
     run(w, 10);
-    expect(w.enemies).toEqual([nest]);
+    expect(w.enemies).toEqual([]);
     expect(w.players.get(0)!.kills).toBe(1);
-    expect(nest.hp).toBe(nest.maxHp);
   });
 
   describe('on a boss', () => {

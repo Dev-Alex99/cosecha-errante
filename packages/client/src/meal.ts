@@ -88,8 +88,12 @@ export function mealText(
     parts.push(life > 0 ? `+${life} de vida` : 'no está herida');
   }
   if (effect?.weeps !== undefined) {
-    const longer = Math.min(effect.weeps.lasts, BEAST.tearfulMax - s.tearful);
-    parts.push('riega', longer > 0 ? `${seconds(longer)} con la mitad de hambre` : 'ya no puede llorar más tiempo');
+    const longer = Math.min(effect.weeps.lasts, BEAST.tearfulMax - s.tearful),
+      calm = Math.round((1 - BEAST.tearfulHunger) * 100);
+    parts.push(
+      'riega',
+      longer > 0 ? `${seconds(longer)} con un ${calm}% menos de hambre` : 'ya no puede llorar más tiempo',
+    );
   }
   if (!s.content && food + feeds > BEAST.content) parts.push('la pone contenta');
   return `${verb} ${name.toLowerCase()}: ${parts.join(', ')}`;

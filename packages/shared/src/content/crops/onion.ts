@@ -18,13 +18,13 @@ export const TEARS = {
   ry: 34,
   /** When it breaks, and in each second in the tears, which is what counts: it holds them there, and is no bomb. */
   damage: 10,
-  stings: 12,
+  stings: 9,
   lasts: sec(5),
   pace: 0.45,
   boss: 0.6,
   /** Whoever cries does not defend: each blow counts as so many, and its armour takes no more than `crust` from it. */
-  exposes: 1.5,
-  crust: 10,
+  exposes: 1.4,
+  crust: 25,
   tires: sec(8),
   dries: sec(12),
   /** A boss that has not cried so much forgets one of those ticks for each of these without crying. */
@@ -73,7 +73,7 @@ export const onion: CropDef = {
   ripe: sec(16),
   restless: sec(6),
   yield: 2,
-  food: 6,
+  food: 7,
   effect: { weeps: { waters: 4, grows: sec(3), lasts: sec(4) } },
   start: 2,
   looted: false,

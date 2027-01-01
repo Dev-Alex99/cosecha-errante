@@ -85,7 +85,7 @@ export default {
       ],
       { ticks: [22, 7, 5, 5, 4, 3, 4, 4, 4, 3, 5, 6, 6], outline: false },
     ),
-    /** While it goes on crying, half as hungry. */
+    /** While it goes on crying, less hungry. */
     drips: film(
       Array.from({ length: 9 }, (_, i) => drip(i / 9)),
       { ticks: Array(9).fill(3), outline: false, loop: true },

@@ -72,7 +72,7 @@ export const BEAST = {
   /** And its tears, up to these. */
   tearfulMax: sec(24),
   /** What is left of its hunger meanwhile. */
-  tearfulHunger: 0.5,
+  tearfulHunger: 0.8,
   /** What it walks in each stretch of the journey, up to the pass. */
   journey: 300,
   /** Part of the life it has lost that it gets back when it goes down from a pass: whoever gets there worst needs it most. */

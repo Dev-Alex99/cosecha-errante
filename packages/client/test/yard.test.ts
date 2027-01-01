@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { Deed, PLOTS, Phase, Stage, type PlotView } from '@ce/shared';
+import { Crop, Deed, PLOTS, Phase, Stage, type PlotView } from '@ce/shared';
 import type { FrameData } from '../src/render/moment.ts';
+import { Sown } from '../src/seed-choice.ts';
 import { KEEPER, Yard } from '../src/render/yard.ts';
 
 const STEP = 1 / 30;
@@ -8,14 +9,17 @@ let shown: { x: number; y: number }[],
   here: Set<number>,
   yard: Yard,
   scene: { calm: boolean; fx: { add: () => number } },
+  sown: Sown,
   glints = 0;
 const make = (calm = false): void => {
   shown = [];
   here = new Set();
+  sown = new Sown();
   scene = { calm, fx: { add: () => (glints += 1) } };
   const cast = {
     show: (_: unknown, x: number, y: number) => void shown.push({ x, y }),
     isHere: (id: number) => void here.add(id),
+    sown,
   };
   yard = new Yard(scene as unknown as ConstructorParameters<typeof Yard>[0], cast);
 };
@@ -94,6 +98,16 @@ describe('la granja del menú', () => {
     shown = [];
     expect(yard.step(STEP, f, false)).toBe(f);
     expect([yard.lit, shown.length]).toEqual([0, 0]);
+  });
+
+  it('si en la sala se eligen semillas, al zarpar se recogen esas', () => {
+    run(3, null, true);
+    sown.sow([Crop.Corn, Crop.Onion, Crop.Pumpkin]);
+    run(1, game(Phase.Lobby));
+    const first = yard.step(STEP, game(Phase.Playing), false).plots.filter(({ stage }) => stage !== Stage.Empty);
+    expect(first.length).toBeGreaterThan(8);
+    expect(new Set(first.map(({ stage }) => stage))).toEqual(new Set([Stage.Ripe]));
+    expect(new Set(first.map(({ crop }) => crop))).toEqual(new Set([Crop.Corn, Crop.Onion, Crop.Pumpkin]));
   });
 
   it('a otra partida también da paso, como a la primera', () => {

@@ -52,6 +52,25 @@ const NEARLY = { leg: Leg.Descent, clock: STOP.arrives - 2, enemies: [], food: 9
 const text = (page: Page, sel: string): Promise<string> => page.$eval(sel, (el) => el.textContent);
 const lobby = (page: Page): Promise<unknown> => page.waitForSelector('#lobby[open]');
 
+/** What the tree says under who to go as, for the next one. */
+const overTale = (): string[] => {
+  const boxes = (sel: string) =>
+    [...document.querySelectorAll(sel)].flatMap((el) => {
+      const inside = document.createRange();
+      inside.selectNodeContents(el);
+      return [...inside.getClientRects()].map((box) => ({ says: el.textContent, box }));
+    });
+  const choices = boxes('#guests :is(legend, b)').filter(({ box }) => box.width > 0);
+  return boxes('#tale .said, #difficulty').flatMap(({ says, box }) =>
+    choices.some(
+      ({ box: { left, right, top, bottom } }) =>
+        left < box.right && right > box.left && top < box.bottom && bottom > box.top,
+    )
+      ? says
+      : [],
+  );
+};
+
 describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
   it('a room gets a code at the village, and the menu goes back to it, in the same seat', async ({ expect, live }) => {
     const { page } = live;
@@ -280,6 +299,7 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     host.world.hurtBeast(9999, EnemyKind.Tick);
     await page.waitForSelector('#lobby.told.ready', { timeout: 20_000 });
     expect(await page.$$eval('#tale .who > div', (all) => all.length)).toBe(1);
+    expect(await page.evaluate(overTale)).toEqual([]);
     // The buttons are in a box as large as the tree, and over it.
     expect(await page.$eval('#lobby .row', (el) => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)');
     await page.click('#guests label:nth-of-type(2)');

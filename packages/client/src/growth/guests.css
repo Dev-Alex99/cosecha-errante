@@ -151,7 +151,7 @@
     display: block;
   }
 }
-/* For the next one, under the difficulty: only words. */
+/* For the next one, under the difficulty: only words, and one under the other, next to what the tree says at the top. */
 #lobby.told > #guests {
   position: absolute;
   top: calc(50% - 173 * var(--px) + 3.2em);
@@ -164,12 +164,12 @@
   display: none;
 }
 #lobby.told > #guests legend {
+  float: none;
   margin: 0 0 0 auto;
   color: inherit;
 }
 #lobby.told > #guests label {
-  display: inline-flex;
-  margin-left: 1em;
+  display: block;
 }
 #lobby.told > #guests :is(canvas, small, i, p) {
   display: none;

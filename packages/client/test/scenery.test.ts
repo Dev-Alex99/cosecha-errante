@@ -125,6 +125,39 @@ it('con menos movimiento, la nieve no brilla ni la lava corre: solo pasa el terr
   }
 });
 
+it('con menos movimiento, lo que vuela casi no se mueve, y lo que brilla no parpadea', () => {
+  for (const biome of Object.values(Biome)) {
+    const seen = [false, true].map((calm) => {
+      const { scene, go } = walking();
+      scene.calm = calm;
+      scene.time = 5;
+      go(biome, 1, true);
+      const flakes = scene.layers.air.children.flatMap(({ children }) => children);
+      const now = (): { x: number; y: number; alpha: number }[] =>
+        flakes.filter(({ visible }) => visible).map(({ x, y, alpha }) => ({ x, y, alpha }));
+      const before = now();
+      scene.time += 0.5;
+      go(biome, 1);
+      const after = now();
+      expect(before.length).toBeGreaterThan(50);
+      // Some come in at an edge as others go out, so each one is compared with the nearest that there was.
+      const pairs = after.map((one) => {
+        const far = (other: typeof one): number => Math.hypot(other.x - one.x, other.y - one.y);
+        const nearest = before.reduce((best, other) => (far(other) < far(best) ? other : best));
+        return { far: far(nearest), blinks: Math.abs(nearest.alpha - one.alpha) };
+      });
+      const most = (what: 'far' | 'blinks'): number =>
+        pairs.map((pair) => pair[what]).toSorted((a, b) => a - b)[Math.floor(pairs.length * 0.9)];
+      return { far: most('far'), blinks: most('blinks') };
+    });
+    const [windy, calm] = seen;
+    expect(windy.far).toBeGreaterThan(5);
+    // Less than 8 units per second.
+    expect(calm.far).toBeLessThan(4);
+    expect(calm.blinks).toBeLessThan(0.2);
+  }
+});
+
 /** What the beast has walked, said by hand. */
 function strolling() {
   const { scene, scenery } = walking();
@@ -159,6 +192,33 @@ it('lo que la bestia anda a la vista se cruza, y lo que anduvo sin que nadie mir
   go(Biome.Volcano, 30);
   expect(scenery.crosses).toBe(false);
   expect(scenery.cardAt(0)).toBe(BIOME_CARDS[Biome.Volcano]);
+});
+
+it('volver a conectar a mitad de una frontera no la termina de golpe, haya andado la bestia lo que haya andado', () => {
+  for (const walked of [1.05, 0.2, 30]) {
+    const { scenery, go } = strolling();
+    const { crossing } = scenery.lands!;
+    go(Biome.Forest, 1, true);
+    go(Biome.Volcano, 1.01);
+    go(Biome.Volcano, 1.04);
+    const { border } = crossing;
+    go(Biome.Volcano, walked, true);
+    expect([scenery.crosses, crossing.behind, crossing.ahead]).toEqual([true, Biome.Forest, Biome.Volcano]);
+    // As in any other frame.
+    expect(border - crossing.border).toBeGreaterThan(0);
+    expect(border - crossing.border).toBeLessThan(20);
+    // And it ends as always.
+    for (let i = 0; i < 1500; i++) go(Biome.Volcano, walked + i / 30);
+    expect([scenery.crosses, scenery.cardAt(0)]).toEqual([false, BIOME_CARDS[Biome.Volcano]]);
+  }
+});
+
+it('si al volver a conectar la bestia ya va por otra tierra, está en ella', () => {
+  const { scenery, go } = strolling();
+  go(Biome.Forest, 1, true);
+  go(Biome.Volcano, 1.01);
+  go(Biome.Ice, 1.02, true);
+  expect([scenery.crosses, scenery.cardAt(0)]).toEqual([false, BIOME_CARDS[Biome.Ice]]);
 });
 
 it('otra partida no se cruza, esté la bestia donde esté; volver a empezar el camino en la misma, sí', () => {

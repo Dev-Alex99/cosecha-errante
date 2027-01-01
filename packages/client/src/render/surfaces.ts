@@ -33,6 +33,8 @@ uniform vec4 uNow;
 uniform ivec2 uKinds;
 // How far the forest has got over the shell, or 0. While it is there, it is the second of the two.
 uniform vec2 uForest;
+// How much of the wind is left: 1, or 0 for whoever asked for less motion.
+uniform float uWind;
 #define uScroll uNow.x
 #define uBorder uNow.y
 #define uTime uNow.z

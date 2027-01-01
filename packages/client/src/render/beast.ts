@@ -184,12 +184,14 @@ export class Beast {
     this.wakes = stops && !way.stops;
     this.awake = this.wakes ? 0 : this.awake + dt;
     const steps = f ? way.steps : waits ? this.steps : this.steps + dt / STEP_SECONDS;
+    // Another connection in the middle of a border: whoever plays was looking at it, and it goes on from where it was.
+    const follows = f?.anew === true && this.scenery.goesInto(f.biome);
     // Its way can start again from the beginning, and the land does not go back.
-    const taken = Math.max(0, steps - this.steps),
+    const taken = follows ? 0 : Math.max(0, steps - this.steps),
       lands = Math.floor(steps) > Math.floor(this.steps);
     // No frame is so long: whoever plays was looking somewhere else. And when they wake up it is still dark.
     // Standing, it never gets to the land that has just arrived.
-    const unseen = waits || f?.anew === true || taken > 1 || this.awake < DARK;
+    const unseen = waits || (f?.anew === true && !follows) || taken > 1 || this.awake < DARK;
     this.steps = steps;
     this.scenery.opens(f !== null && way.opens);
     // While it looks at the sun, what there is beyond the pass waits for it.

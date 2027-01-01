@@ -145,7 +145,7 @@ const eats = (now: Now): boolean => meal(now) !== undefined && now.s.food < BEAS
 function asks(now: Now, near: string, away: string): Said {
   const crop = meal(now)!;
   if (far(MOUTH, now.x, now.y) > MOUTH.r) return { press: 'walk', text: away };
-  if (crop !== now.crop) return { press: keyOf(now, crop), text: `Coge ${nameOf(crop)} para mí` };
+  if (crop !== now.crop) return { press: keyOf(now, crop), text: `Elige ${nameOf(crop)} para mí` };
   return { press: 'interact', text: near.replace('%', nameOf(crop)) };
 }
 
@@ -205,7 +205,7 @@ export const TEACHES: Readonly<Record<LessonName, Lesson>> = {
       const crop = pick(now, OPENERS)!;
       return crop === now.crop
         ? { press: 'use', text: `Abre el nido con ${nameOf(crop)}` }
-        : { press: keyOf(now, crop), text: `Coge ${nameOf(crop)} para el nido` };
+        : { press: keyOf(now, crop), text: `Elige ${nameOf(crop)} para el nido` };
     },
     reach: 60,
     up: 34,

@@ -106,7 +106,7 @@ describe('la guía', () => {
     s.stock.fill(0);
     s.stock[Crop.Chili] = 2;
     const now: Now = { ...pupilAt(w, s), seeds: [Crop.Corn, Crop.Pumpkin, Crop.Chili] };
-    expect(phraseOf(TEACHES.feed.say(now))).toBe('3 · Coge chile para mí');
+    expect(phraseOf(TEACHES.feed.say(now))).toBe('3 · Elige chile para mí');
     expect(TEACHES.feed.at({ ...now, seeds: [Crop.Corn, Crop.Pumpkin] })).toBeNull();
   });
 

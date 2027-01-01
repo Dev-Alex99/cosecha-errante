@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import {
   BEAST,
   Crop,
@@ -11,7 +11,7 @@ import {
   sec,
   type Snapshot,
 } from '@ce/shared';
-import { Facing, Fewer, spoilsTip } from '../src/facing.ts';
+import { Facing, Fewer, SPOILS_TIP } from '../src/facing.ts';
 import './all-cards.ts';
 
 const QUEEN = 'Son menos: la Reina irá perdiendo fuerza';
@@ -117,19 +117,39 @@ it('lo que solo sirve mientras lo hace, como cortar a la Reina cuando se rehace,
   expect([told('mend'), told('eat'), told('walk')]).toEqual([[true], [false], []]);
 });
 
-it('dice que lo que deja un jefe espera en el suelo, y hasta cuándo, mientras quede algo', () => {
+it('dice que lo que deja un jefe no caduca cuando hay sitio para leerlo, y una sola vez en cada navegador', () => {
+  const shelf = new Map<string, string>();
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) => shelf.get(key) ?? null,
+    setItem: (key: string, text: string) => void shelf.set(key, text),
+  });
   const w = new World(1);
   w.addPlayer(0);
   w.start();
-  const tip = (change: Partial<Snapshot> = {}) => spoilsTip({ ...decodeSnapshot(encodeSnapshot(w)), ...change });
-  const heap = { id: 900, crop: Crop.Corn, x: 60, y: 0, lives: [900] };
   w.leg = Leg.Descent;
+  const heap = { id: 900, crop: Crop.Corn, x: 60, y: 0, lives: [900] };
+  let facing = new Facing(),
+    isFree = true;
+  const said = (change: Partial<Snapshot> = {}): string[] => {
+    const all: string[] = [];
+    const hud = { tip: () => {}, advise: (text: string) => isFree && all.push(text) > 0 };
+    facing.explain(hud, { ...decodeSnapshot(encodeSnapshot(w)), ...change });
+    return all;
+  };
   w.pickups = [{ ...heap, stays: false }];
-  expect(tip()).toBeNull();
+  expect(said()).toEqual([]);
   w.pickups = [{ ...heap, stays: true }];
-  expect(tip()).toMatch(/hasta que la bestia salga del pueblo$/);
-  // After the last boss there is no village.
-  w.leg = Leg.Return;
-  expect(tip()).toMatch(/hasta el final$/);
-  expect(tip({ phase: Phase.Lost })).toBeNull();
+  expect(said({ phase: Phase.Lost })).toEqual([]);
+  // While the dawn is being told, it waits.
+  isFree = false;
+  said();
+  isFree = true;
+  expect(said()).toEqual([SPOILS_TIP]);
+  expect(said()).toEqual([]);
+  facing = new Facing();
+  expect(said()).toEqual([]);
+  // Where nothing can be kept, once in each page.
+  vi.unstubAllGlobals();
+  facing = new Facing();
+  expect([said(), said()]).toEqual([[SPOILS_TIP], []]);
 });

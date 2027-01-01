@@ -4,7 +4,7 @@ import { expect, it } from 'vitest';
 import { clippedNumbers } from '../src/index.ts';
 import { GAMES, recordGame, type GameSetup } from './games.ts';
 import { reachAll, type Notes } from './quickest.ts';
-import { SITUATIONS, situationsOf } from './situations.ts';
+import { SITUATIONS, watch } from './situations.ts';
 
 /**
  * What each game went through here the last time: with it, a few reach everything. Whoever does not have it, or changes the
@@ -24,28 +24,33 @@ const readNotes = (): Notes => {
 const nameOf = ({ style, players, seed, restarted, seeds = [] }: GameSetup): string =>
   `${style} ${players} ${seed}${restarted ? ' again' : ''}${seeds.map((crop) => ` ${crop}`).join('')}`;
 
-/** One of each style by turns, from the end: those chosen for something that hardly ever happens go last in their list. */
-function byTurns(setups: readonly GameSetup[]): GameSetup[] {
-  const turn = new Map<string, number>();
-  return setups
-    .toReversed()
-    .map((setup) => {
-      const list = `${setup.style} ${setup.restarted}`;
-      const at = turn.get(list) ?? 0;
-      turn.set(list, at + 1);
-      return { setup, at };
-    })
-    .toSorted((a, b) => a.at - b.at)
-    .map(({ setup }) => setup);
+/** Those of each style, from the end: the ones chosen for something that hardly ever happens go last in their list. */
+function byStyle(setups: readonly GameSetup[]): string[][] {
+  const lists = new Map<string, string[]>();
+  for (const setup of setups.toReversed()) {
+    const style = `${setup.style} ${setup.restarted}`;
+    lists.set(style, [...(lists.get(style) ?? []), nameOf(setup)]);
+  }
+  return [...lists.values()];
+}
+
+/** What a game goes through while it is recorded: `recording.test.ts` says that it is the same when it is played again. */
+function play(setup: GameSetup): { seen: Iterable<string>; cost: number } {
+  let eye!: ReturnType<typeof watch>;
+  const { calls } = recordGame(
+    setup,
+    () => eye.look(),
+    (w) => (eye = watch(w)),
+  );
+  // Not the time it takes: the same games would not be played on every machine.
+  return { seen: eye.seen, cost: calls.byteLength };
 }
 
 it('the games of `pnpm repetir --contra` go through every situation', { timeout: 60_000 }, () => {
-  const games = new Map(byTurns(GAMES).map((setup) => [nameOf(setup), setup]));
+  const games = new Map(GAMES.map((setup) => [nameOf(setup), setup]));
   expect(games.size).toBe(GAMES.length);
   const clipped = clippedNumbers();
-  const { missing, notes } = reachAll([...games.keys()], SITUATIONS, readNotes(), (name) =>
-    situationsOf(recordGame(games.get(name)!)),
-  );
+  const { missing, notes } = reachAll(byStyle(GAMES), SITUATIONS, readNotes(), (name) => play(games.get(name)!));
   mkdirSync(FOLDER, { recursive: true });
   writeFileSync(NOTES, JSON.stringify(notes));
   // If a change of rules leaves one out, change or add games in GAMES until they reach it: without them, `IGUAL` says

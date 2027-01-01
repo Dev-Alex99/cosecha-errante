@@ -67,9 +67,9 @@ const rareLast = (all: GameSetup[], ...rare: string[]): GameSetup[] => {
 };
 
 /**
- * The games `pnpm repetir --contra` compares versions with. situations.test.ts says what they must reach, and plays them
- * from the end until nothing is missing: a game chosen for something that hardly ever happens goes after the others of its
- * style, here or with `rareLast`. In front of them, it makes that test play nearly all of them in the CI.
+ * The games `pnpm repetir --contra` compares versions with. situations.test.ts says what they must reach, and plays those
+ * of each style from the end until nothing is missing: a game chosen for something that hardly ever happens goes after the
+ * others of its style, here or with `rareLast`. In front of them, it makes that test play nearly all of them in the CI.
  */
 export const GAMES: readonly GameSetup[] = [
   ...games('hungry', 1),
@@ -273,10 +273,14 @@ function comeAndGo(host: RecordedHost, seq: number): void {
   if (turn === 2 && players.length > 1) host.leave(weakest.id);
 }
 
-/** `each` runs after every tick of the game, before the host sends the events and clears them. */
+/**
+ * `each` runs after every tick of the game, before the host sends the events and clears them, and `begins`, once, before
+ * the first one.
+ */
 export function recordGame(
   { players, seed, style, restarted, seeds }: GameSetup,
   each: (w: World) => void = () => {},
+  begins: (w: World) => void = () => {},
 ): Recording {
   const host = new RecordedHost(2, () => seed);
   for (let i = 0; i < players; i++) host.join();
@@ -299,6 +303,7 @@ export function recordGame(
   if (seeds) host.world.setSeeds(seeds);
   const w = host.world,
     first = w.tick;
+  begins(w);
   const step = w.step.bind(w);
   w.step = () => {
     step();

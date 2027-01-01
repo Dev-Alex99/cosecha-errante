@@ -3,7 +3,8 @@ import { reachAll, type Notes } from './quickest.ts';
 
 const GAMES: Notes = { first: ['a'], second: ['a', 'b'], third: ['b', 'c'], fourth: ['c'], fifth: ['a', 'b', 'c'] };
 const names = Object.keys(GAMES);
-const reach = (wanted: string[], notes: Notes, now = GAMES) => reachAll(names, wanted, notes, (name) => now[name]);
+const reach = (wanted: string[], notes: Notes, now = GAMES) =>
+  reachAll([names], wanted, notes, (name) => ({ seen: now[name], cost: 1 }));
 
 describe('the games that reach everything', () => {
   it('are played in their order when nothing is known of them, and only until nothing is missing', () => {
@@ -35,5 +36,17 @@ describe('the games that reach everything', () => {
     const notes = { ...GAMES, first: ['never'] };
     expect(reach(['a', 'never'], notes)).toMatchObject({ missing: ['never'], notes: GAMES });
     expect(reach(['a', 'never'], notes).played.toSorted()).toEqual(names.toSorted());
+  });
+
+  it('are of the list that has cost least, when nothing is known of them', () => {
+    const lists = [
+      ['long 1', 'long 2', 'long 3'],
+      ['short 1', 'short 2', 'short 3', 'short 4'],
+    ];
+    const { played } = reachAll(lists, ['never'], {}, (name) => ({
+      seen: [],
+      cost: name.startsWith('long') ? 25 : 10,
+    }));
+    expect(played).toEqual(['long 1', 'short 1', 'short 2', 'short 3', 'long 2', 'short 4', 'long 3']);
   });
 });

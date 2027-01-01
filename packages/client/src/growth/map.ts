@@ -162,6 +162,8 @@ export class JourneyMap {
     const pixel = parseFloat(getComputedStyle(this.box).getPropertyValue('--px')) || 2;
     if (lands.length === 0 || light < LASTS + 2 * GOES || (stretch === 0 && isNew())) return false;
     if (MAP.width * pixel > innerWidth - 2 * CORNER) return false;
+    // On a phone it would be over the ruins, and the pause has it too.
+    if (isStop(where) && document.body.classList.contains('touch')) return false;
     const stops = isStop(where);
     const from = stops ? landAt(stretch) + WALKS.to : stretch > 0 ? villageAt(stretch - 1) : WALKS.enters,
       to = stops ? villageAt(stretch) : landAt(stretch) + WALKS.from;

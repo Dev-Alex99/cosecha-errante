@@ -49,7 +49,7 @@ function desk({ alone = true, plays = true } = {}) {
 
   /** Where the mouse was left. */
   const mouse = { ax: -500, ay: -500 };
-  const controls = { enabled: plays, also: null as Controls['also'], turn: vi.fn<(steps: number) => void>() };
+  const controls = { enabled: plays, also: new Set() as Controls['also'], turn: vi.fn<(steps: number) => void>() };
   const drawn = { x: 10, y: 20, aim: Math.PI / 2 };
   const session = { controls, game: { drawn }, link: { waits: alone } };
   const prologue = { isTold: false };
@@ -89,7 +89,7 @@ function desk({ alone = true, plays = true } = {}) {
     /** What the game would send now. */
     ask: (): Intent => {
       const intent = { mx: 0, my: 0, ...mouse, buttons: 0, crop: 0 };
-      controls.also!(intent, drawn);
+      for (const also of controls.also) also(intent, drawn);
       return intent;
     },
     /** As the game does: with one of them open it does not listen. */
@@ -103,7 +103,7 @@ const isOn = (body: El): boolean => body.classList.contains('pad');
 
 beforeEach(() => void (sight.at = null));
 afterEach(() => {
-  nameWith(null);
+  nameWith(() => null);
   writeBy(null);
 });
 

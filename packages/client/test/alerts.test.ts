@@ -35,6 +35,7 @@ import {
   storeText,
 } from '../src/alerts.ts';
 import './all-cards.ts';
+import { nameWith, unname } from '../src/input.ts';
 
 it('avisa de las plantas que nadie atiende, por su nombre o cuántas son', () => {
   const with_ = (...enemies: Partial<EnemyView>[]): Snapshot =>
@@ -220,6 +221,12 @@ it('lo que dejó un jefe no mete prisa: con el almacén lleno se dice que espera
   );
   // What runs out goes first.
   expect(storeText(full, BARN, true, [], true)).toBe(storeText(full, BARN, true));
+  // Between two thumbs there is room for a line.
+  const names = () => null;
+  nameWith(names, true);
+  const said = [true, false].map((tight) => storeText(full, BARN, tight, [], true));
+  unname(names);
+  expect(said).toEqual([`Almacén ${BARN}/${BARN} · lo demás, al suelo`, `Almacén ${BARN}/${BARN}`]);
 });
 
 it('goes through the enemies of a snapshot once, however many times somebody asks', () => {

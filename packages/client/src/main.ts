@@ -25,16 +25,6 @@ for (const el of document.querySelectorAll<HTMLElement>('[data-keys]'))
     .map((action) => keyName(action as Action))
     .join('');
 
-// Nobody can ask for a keyboard, but whoever has a mouse or a touchpad has one. Without any pointer at all there is no
-// notice: some remote desktops do not tell of theirs. A mouse can also come later.
-const touch = matchMedia('(any-pointer: coarse)'),
-  mouse = matchMedia('(any-pointer: fine)');
-const askForMouse = (): void => {
-  $('#needsMouse').hidden = mouse.matches || !touch.matches;
-};
-for (const pointer of [touch, mouse]) pointer.addEventListener('change', askForMouse);
-askForMouse();
-
 awaitGesture();
 /** The code without which nobody plays, or plays alone. */
 const needed = ['play', 'solo'] as const;
@@ -381,6 +371,12 @@ addEventListener('gamepadconnected', (e) => {
   woken ??= e.gamepad;
   void pad.hurry();
 });
+
+/** With a finger it is known before: whoever has nothing else needs its buttons as soon as they go into a game. */
+const isPhone = matchMedia('(pointer: coarse)').matches;
+const fingers = codeLater({ touch: ({ startTouch }) => startTouch({ view, session: () => session, isPhone }) });
+if (isPhone) requestAnimationFrame(() => setTimeout(() => void fingers.load(), 0));
+addEventListener('pointerdown', ({ pointerType }) => pointerType === 'touch' && void fingers.load(), { passive: true });
 
 let scene: Code['entrance'] | null = null;
 const entrance = codeLater({

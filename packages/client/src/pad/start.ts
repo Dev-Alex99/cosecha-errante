@@ -1,7 +1,7 @@
 import { flowerOf, PINK } from '../growth/pieces.ts';
 import { still } from '../growth/living.ts';
-import { nameWith, type Controls } from '../input.ts';
-import { $, writeBy } from '../page.ts';
+import { nameWith, unname, type Controls } from '../input.ts';
+import { $, typeKey, writeBy } from '../page.ts';
 import type { FrameData } from '../render/moment.ts';
 import type { View } from '../render/view.ts';
 import { dress, familyOf, nameOnPad, redraw, signOf, writeWith, type Family, type Named } from './buttons.ts';
@@ -58,13 +58,6 @@ const CONTROLS: readonly (readonly [readonly Named[], string])[] = [
 const MOVED = 6,
   REST = 300;
 
-/** As if somebody had pressed that key: whoever listens to it does what it has to, and it is written only once. */
-function type(code: string, key = code): void {
-  const on = document.activeElement ?? document.body;
-  for (const kind of ['keydown', 'keyup'])
-    on.dispatchEvent(new KeyboardEvent(kind, { code, key, bubbles: true, cancelable: true }));
-}
-
 /** Somebody has picked up a gamepad. From now on all that the page has can be done with it. */
 export function startPads({ view, prologue, session, woken }: Desk): void {
   const pads = new Pads({ press, touch: () => use(true), unknown, lost }),
@@ -120,7 +113,8 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
     isOn = on;
     if (changes) {
       body.classList.toggle('pad', on);
-      nameWith(on ? nameOnPad : null);
+      if (on) nameWith(nameOnPad);
+      else unname(nameOnPad);
       writeBy(on ? write : null);
       hands.forget();
       if (on) point(document.activeElement);
@@ -164,24 +158,24 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
     if (cards.hidden) return false;
     watchCards();
     if (button === Pad.Left || button === Pad.Right) pointCard(Math.max(0, card + (button === Pad.Left ? -1 : 1)));
-    else if (button === Pad.South) type(`Digit${card + 1}`);
-    else if (button === Pad.East) type('Escape');
+    else if (button === Pad.South) typeKey(`Digit${card + 1}`);
+    else if (button === Pad.East) typeKey('Escape');
     else return false;
     return true;
   }
   function play(button: number): void {
     if (choose(button) || hands.press(button)) return;
     const { controls } = session()!;
-    if (button === Pad.North) type('KeyQ');
-    else if (button === Pad.West) type('KeyR');
-    else if (button === Pad.Start) type('Escape');
+    if (button === Pad.North) typeKey('KeyQ');
+    else if (button === Pad.West) typeKey('KeyR');
+    else if (button === Pad.Start) typeKey('Escape');
     else if (button === Pad.RightBumper || button === Pad.Right) controls.turn(1);
     else if (button === Pad.Left) controls.turn(-1);
   }
   function press(button: number): void {
     use(true);
     // With a space they do nothing else than go on.
-    if (isTelling()) type('Space', ' ');
+    if (isTelling()) typeKey('Space', ' ');
     else if (isPlaying()) play(button);
     else menus.press(button);
     tellOfSound();
@@ -203,8 +197,8 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
     // Whoever plays with the keys does not notice that the one on the table has gone to sleep.
     if (isOn && isPlaying() && isAlone) {
       // The first one closes the cards, if there are any.
-      if (!cards.hidden) type('Escape');
-      type('Escape');
+      if (!cards.hidden) typeKey('Escape');
+      typeKey('Escape');
     }
     foot.tell('El mando se desconectó. Conéctalo y pulsa un botón, o sigue con el teclado.');
     use(false);
@@ -258,7 +252,7 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
     const s = session();
     if (s && s.controls !== mine) {
       mine = s.controls;
-      mine.also = (intent, from) => hands.add(intent, from, isOn);
+      mine.also.add((intent, from) => hands.add(intent, from, isOn));
     }
     const plays = isPlaying();
     // What is down when a menu opens is not for what comes after it.
@@ -297,5 +291,5 @@ export function startPads({ view, prologue, session, woken }: Desk): void {
   addEventListener('gamepadconnected', wake);
   wake();
   // It may have been pressed only to skip the scene, and let go while this was on its way.
-  if (isTelling() && woken.buttons.some(({ pressed }) => pressed)) type('Space', ' ');
+  if (isTelling() && woken.buttons.some(({ pressed }) => pressed)) typeKey('Space', ' ');
 }

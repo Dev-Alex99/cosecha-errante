@@ -112,7 +112,7 @@ export class Game {
   private readonly prev = { x: this.mover.x, y: this.mover.y };
   private readonly slip = new Slip();
   private ghosts: Ghost[] = [];
-  private readonly own = new OwnDeeds();
+  readonly own = new OwnDeeds();
   private readonly sated = new Sated();
   private readonly deeds = new DeedNews();
   drawn: FrameData | null = null;

@@ -107,27 +107,27 @@ export class Hud {
   /** What is explained in front of a boss, and when somebody else already feeds the beast. */
   facing: Facing | null = null;
   feeding: FeedingNews | null = null;
-  /** To say, for a while, as soon as nothing else is being said. */
+  /** To say, for a while, as soon as nothing else is being said. `telling`: the last of it. */
   untold = '';
-  /** The last of that which has been said. */
   private telling = '';
   /** The same with the map of the journey. `ahead`: it still has to be shown. */
   map: JourneyMap | null = null;
   private ahead = false;
   private dawns = false;
   private ate = 0;
-  private about: 'shell' | 'road' | null = null;
+  /** What there is to choose from: what is only theirs, what the team does and what it is for. */
+  standing: Standing | null = null;
+  said: Council | Told | null = null;
+  about: 'shell' | 'road' | null = null;
   private council: Council | null = null;
   private road: string | null = null;
   /** The picture of each upgrade, once it has arrived (parts/choices.ts). */
   iconOf: ((id: OfferedId) => ClipName) | null = null;
   /** Those for whom the beast can leave the village. */
   ready: ReadonlySet<number> = new Set();
-  /** Whether the key of the cards is for them. */
   private isNext = false;
   /** Until it arrives, nothing is seen through the panels. */
   private veil: Veil | null = null;
-
   readonly icons: Icons;
 
   constructor(assets: Assets, limbs: Limbs) {
@@ -302,7 +302,7 @@ export class Hud {
       said = isShell ? council : crossroads,
       about = said && (isShell ? 'shell' : 'road');
     this.isNext = next === about;
-    this.council = council;
+    [this.council, this.said] = [council, said];
     this.road = isShell ? null : (crossroads?.says ?? null);
     $('#council').hidden = !said;
     this.set('voted', !said || said.mine !== null, (v) => $('#council').classList.toggle('waits', !v));
@@ -314,7 +314,7 @@ export class Hud {
 
   /** What the team has collected, what this player has taken, and whether something waits for them. */
   sap(standing: Standing, next = true): void {
-    const { sap, waiting, taken } = standing;
+    const { sap, waiting, taken } = (this.standing = standing);
     // Whoever comes in when there already was some knows as little of it as whoever sees the first one.
     const first = !this.cache.get('sap');
     this.text('#sapText', sapText(standing, next));

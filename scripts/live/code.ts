@@ -34,7 +34,7 @@ afterAll(() => opened.close());
 
 const PARTS = readdirSync(resolve(import.meta.dirname, '../../packages/client/src/parts'))
   .map((file) => file.replace(/\.ts$/, ''))
-  .filter((name) => name !== 'entrance' && name !== 'gamepad') // They have their own tests.
+  .filter((name) => name !== 'entrance' && name !== 'gamepad' && name !== 'touch') // They have their own tests.
   .toSorted();
 /** Nothing else arrives until this one has: what the others give is for whoever plays. */
 const FIRST = 'play';

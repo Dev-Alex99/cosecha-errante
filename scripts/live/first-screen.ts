@@ -91,13 +91,6 @@ const keepVillages = (): void => {
   localStorage.setItem('ce:villages', JSON.stringify(known));
 };
 
-const noticeOfMouse = (): boolean => document.querySelector('#needsMouse')!.checkVisibility();
-/** As a browser with a mouse plugged in answers. Chrome only knows how to pretend that there is none. */
-const plugMouse = (): void => {
-  const ask = window.matchMedia.bind(window);
-  window.matchMedia = (query) => ask(query === '(any-pointer: fine)' ? 'all' : query);
-};
-
 describe.concurrent('the first screen', { timeout: 60_000 }, () => {
   it('all of the menu can be reached in any window', async ({ expect, live }) => {
     const { page } = live;
@@ -153,14 +146,6 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
     await page.hover('#join');
     await expect.poll(open).toEqual([false, false, true]);
     await page.setViewport({ width: 640, height: 360 });
-    await expect.poll(farthest).toBeLessThan(6);
-    // The notice moves all that is under it, and it can come and go with the menu open.
-    const topOf = () => page.$eval('#solo', (el) => el.getBoundingClientRect().top);
-    const before = await topOf();
-    await page.$eval('#needsMouse', (el) => void ((el as HTMLElement).hidden = false));
-    expect(Math.abs((await topOf()) - before)).toBeGreaterThan(10);
-    await expect.poll(farthest).toBeLessThan(6);
-    await page.$eval('#needsMouse', (el) => void ((el as HTMLElement).hidden = true));
     await expect.poll(farthest).toBeLessThan(6);
   });
 
@@ -266,20 +251,5 @@ describe.concurrent('the first screen', { timeout: 60_000 }, () => {
     });
     expect(right).toBeLessThan(640);
     expect(height).toBeGreaterThan(30);
-  });
-
-  it('whoever only has a touch screen is told what is missing, and whoever also has a mouse is not', async ({
-    expect,
-    live: { page },
-  }) => {
-    expect(await page.evaluate(noticeOfMouse)).toBe(false);
-    await page.setViewport({ width: 844, height: 390, hasTouch: true, isMobile: true });
-    await page.reload();
-    await loaded(page);
-    expect(await page.evaluate(noticeOfMouse)).toBe(true);
-    await page.evaluateOnNewDocument(plugMouse);
-    await page.reload();
-    await loaded(page);
-    expect(await page.evaluate(noticeOfMouse)).toBe(false);
   });
 });

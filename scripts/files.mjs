@@ -29,6 +29,7 @@ export const LIVE_PARTS = {
     'choices',
     'village',
     'gamepad',
+    'touch',
     'dawn',
     'ending',
   ],

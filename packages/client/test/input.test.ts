@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Btn, USUAL_SEEDS, type CropKind } from '@ce/shared';
-import { Controls, cropName, isPressed, keyName, nameWith } from '../src/input.ts';
+import { Controls, cropName, isPressed, keyName, nameWith, unname, withName } from '../src/input.ts';
 
 /** The page without a browser. Everything happens on the surface of the game. */
 function desk() {
@@ -236,15 +236,25 @@ it('con un mando a la vez, todo cuenta, y los nombres son los suyos hasta que se
   const at = { x: 40, y: 30 };
   d.key('keydown', 'KeyD');
   d.key('keydown', 'KeyE');
-  d.controls.also = (intent, from) => {
+  d.controls.also.add((intent, from) => {
     intent.buttons |= Btn.Fire;
     [intent.ax, intent.ay] = [from.x + 10, from.y];
-  };
+  });
   expect(d.controls.sample(at)).toMatchObject({ mx: 127, ax: 50, ay: 30, buttons: Btn.Interact | Btn.Fire });
   d.controls.turn(1);
   expect(d.controls.sample(at).crop).toBe(USUAL_SEEDS[1]);
-  nameWith((action) => (action === 'interact' ? 'abajo' : action === 'choose' ? 'otro' : null));
+  const names: Parameters<typeof nameWith>[0] = (action) =>
+    action === 'interact' ? 'abajo' : action === 'choose' ? 'otro' : null;
+  nameWith(names);
   expect([keyName('interact'), keyName('dash'), cropName(2)]).toEqual(['abajo', 'Espacio', 'otro']);
-  nameWith(null);
+  unname(names);
   expect([keyName('interact'), cropName(2)]).toEqual(['E', '3']);
+  // With the fingers it is the button that says it, and nothing goes before.
+  expect(withName('interact', 'Regar')).toBe('E · Regar');
+  nameWith(names, true);
+  expect(withName('interact', 'Regar')).toBe('Regar');
+  unname(() => null);
+  expect(withName('interact', 'Regar')).toBe('Regar');
+  unname(names);
+  expect(withName('interact', 'Regar')).toBe('E · Regar');
 });

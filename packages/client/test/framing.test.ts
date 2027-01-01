@@ -115,4 +115,5 @@ it('mira un poco hacia donde apunta quien juega, sin salirse de la bestia ni del
   gaze(HILL.x - 60, HILL.y + 20, among);
   expect(at(HILL.x - 60, HILL.y + 20, Math.PI / 2, true).x).toBe(Math.round(among.x));
   expect(at(HILL.x - 60, HILL.y + 20, 0).x).toBe(lastSeen(HILL.x).right - 320);
+  expect(at(HILL.x - 60, HILL.y + 20, 0, false, 100).y).toBe(HILL.y + 20);
 });

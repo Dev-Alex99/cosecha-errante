@@ -15,16 +15,15 @@ export const wick: ShotDef = { predicted: false, lands: true };
 function volley(
   { mover: { x, y } }: Shooter,
   { ax, ay }: { ax: number; ay: number },
-  { wick, bombDamage: damage }: PlayerStats,
+  { wick: leaves, bombDamage: damage, bombRadius: radius }: PlayerStats,
 ): Volley {
   const dx = ax - x,
     dy = ay - y,
     d = hypot(dx, dy) || 1;
   const v = Math.min(d, BOMB.range) / (BOMB.flight * DT);
   const { flight: life } = BOMB;
-  return [
-    { kind: wick > 1 ? Shot.WickBomb : Shot.Bomb, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1 },
-  ];
+  const kind = leaves > 1 ? Shot.WickBomb : Shot.Bomb;
+  return [{ kind, x, y, vx: (dx / d) * v, vy: (dy / d) * v, life, damage, hits: 1, radius, leaves }];
 }
 
 export const pumpkin: CropDef = {

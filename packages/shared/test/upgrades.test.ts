@@ -254,7 +254,7 @@ describe('a weapon', () => {
     expect(burnt.burn).toBe(CHILI_CONE.burnTicks * 1.5 - 1);
   });
 
-  it('of pumpkin reaches as far as whoever threw it says, and as usual if they are gone', () => {
+  it('of pumpkin reaches as far as whoever threw it says, even if they are gone', () => {
     const reach = (id: number, gone = false): boolean => {
       const w = armed({ bombRadius: 1.2 });
       use(w, id, Crop.Pumpkin);
@@ -269,7 +269,7 @@ describe('a weapon', () => {
       w.step();
       return hit.hp < 900;
     };
-    expect([reach(0), reach(1), reach(0, true)]).toEqual([true, false, false]);
+    expect([reach(0), reach(1), reach(0, true)]).toEqual([true, false, true]);
   });
 });
 

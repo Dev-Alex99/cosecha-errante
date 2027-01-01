@@ -40,7 +40,7 @@ export function breakOpen(w: World, s: Projectile): void {
       dy = e.y - s.y;
     if (isInTears(s, e, w.defOf(e).radius)) w.hurtEnemy(e, s.damage, dx, dy, 0, s.owner);
   }
-  lie(w, Shot.Tears, s, w.statsOf(s.owner).tearTicks, 0, s.owner);
+  lie(w, Shot.Tears, s, s.leaves, 0, s);
 }
 
 export function makeWeep(w: World, s: Projectile): void {

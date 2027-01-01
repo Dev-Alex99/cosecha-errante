@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   BEAST,
+  BOMB,
   Boon,
   Btn,
   Crop,
@@ -421,8 +422,8 @@ it('lo que alguien dispara en el tick en que se lo cortan sigue su camino', () =
   const { w, hunger } = facing('inhale');
   const shot = { owner: 0, vx: 0, vy: 0, damage: 1, hits: 1 };
   w.launch({ ...shot, kind: Shot.Frost, owner: 255, ...PLOTS[1], life: 50 });
-  w.launch({ ...shot, kind: Shot.Bomb, x: hunger.x, y: hunger.y, life: 1, damage: 30 });
-  w.launch({ ...shot, kind: Shot.Bomb, x: 200, y: 90, life: 1 });
+  w.launch({ ...shot, kind: Shot.Bomb, x: hunger.x, y: hunger.y, life: 1, damage: 30, radius: BOMB.radius });
+  w.launch({ ...shot, kind: Shot.Bomb, x: 200, y: 90, life: 1, radius: BOMB.radius });
   w.launch({ ...shot, kind: Shot.Kernel, x: 200, y: 100, vx: 1, life: 50 });
   const emit = w.emit.bind(w);
   // Each pumpkin that bursts throws something.

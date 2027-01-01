@@ -136,19 +136,7 @@ it.each([
 it('de quien ya no está no se acuerda, aunque otro lleve luego su número', () => {
   const w = alone();
   w.spawnEnemy(EnemyKind.Tick, 200, 0);
-  w.projectiles.push({
-    id: 900,
-    kind: Shot.Spit,
-    owner: 255,
-    x: 90,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    life: 9,
-    damage: 0,
-    hits: 1,
-    struck: 0,
-  });
+  w.launch({ kind: Shot.Spit, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0, hits: 1 });
   const all = see(w),
     nobody = { ...all, players: [], enemies: new Map(), shots: new Map() };
   const sounds = new StateSounds();
@@ -168,7 +156,7 @@ it('un disparo suena al salir', () => {
   const w = alone();
   const sounds = new StateSounds();
   const kind = Shot.Spit;
-  w.projectiles.push({ id: 900, kind, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0, hits: 1, struck: 0 });
+  w.launch({ kind, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0, hits: 1 });
   const b = see(w);
   for (let i = 0; i < 3; i++) sounds.update({ a: b, b, t: 1 }, 0);
   expect(heard.filter((cue) => cue === SHOT_CARDS[kind].sound)).toHaveLength(1);
@@ -441,19 +429,7 @@ it('lo que trae la noticia siguiente no suena hasta que la pantalla llega', () =
   const w = alone();
   const a = see(w);
   w.spawnEnemy(EnemyKind.Tick, 200, 0);
-  w.projectiles.push({
-    id: 900,
-    kind: Shot.Spit,
-    owner: 255,
-    x: 90,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    life: 9,
-    damage: 0,
-    hits: 1,
-    struck: 0,
-  });
+  w.launch({ kind: Shot.Spit, owner: 255, x: 90, y: 0, vx: 0, vy: 0, life: 9, damage: 0, hits: 1 });
   Object.assign(w.plots[0], { stage: Stage.Ripe, crop: Crop.Corn });
   w.tick += 4;
   const b = see(w);

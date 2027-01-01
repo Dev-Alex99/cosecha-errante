@@ -73,7 +73,21 @@ it('la piedra de roble deja su golpe en la cara de a quien da, y una de siempre 
     w.step();
     const e = w.spawnEnemy(Tick, 60, 0)!;
     w.events = [];
-    const shot = { id: 900, kind, owner: 0, x: 40, y: 0, vx: 300, vy: 0, life: 30, damage: 0, hits: 1, struck: 0 };
+    const shot = {
+      id: 900,
+      kind,
+      owner: 0,
+      x: 40,
+      y: 0,
+      vx: 300,
+      vy: 0,
+      life: 30,
+      damage: 0,
+      hits: 1,
+      struck: 0,
+      radius: 0,
+      leaves: 0,
+    };
     w.projectiles = [shot];
     const a = decodeSnapshot(encodeSnapshot(w));
     w.tick += 2;
@@ -178,6 +192,8 @@ it('un golpe de otro no hace que una piedra que sigue volando dé en alguien', (
       damage: 0,
       hits: 1,
       struck: 0,
+      radius: 0,
+      leaves: 0,
     };
   const landings = (events: World['events'], stays: boolean): number => {
     Object.assign(w, { events: [], projectiles: [shot] });

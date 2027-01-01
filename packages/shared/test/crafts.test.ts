@@ -116,6 +116,28 @@ describe('a pumpkin with a wick', () => {
     expect([900 - near.hp, 900 - far.hp]).toEqual([80, 0]);
   });
 
+  it.each([
+    [WickPumpkin, 1, 1.4],
+    [WickPumpkin, BOMB.flight + 3, 1.4],
+    [HeavyPulp, 1, 1.2],
+  ])('does what it promised if whoever threw it goes meanwhile: %i after %i ticks', (upgrade, after, wider) => {
+    const w = playing(upgrade);
+    press(w, Btn.Use, Crop.Pumpkin, after);
+    const wait = BOMB.flight + computeStats([upgrade]).wick,
+      far = still(w, EnemyKind.Tick, -160 + BOMB.range + BOMB.radius * wider + 3),
+      { x } = far;
+    w.removePlayer(0);
+    let ticks = after;
+    for (; far.hp === 900 && ticks < 99; ticks++) {
+      Object.assign(far, { x, y: 60 });
+      w.step();
+    }
+    expect([ticks, 900 - far.hp]).toEqual([
+      upgrade === WickPumpkin ? wait : BOMB.flight,
+      computeStats([upgrade]).bombDamage,
+    ]);
+  });
+
   it('touches nobody while it waits', () => {
     const w = playing(WickPumpkin),
       e = still(w, EnemyKind.Tick, -160 + BOMB.range);

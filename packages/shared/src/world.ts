@@ -27,6 +27,7 @@ import {
   type Pickup,
   type Player,
   type Plot,
+  type Launched,
   type Projectile,
 } from './entities.ts';
 import { isOver, isStop } from './journey.ts';
@@ -476,8 +477,8 @@ export class World {
     this.launch({ kind, owner, damage, hits: 1, ...launchFlight(birth, x, y) });
   }
 
-  launch(shot: Omit<Projectile, 'id' | 'struck'>): void {
-    this.projectiles.push({ id: this.newId(), struck: 0, ...shot });
+  launch(shot: Launched): void {
+    this.projectiles.push({ id: this.newId(), struck: 0, radius: 0, leaves: 0, ...shot });
   }
 
   emit(type: number, x: number, y: number, a: number, target = 0): void {

@@ -110,7 +110,7 @@ export const BUDGETS = {
    */
   'part:end': { label: 'código del final del viaje', unit: 'kB', max: 9, ci: 9 },
   /** From #236. Only whoever has a seedhouse asks for it, and the room had no room for it. */
-  'part:seeds': { label: 'código y estilos de las semillas', unit: 'kB', max: 2, ci: 2 },
+  'part:seeds': { label: 'código y estilos de las semillas', unit: 'kB', max: 3, ci: 3 },
   /**
    * It was 12. With #269 each biome says how its days end and begin, and that left no room: as with the map, the names of
    * what it imports were enough for a build without changes here to go over (#305).

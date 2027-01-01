@@ -30,16 +30,15 @@ export const held = (w: World, foe: Foe): number =>
 export const soaked = (w: World, foe: Foe): number =>
   isNew(w, foe) ? hurts(foe.e, TEARS.damage) + TEARS.stings * STAYS : hurts(foe.e, TEARS.damage);
 export const inReach = ({ d }: Foe): boolean => d <= TEARS.range;
-/** Whoever already cries does not cry more. */
+/** With an onion. Whoever already cries does not cry more. */
 export const canCry =
   (w: World) =>
   ({ e, d }: Foe): boolean =>
-    d <= TEARS.range && e.crying === 0 && !isClouded(w, e);
+    w.stock[Crop.Onion] > 0 && d <= TEARS.range && e.crying === 0 && !isClouded(w, e);
 /** The boss at which to throw an onion now, if that is what it does and there is one. */
 export const toDrown = (
   w: World,
   { useCd }: Player['mover'],
   { drowns }: Pick<Policy, 'drowns'>,
   foes: readonly Foe[],
-): Enemy | undefined =>
-  drowns && useCd === 0 && w.stock[Crop.Onion] > 0 ? foes.filter(canCry(w)).find(({ e }) => isBoss(e))?.e : undefined;
+): Enemy | undefined => (drowns && useCd === 0 ? foes.filter(canCry(w)).find(({ e }) => isBoss(e))?.e : undefined);

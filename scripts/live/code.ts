@@ -185,8 +185,7 @@ describe.concurrent('the parts of the code', { timeout: 60_000 }, () => {
     Object.assign(world, { distance: BEAST.journey, leg: Leg.Pass });
     await expect.poll(here).toEqual([...ROAD, 'boss', 'fury', 'pass', 'queen', 'vigil', 'village'].toSorted());
     expect(asked.map(partOf)).not.toContain('ember');
-    Object.assign(world, { leg: Leg.Road });
-    walks(world, CLOSE);
+    Object.assign(walks(world, CLOSE), { leg: Leg.Road });
     await expect.poll(here).toEqual(WARM);
     walks(world, CLOSE, Biome.Ice);
     await expect.poll(here).toEqual(USUAL);

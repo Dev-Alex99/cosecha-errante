@@ -144,7 +144,8 @@ describe.concurrent('the pages of the menu', { timeout: 60_000 }, () => {
       expect(fits).toBe(true);
       expect(rows.length).toBeGreaterThan(2);
       for (const [i, { top, bottom, off }] of rows.entries()) {
-        expect(bottom - top).toBeGreaterThanOrEqual(44);
+        // What is 44 px high can measure 43.99999.
+        expect(Number((bottom - top).toFixed(2))).toBeGreaterThanOrEqual(44);
         expect(off).toBeLessThan(1);
         expect(top).toBeGreaterThanOrEqual((rows[i - 1]?.bottom ?? 0) - 0.5);
       }

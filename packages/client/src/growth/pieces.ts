@@ -77,6 +77,58 @@ export const walker = (): Growth =>
     },
   );
 
+/** As on the hat of each player: see `mark`, in art/drawings/player.ts. */
+const SHAPES = [
+  '.kkk. kkkkk kkkkk kkkkk .kkk.',
+  '..k.. ..k.. .kkk. .kkk. kkkkk',
+  'kkkkk kkkkk kkkkk kkkkk kkkkk',
+  '..k.. .kkk. kkkkk .kkk. ..k..',
+];
+/** Of the colour of a player, 13 x 12. */
+export function bow(on: Growth, x: number, y: number, player: number): Growth {
+  const [dark, middle, light, shine] = TEAM[player];
+  return on.stamp(
+    `..kkk...kkk..
+     .kwllk.kwllk.
+     .kldllkllmlk.
+     .kldmkwkmdlk.
+     .kmmmklkmmmk.
+     ..kkkmlmkkk..
+     ..klmkkklmk..
+     .klmk...klmk.
+     .klmk...klmk.
+     klmk.....klmk
+     kmkmk...kmkmk
+     .k.k.....k.k.`,
+    x,
+    y,
+    { k: INK, d: dark, m: middle, l: light, w: shine },
+  );
+}
+/** That of a player, 17 x 12: its band is of their colour. */
+export function hat(on: Growth, x: number, y: number, player: number): Growth {
+  const [band, , light] = TEAM[player];
+  return on
+    .stamp(
+      `.....kkkkkkk.....
+       ....khhllllsk....
+       ...khhllllllsk...
+       ...khllllllssk...
+       ...khllllllssk...
+       ...khllllllssk...
+       ...kllllllssdk...
+       ...kbbbbbbbBBk...
+       .kkkBBBBBBBBBkkk.
+       khhhlllllllllsssk
+       ksssssssssssddddk
+       .kkkkkkkkkkkkkkk.`,
+      x,
+      y,
+      { k: INK, h: straw[4], l: straw[3], s: straw[2], d: straw[1], b: light, B: band },
+    )
+    .stamp(SHAPES[player], x + 6, y + 2, { k: INK });
+}
+
 /** The colour of each letter of the small drawing of a crop. See `CropCard`. */
 export const BEAD_COLORS = {
   y: straw[3],

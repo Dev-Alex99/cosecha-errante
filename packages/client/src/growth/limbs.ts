@@ -3,7 +3,23 @@ import { CROP_CARDS } from '../entities/index.ts';
 import { INK, RAMPS } from '../art/palette.ts';
 import { Growth, lineThrough, type Point, type Tones } from './brush.ts';
 import { Living, isCalm, pixelsOf, still } from './living.ts';
-import { CREAM, DRY, GOLD, HURT, PINK, RED, TEAM, VINE, bead, flowerOf, lightOf, moon, walker } from './pieces.ts';
+import {
+  CREAM,
+  DRY,
+  GOLD,
+  HURT,
+  PINK,
+  RED,
+  TEAM,
+  VINE,
+  bead,
+  bow,
+  flowerOf,
+  hat,
+  lightOf,
+  moon,
+  walker,
+} from './pieces.ts';
 
 // Each thing that the interface tells, as something that grows. Nothing here moves by itself in the frames of the game:
 // they are painted when what they say changes, and style.css moves them.
@@ -167,30 +183,34 @@ const STALK: readonly Point[] = [
   [60, 9],
   [118, 11],
 ];
-const sideOf = (i: number): { y: number; angle: number; top: number } =>
-  i % 2 ? { y: 2, angle: 0.7, top: 8 } : { y: 11, angle: -0.8, top: -3 };
-const LEAF = 11;
-/** How much its shadow goes out of it, and how much larger its picture is at each side. */
-const SHADE = { out: 1.8, more: 3 } as const;
-/** All of it in ink, with every leaf. */
-function shade(): Growth {
-  const { out, more } = SHADE,
-    all = new Growth(120 + 2 * more, 33 + 2 * more),
-    line = lineThrough(STALK.map(([x, y]): Point => [x + more, y + more]));
-  all.root({ line, wide: [2.6, 1.2], tones: VINE });
-  for (let i = 0; i < LEAVES; i++) {
-    const { y, angle, top } = sideOf(i);
-    // The stalk starts 5 to the left and 2 over the place of the leaves.
-    all.leaf(Math.round(14 + 10.4 * i) + 2 + 5 + more, top + y + 2 + more, angle, LEAF, VINE);
-  }
-  const dark = new Growth(all.width, all.height);
-  for (let i = 0; i < all.pixels.length; i++)
-    if (all.pixels[i] !== 0) dark.disc(i % all.width, Math.floor(i / all.width), out, INK);
-  return dark;
+/** Where it comes out of the stalk, in the picture of each leaf. */
+const SIDES = [
+  { y: 11, angle: -0.8 },
+  { y: 2, angle: 0.7 },
+] as const;
+const stalk = (): Growth => new Growth(120, 33).root({ line: lineThrough(STALK), wide: [2.6, 1.2], tones: VINE });
+/** Whose it is: a bow of their colour, tied where the stalk bends, and over it their hat with their shape. */
+function tokenOf(player: number): HTMLElement {
+  // It starts 2 over the stalk: see `.token`, in style.css.
+  const one = still(hat(bow(new Growth(19, 25), 0, 13, player), 1, 0, player));
+  one.classList.add('token');
+  return one;
+}
+/** Over itself in ink, which goes out of it that much, in a picture with as much more at each side. */
+function inInk(one: Growth, out: number): Growth {
+  const more = Math.ceil(out),
+    all = new Growth(one.width + 2 * more, one.height + 2 * more);
+  const each = (put: (x: number, y: number, i: number) => void): void =>
+    one.pixels.forEach((pixel, i) => {
+      if (pixel !== 0) put((i % one.width) + more, Math.floor(i / one.width) + more, i);
+    });
+  each((x, y) => all.disc(x, y, out, INK));
+  each((x, y, i) => (all.pixels[y * all.width + x] = one.pixels[i]));
+  return all;
 }
 export class LeafBar {
   private readonly leaves: HTMLElement[];
-  private stalk: HTMLElement;
+  private token: HTMLElement;
   private mine = 0;
   private life = 0;
 
@@ -198,26 +218,23 @@ export class LeafBar {
     // Those of whoever is about to fall are red, and the one that withers is dry: style.css shows one of the three.
     this.leaves = Array.from({ length: LEAVES }, (_, i) => {
       const one = document.createElement('b'),
-        { y, angle } = sideOf(i);
+        { y, angle } = SIDES[i % 2];
       one.style.setProperty('--at', String(i));
-      one.append(...[VINE, HURT, DRY].map((tones) => still(new Growth(13, 13).leaf(2, y, angle, LEAF, tones))));
+      one.append(...[VINE, HURT, DRY].map((tones) => still(inInk(new Growth(13, 13).leaf(2, y, angle, 11, tones), 1))));
       return one;
     });
-    const dark = still(shade());
-    dark.classList.add('shade');
-    this.stalk = this.stalkOf(this.mine);
-    box.append(dark, this.stalk, ...this.leaves);
+    const shade = still(inInk(stalk(), 2));
+    shade.classList.add('shade');
+    this.token = tokenOf(this.mine);
+    box.append(shade, still(stalk()), ...this.leaves, this.token);
   }
-  private stalkOf(player: number): HTMLElement {
-    return still(new Growth(120, 33).root({ line: lineThrough(STALK), wide: [2.6, 1.2], tones: TEAM[player] }));
-  }
-  /** It is that of this player: the stalk is of their colour. */
+  /** It is that of this player. */
   wear(player: number): void {
     if (player === this.mine || !TEAM[player]) return;
     this.mine = player;
-    const before = this.stalk;
-    this.stalk = this.stalkOf(player);
-    before.replaceWith(this.stalk);
+    const before = this.token;
+    this.token = tokenOf(player);
+    before.replaceWith(this.token);
   }
   /** From 0 to 1. Returns the leaf that has lost something, if any. */
   set(life: number): HTMLElement | null {

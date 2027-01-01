@@ -674,6 +674,7 @@ input[type='range'] {
 #ready::before,
 #banner.tip::before,
 #journey::before,
+#when::before,
 .slot::before {
   content: '';
   position: absolute;
@@ -770,36 +771,28 @@ input[type='range'] {
   justify-items: end;
   width: min(var(--trip), 100%);
   text-align: right;
+}
+/* On a leaf, whatever there is behind: trees, water or snow. */
+#when {
+  position: relative;
   isolation: isolate;
+  display: grid;
+  gap: 0.2rem;
+  justify-items: end;
+  max-width: 100%;
+  padding: 0.3rem 0.7rem 0.35rem 1.4rem;
 }
-#trip > * {
-  grid-column: 1;
+#when::before {
+  opacity: 0.85;
 }
-/* Under what is read, whatever there is behind: trees, water or snow. */
-#trip::before {
-  content: '';
-  grid-area: 2 / 1 / 4 / 2;
-  place-self: stretch;
-  z-index: -1;
-  margin: calc(-3 * var(--px)) calc(-5 * var(--px)) calc(-4 * var(--px)) 0;
-  border: 0 solid transparent;
-  border-width: calc(9 * var(--px)) calc(17 * var(--px));
-  border-image: var(--leaf) 9 17 fill / auto / 0 round;
-  image-rendering: pixelated;
-  opacity: 0.8;
-  transition: opacity 0.15s;
-}
-#route {
-  grid-row: 1;
-}
-#stages {
-  grid-row: 2;
-}
-#clock {
-  grid-row: 3;
-}
-#team {
-  grid-row: 4;
+/* In a small window the largest words grow as far as there. */
+@media (max-width: 900px) {
+  #when {
+    transition: opacity 0.3s;
+  }
+  #hud:has(#title.show) #when:not(.soon) {
+    opacity: 0;
+  }
 }
 /* The stem comes in from the edge of the screen: 12 of its pixels past the end of the way. */
 #route {
@@ -1033,11 +1026,14 @@ input[type='range'] {
   left: calc(-5 * var(--px));
   top: calc(-2 * var(--px));
 }
-/* All of it, in ink, also where a leaf is no longer green: whatever there is behind, its shape is seen. */
+/* What it has under it, so that it is seen whatever there is behind. Each leaf has its own, and takes it along. */
 .bar.me i > .shade {
-  left: calc(-8 * var(--px));
-  top: calc(-5 * var(--px));
+  left: calc(-7 * var(--px));
+  top: calc(-4 * var(--px));
   opacity: 0.7;
+}
+.bar.me i > .token {
+  top: calc(-4 * var(--px));
 }
 .bar.me b {
   position: absolute;
@@ -1051,10 +1047,11 @@ input[type='range'] {
   bottom: calc(-5 * var(--px));
 }
 .bar.me b:is(.dry, .off) {
-  transform: rotate(calc(35deg - 35deg * var(--left))) scale(calc(0.6 + 0.4 * var(--left)));
+  transform: rotate(calc(30deg - 30deg * var(--left))) scale(calc(0.8 + 0.2 * var(--left)));
 }
 .bar.me b > canvas {
   display: none;
+  margin: calc(-1 * var(--px));
 }
 .bar.me:not(.low) b:not(.dry, .off) > canvas:nth-child(1),
 .bar.me.low b:not(.off) > canvas:nth-child(2),
@@ -1195,7 +1192,7 @@ input[type='range'] {
  */
 #hud .veiled:is(#hint, #banner)::before,
 #hud .veiled :is(#sap, #council, #ready, .slot)::before,
-#hud #trip.veiled::before {
+#hud .veiled #when::before {
   opacity: 0.3;
 }
 /* What is read to choose is long, and whoever reads it has asked for it. */

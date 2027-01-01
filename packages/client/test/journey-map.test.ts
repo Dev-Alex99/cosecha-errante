@@ -18,6 +18,7 @@ import {
 import { MAP, journey, landAt, villageAt, walked } from '../src/growth/journey.ts';
 import { growAll } from '../src/growth/living.ts';
 import { JourneyMap } from '../src/growth/map.ts';
+import { ALL, recall } from '../src/learnt.ts';
 import type { Growth } from '../src/growth/brush.ts';
 import { Fake } from './fake.ts';
 import { hudOn } from './interface.ts';
@@ -32,6 +33,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   page.clear();
   calm = false;
+  recall(ALL);
   vi.stubGlobal('document', {
     querySelector: at,
     createElement: (tag: string) => new Fake(tag),
@@ -200,6 +202,15 @@ it('antes de saber qué tierras son no hay mapa, tampoco donde taparía lo que s
   vi.stubGlobal('innerWidth', MAP.width * 2 + 2 * 205);
   expect(map.cross(where())).toBe(true);
   expect(box.classList.contains('show')).toBe(true);
+});
+
+it('en la primera etapa no sale si aún no se sabe nada, que es cuando la bestia pide lo primero', () => {
+  const { map } = mapped();
+  const comes = (stretch: number): boolean => map.cross(where({ stretch }));
+  recall('');
+  expect([0, 1].map(comes)).toEqual([false, true]);
+  recall('feed');
+  expect(comes(0)).toBe(true);
 });
 
 it('la bestia llega andando desde donde estaba, y con menos movimiento ya está allí', () => {

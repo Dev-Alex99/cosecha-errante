@@ -14,6 +14,8 @@ export function recall(text: string): void {
   here = ofBrowser.write(LEARNT, text) ? null : text;
 }
 export const lacks = (): boolean => !recalled().startsWith(ALL);
+/** Whoever has done nothing yet of what the beast teaches: nothing else has to be looked at meanwhile. */
+export const isNew = (): boolean => recalled() === '';
 /** It is known what is left: all of it, or nothing. */
 export const settle = (isAll: boolean): void => recall(isAll ? ALL : '');
 /** Whoever knows it all does not even download the guide. */

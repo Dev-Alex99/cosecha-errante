@@ -133,8 +133,12 @@ else if (biomes) {
     for (const verdict of verdicts) console.log(line(verdict));
     if (scenario) console.log(table(garbage));
     const failed = verdicts.filter((v) => !v.ok).length;
+    // It is the one that a change comes near without noticing: `verify` shows it although it passes.
+    const left = verdicts
+      .filter(({ label }) => label.endsWith('basura'))
+      .map(({ label, value, limit, unit }) => `${label} ${short(value)} / ${limit} ${unit} · `);
     console.log(
-      `${failed === 0 ? 'ok ' : ''}${verdicts.length - failed} de ${verdicts.length} en presupuesto · ` +
+      `${failed === 0 ? 'ok ' : ''}${verdicts.length - failed} de ${verdicts.length} en presupuesto · ${left.join('')}` +
         `webgl ${software ? 'por SOFTWARE' : 'real'} (${renderer}) · ` +
         `${((performance.now() - start) / 1000).toFixed(1)} s`,
     );

@@ -33,7 +33,7 @@ const DETAILS = [
   /^\s*Tests\s+(.+)$/m,
   /^(?:ok )?(coste .+)$/m,
   /^ok (hash \w+ · \d+ partidas por equipo)/m,
-  /(webgl .+?\))(?= ·)/,
+  /((?:basura .+ MB\/s · )?webgl .+?\))(?= ·)/,
 ];
 
 // Start clean, so that a log always belongs to this run. The pictures of `pnpm ver` stay: someone may be looking at them.

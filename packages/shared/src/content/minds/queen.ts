@@ -233,6 +233,7 @@ export function queenMind(reign: Reign): BossMind<State> {
       else if (e.dx > 0) e.dx--;
       // While nobody can reach her, nobody leaves her alone.
       if (!isAway && mends) e.alone = Math.min(e.alone + 1, mends.alone);
+      // However long she has waited, while she burns she never gets to the end of it.
       if (isLit(e)) bother(e, CHILI_CONE.burnPerSec * DT);
       if (e.state === 'eat') return eat(w, e, lasts('eat'), reign.heals, isDone(w));
       if (e.age < lasts(e.state)) return;
@@ -262,7 +263,7 @@ export function queenMind(reign: Reign): BossMind<State> {
           lay(w, e.x + (e.x > 0 ? -QUEEN.beside : QUEEN.beside), e.y + 8);
       }
       if (e.state !== 'walk') enter(e, 'walk');
-      if (mends && e.hp < e.maxHp && e.alone >= mends.alone && !isLit(e)) return enter(e, 'mend');
+      if (mends && e.hp < e.maxHp && e.alone >= mends.alone) return enter(e, 'mend');
       const plot = isDone(w) ? -1 : tastiest(w, e);
       // Once she has lost her patience, nobody stops her.
       if (e.cooldown === 0 && !isDone(w) && isCrowded(w, e, QUEEN.near)) return enter(e, 'raise');

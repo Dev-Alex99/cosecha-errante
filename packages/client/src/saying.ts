@@ -174,6 +174,7 @@ export class Saying {
       return;
     }
     const stopped = performance.now() - this.held;
+    if (this.free > this.held) this.free += stopped;
     this.held = 0;
     this.since += stopped;
     this.ends += stopped;

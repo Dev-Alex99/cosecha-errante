@@ -4,7 +4,18 @@ import type { Page } from 'puppeteer-core';
 import { afterAll, beforeAll, describe, test } from 'vitest';
 import type { Game } from '../../packages/client/src/game.ts';
 import { villagesIn } from '../../packages/server/src/villages.ts';
-import { Biome, Leg, Phase, STOP, Upgrade, type GameHost, type World } from '../../packages/shared/src/index.ts';
+import {
+  Biome,
+  Building,
+  Guest,
+  Leg,
+  Phase,
+  RUINS,
+  STOP,
+  Upgrade,
+  type GameHost,
+  type World,
+} from '../../packages/shared/src/index.ts';
 import type { OpenBrowser } from '../ver/browser.ts';
 import { Live, loaded } from '../ver/live.ts';
 import { sharedBrowser, sharedClient } from '../ver/shared.ts';
@@ -201,5 +212,58 @@ describe.concurrent('a village that is kept', { timeout: 60_000 }, () => {
     await expect.poll(() => text(page, '#go')).toBe('Zarpar');
     await go();
     expect(await read()).toEqual({ leg: Leg.Road, stretch: 0, day: 1, relics: 1 });
+  });
+
+  it('with an inn each one chooses who they go as, sees it on them, and everybody knows who goes as whom', async ({
+    expect,
+    live: { page, manager },
+  }) => {
+    await page.setViewport({ width: 640, height: 360 });
+    await page.click('#create');
+    await page.waitForSelector('#lobby.shared');
+    expect(await page.$('#guests:not([hidden])'), 'nothing to choose').toBeNull();
+    const { host } = manager.rooms.get(new URL(page.url()).searchParams.get('sala')!)!;
+    host.world.setVillage({ ...RUINS, works: { [Building.Inn]: { level: 1, given: [], relic: false } } });
+    const told = () =>
+      page.evaluate(() => {
+        const box = document.querySelector('#guests');
+        return {
+          chosen: box?.querySelector('label:has(:checked) b')?.textContent,
+          line: box?.querySelector('p')?.textContent,
+          fits: document.querySelector('#go')!.getBoundingClientRect().bottom <= innerHeight,
+          painted: [...(box?.querySelectorAll('canvas') ?? [])].map((one) =>
+            one
+              .getContext('2d')!
+              .getImageData(0, 0, one.width, one.height)
+              .data.reduce((sum, value) => sum + Number(value > 0), 0),
+          ),
+        };
+      });
+    await expect.poll(told).toMatchObject({ chosen: 'Como siempre', fits: true });
+    // Once their drawings are here, each of the others has more on them than whoever goes as always.
+    await expect
+      .poll(async () => {
+        const [usual, ...others] = (await told()).painted;
+        return usual > 0 && others.length === 2 && others.every((one) => one > usual);
+      })
+      .toBe(true);
+    await page.click('#guests label:nth-of-type(3)');
+    await expect
+      .poll(told)
+      .toMatchObject({ chosen: 'El arriero', line: expect.stringContaining('desde lejos'), fits: true });
+    expect(host.world.players.get(0)!.guest).toBe(Guest.Muleteer);
+    // Also as a window, for whoever has not what grows yet.
+    const asWindow = await page.evaluate(() => {
+      const lobby = document.querySelector('#lobby')!,
+        was = lobby.className;
+      lobby.classList.remove('grown', 'carved', 'tight');
+      const { bottom } = document.querySelector('#go')!.getBoundingClientRect();
+      lobby.className = was;
+      return bottom <= innerHeight;
+    });
+    expect(asWindow).toBe(true);
+    await page.click('#go');
+    await page.waitForSelector('#lobby:not([open])');
+    expect(host.world.players.get(0)!.guest).toBe(Guest.Muleteer);
   });
 });

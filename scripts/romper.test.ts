@@ -15,7 +15,7 @@ import { copyWorktree } from './romper/copy.ts';
 import { apply, mutationsOf } from './romper/mutations.ts';
 import { describe as describeReport } from './romper/report.ts';
 import { joinReports, resume, type Keyed } from './romper/resume.ts';
-import { romper, type Options, type Report, type Result } from './romper/run.ts';
+import { cleanLimit, romper, type Options, type Report, type Result } from './romper/run.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 /** On disk and not in /tmp, which is memory. */
@@ -149,6 +149,10 @@ export const size = (): { n: number } => ({ n: 1 });
 }
 
 const OPTIONS: Options = { against: 'main', places: [], cap: 60, seed: 1, browser: false };
+
+it('without anything broken, the tests may take up to half of a long time, and never less than five minutes', () => {
+  expect([110, 600, 1500].map((cap) => cleanLimit(cap) / 1000)).toEqual([300, 300, 750]);
+});
 
 describe.concurrent('pnpm romper', { timeout: 60_000 }, () => {
   beforeAll(() => rmSync(OUT, { recursive: true, force: true }));

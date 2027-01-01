@@ -16,6 +16,7 @@ import {
 import type { Act } from './entities/card.ts';
 import { SPICE_THROWN, cardOf } from './entities/events.ts';
 import { CROP_CARDS } from './entities/index.ts';
+import { inShort } from './input.ts';
 
 /** With one decimal at most, and none if it is not needed. */
 export const decimal = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',');
@@ -103,7 +104,11 @@ export function mealText(
       calm = Math.round((1 - BEAST.tearfulHunger) * 100),
       rain = rains(crop, s);
     if (rain) parts.push(rain);
-    parts.push(longer > 0 ? `${longer}\u00a0s con un ${calm}% menos de hambre` : 'ya no puede llorar más tiempo');
+    parts.push(
+      longer > 0
+        ? `${longer}\u00a0s con ${inShort('menos hambre', `un ${calm}% menos de hambre`)}`
+        : 'ya no puede llorar más tiempo',
+    );
   }
   if (!s.content && food + feeds > BEAST.content) parts.push('la pone contenta');
   return `${verb} ${name.toLowerCase()}: ${parts.join(', ')}`;

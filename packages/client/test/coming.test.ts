@@ -107,7 +107,7 @@ function journey(...route: (BiomeId | null)[]): Set<string> {
 
 it('en una travesía por todos los biomas, y con cada cultivo, se pide todo lo que hay', () => {
   const all = [...CODE_NAMES, ...PACKS.slice(1).map((name) => `${name} (dibujos)`)];
-  at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Pumpkin, Crop.Onion]);
+  at(Leg.Road, 0, NestQueen, false, [Crop.Corn, Crop.Chili, Crop.Pumpkin, Crop.Onion, Crop.Turnip]);
   // Nobody plays without these two: main.ts waits for them.
   const waited = ['play', 'solo'];
   expect(new Set([...journey(...Object.values(Biome)), ...waited])).toEqual(new Set(all));

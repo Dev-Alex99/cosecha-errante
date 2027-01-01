@@ -117,6 +117,8 @@ export const BUDGETS = {
   'part:onion': { label: 'código de la cebolla', unit: 'kB', max: 3, ci: 3 },
   /** From #246. What its upgrades make different on the screen, once the workshop stands. The other four go here too. */
   'part:crafts': { label: 'código de lo que hace el taller', unit: 'kB', max: 4, ci: 4 },
+  /** From #241. The same of the turnip: what wakes up, its decoy, the thorns of the heart, its sounds and its silhouettes. */
+  'part:turnip': { label: 'código del nabo', unit: 'kB', max: 3, ci: 3 },
   /** That of each boss brings all of it, also its card: play does not grow with one more. This one was 3, without its card. */
   'part:boss': { label: 'código de los jefes y de la Reina', unit: 'kB', max: 4, ci: 4 },
   /** With #102: what is said of both Queens, which part of came with `play` without anybody noticing. */

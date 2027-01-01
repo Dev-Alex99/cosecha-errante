@@ -21,6 +21,9 @@ export class Shots {
   /** What some of them have in front. */
   private readonly fronts: Figure[] = [];
   private ahead = 0;
+  /** Those that stand among the bodies. */
+  private readonly posts: Figure[] = [];
+  private standing = 0;
   private readonly stance = createStance();
   private readonly scene: Scene;
 
@@ -30,7 +33,7 @@ export class Shots {
 
   draw(f: FrameData): void {
     const { a, b, t, me, ghosts } = f;
-    this.used = this.lying = this.hazy = this.ahead = 0;
+    this.used = this.lying = this.hazy = this.ahead = this.standing = 0;
     this.stance.time = this.scene.time;
     for (const s of b.shots.values()) {
       // Los disparos propios ya se ven como «fantasmas» predichos, sin esperar a la red.
@@ -46,6 +49,7 @@ export class Shots {
     for (let i = this.lying; i < this.pools.length; i++) this.pools[i].hide();
     for (let i = this.hazy; i < this.mists.length; i++) this.mists[i].hide();
     for (let i = this.ahead; i < this.fronts.length; i++) this.fronts[i].hide();
+    for (let i = this.standing; i < this.posts.length; i++) this.posts[i].hide();
   }
 
   private next(): Figure {
@@ -74,7 +78,7 @@ export class Shots {
   /** `dx` and `dy`: what it goes forward in a tick, or 0 if nobody knows yet. */
   private drawOne(b: Snapshot, kind: ShotKind, x: number, y: number, life: number, dx: number, dy: number): void {
     const { assets, lights } = this.scene;
-    const { clip, ends, flat, sheer = 1, front, yields, light, arc, tail } = SHOT_CARDS[kind];
+    const { clip, ends, flat, sheer = 1, front, yields, stands, light, arc, tail } = SHOT_CARDS[kind];
     this.stance.left = life;
     if (flat) {
       this.stance.lift = 0;
@@ -92,6 +96,16 @@ export class Shots {
         pose(assets, ahead, ends && life <= ends.ticks ? front.ends : front.clip, x, y, this.stance);
         ahead.body.alpha = over?.front ?? sheer;
       }
+      if (light) lights.add(x, y, light);
+      return;
+    }
+    if (stands) {
+      this.stance.lift = 0;
+      const { worn } = stands,
+        gone = Math.floor((1 - life / stands.life) * worn.length);
+      const post = (this.posts[this.standing++] ??= new Figure(this.scene.layers, assets.sprite('px')));
+      pose(assets, post, worn[Math.max(0, Math.min(worn.length - 1, gone))], x, y, this.stance);
+      post.depth = y + stands.over;
       if (light) lights.add(x, y, light);
       return;
     }

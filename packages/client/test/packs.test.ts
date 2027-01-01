@@ -4,6 +4,7 @@ import { ENEMIES, EnemyKind, Shot, USUAL_SEEDS, type EnemyView, type Snapshot } 
 import type { ClipArt } from '../src/art/atlas.ts';
 import { PACKS } from '../src/art/drawing.ts';
 import ofOnion from '../src/art/packed/outlines-onion.json' with { type: 'json' };
+import ofTurnip from '../src/art/packed/outlines-turnip.json' with { type: 'json' };
 import { crouched, plainOnes, type Outlines } from '../src/art/plain.ts';
 import { lengthOf } from '../src/art/timeline.ts';
 import { HURRY, Gone, Later, download } from '../src/download.ts';
@@ -270,7 +271,11 @@ describe('quien todavía no tiene su dibujo', () => {
     pictures.set(key, known);
     return known;
   };
-  const plain = new Map([...plainOnes(picture), ...plainOnes(picture, ofOnion as Outlines)]);
+  const plain = new Map([
+    ...plainOnes(picture),
+    ...plainOnes(picture, ofOnion as Outlines),
+    ...plainOnes(picture, ofTurnip as Outlines),
+  ]);
   const drawn = packedClips(new TextureSource({ width: 2048, height: 2048 }));
   const [first, ...later] = PACKS.map((name) => new Set(Object.keys(PACKED[name].clips)));
   const namesOf = ({ clip, resting }: Clip): string[] => [clip, resting].filter((name) => name !== undefined);
@@ -330,7 +335,7 @@ describe('quien todavía no tiene su dibujo', () => {
     );
     // Nobody declares it: every enemy that is not in the first pack has at least one, the Rescoldo has two drawings, the
     // White Hunger, three, and the Queens five more.
-    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(17);
+    expect(new Set(warnings.map(({ entity }) => entity)).size).toBe(18);
     const assets = { sprite: () => Texture.EMPTY, clip: (name: string) => plain.get(name) };
     for (const { kind, state, entity } of warnings) {
       const scene = { assets, layers: new Layers(), lights: { add() {} }, fx: { add() {} }, time: 0, frame: 0 };

@@ -1,4 +1,4 @@
-import { Boss, ENEMIES, SOB, Shot, type BossKind, type EnemyKind, type StateOf } from '@ce/shared';
+import { BURROW, Boss, ENEMIES, SOB, Shot, type BossKind, type EnemyKind, type StateOf } from '@ce/shared';
 import type { ClipName } from '../art/atlas.ts';
 import { play } from '../render/clips.ts';
 import type { Act, EnemyCard, ShotCard } from './card.ts';
@@ -86,6 +86,37 @@ export const onionToCome: EnemyCard<StateOf<typeof EnemyKind.Onion>> = {
   threatens: { warn: SOB.radius + 20 },
 };
 
+const spins = play('awakened-turnip.walk');
+/** And for a turnip. It is known where it is under the ground: its silhouette stands there. */
+export const turnipToCome: EnemyCard<StateOf<typeof EnemyKind.Turnip>> = {
+  clips: {
+    walk: spins,
+    loose: spins,
+    gnaw: spins,
+    dig: spins,
+    under: play('awakened-turnip.under'),
+    rise: spins,
+    snap: spins,
+    dizzy: spins,
+  },
+  ...AWAKENED,
+  hurt: HURT,
+  death: AWAKENED_DEATH,
+  rings: { rise: BURROW.radius },
+  alarms: LOOSE_ALARMS,
+  light: AWAKENED_LIGHT,
+  sounds: {
+    walk: 'silent',
+    dig: 'silent',
+    under: 'silent',
+    rise: 'silent',
+    snap: 'silent',
+    dizzy: 'silent',
+    ...LOOSE_SOUNDS,
+  },
+  threatens: { rise: BURROW.radius + 20 },
+};
+
 const NOTHING: Act = { show: null, clip: null, sound: 'silent' };
 /** Something on the ground that hurts whoever stands in it: that is seen from the first moment. */
 const onTheGround = (clip: ClipName): ShotCard => ({
@@ -101,6 +132,15 @@ const onTheGround = (clip: ClipName): ShotCard => ({
 export const shotsToCome = {
   [Shot.Tears]: onTheGround('tears.rain'),
   [Shot.Sob]: onTheGround('tears.threat'),
+  [Shot.Decoy]: {
+    clip: play('decoy.whole'),
+    light: null,
+    sound: 'silent',
+    spent: NOTHING,
+    through: null,
+    lands: null,
+    tail: null,
+  } satisfies ShotCard,
   [Shot.Swell]: onTheGround('lava.swell'),
   [Shot.Lava]: onTheGround('lava.pool'),
   [Shot.Frost]: onTheGround('frost.whitens'),

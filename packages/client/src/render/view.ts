@@ -18,6 +18,7 @@ import type { Bosses } from './boss.ts';
 import type * as LandsPart from '../parts/lands.ts';
 import type * as PassPart from '../parts/pass.ts';
 import type * as OnionPart from '../parts/onion.ts';
+import type * as TurnipPart from '../parts/turnip.ts';
 import type * as VigilPart from '../parts/vigil.ts';
 import type * as VillagePart from '../parts/village.ts';
 import type * as WakingPart from '../parts/waking.ts';
@@ -170,6 +171,10 @@ export class View {
   addOnion({ Weeping, outlines }: typeof OnionPart): void {
     this.assets.alsoPlain(outlines);
     this.cast?.addWeeping(new Weeping(this.scene));
+  }
+  addTurnip({ Thorns, outlines }: typeof TurnipPart): void {
+    this.assets.alsoPlain(outlines);
+    this.beast.thorns = new Thorns(this.scene);
   }
   addVigil({ Vigil }: typeof VigilPart): void {
     this.cast?.addVigil(new Vigil(this.scene));

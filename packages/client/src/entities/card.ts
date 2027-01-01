@@ -268,12 +268,18 @@ export interface ShotCard {
   front?: { clip: Clip; ends: Clip };
   /** How big it is, and how much is seen of its body and of its front while something on the ground there warns or hurts. */
   yields?: { rx: number; ry: number; body: number; front: number };
+  /**
+   * It stands on the ground, as a body, and what is left of it shows: each clip for the same part of that `life`, from
+   * whole to almost nothing. What is seen when it gets there and when somebody takes some of it. `over`: those that are up
+   * to so many pixels in front of it do not cover it.
+   */
+  stands?: { worn: readonly Clip[]; life: number; sticks: Act; bitten: Act; over: number };
   /** It is thrown up in the air: how many pixels it goes up, and the ticks until it lands. */
   arc?: { ticks: number; height: number };
   light: Light | null;
   /** When it leaves. */
   sound: Cue;
-  /** It got to the end without hitting anybody. */
+  /** It got to the end without hitting anybody. Of one that stands, nothing is left of it, whoever ended with it. */
   spent: Act;
   /** It hurts somebody and goes on, on its way out of them. `a` is where to, as where a player aims. Null if it cannot. */
   through: Act | null;

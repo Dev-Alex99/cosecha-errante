@@ -26,6 +26,10 @@ const TOLD: Readonly<Record<CropKind, { beast: string; without: string }>> = {
     beast: 'riega y calma',
     without: 'Sin cebolla no hay nube que los frene, ni llanto que riegue los bancales.',
   },
+  [Crop.Turnip]: {
+    beast: 'le saca espinas',
+    without: 'Sin nabo no hay señuelo que se los lleve, ni espinas en el corazón.',
+  },
 };
 
 /** Those that this team can carry, if there is anything to choose. A journey under way has its own. */

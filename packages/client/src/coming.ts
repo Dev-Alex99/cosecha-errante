@@ -37,6 +37,7 @@ export const CODE_NAMES = [
   'lands',
   'waking',
   'onion',
+  'turnip',
   'pass',
   'boss',
   'queen',
@@ -70,6 +71,7 @@ export const OF_THE_ROAD: Things = {
 /** Of a crop that not every journey carries: it can be planted as soon as it starts. */
 export const OF_EACH_CROP: Readonly<Partial<Record<CropKind, Things>>> = {
   [Crop.Onion]: { code: ['onion'], drawings: ['onion'] },
+  [Crop.Turnip]: { code: ['turnip'], drawings: ['turnip'] },
 };
 /** What chooses among them, for whoever has more than the beast can carry. */
 export const OF_THE_CHOICE: Things = { code: ['seeds'], drawings: [] };

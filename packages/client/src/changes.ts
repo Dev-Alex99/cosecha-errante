@@ -140,11 +140,16 @@ function loot(a: Snapshot, b: Snapshot, all: Change[]): void {
 
 /** Those that ran out in the air, and those that went through somebody. Those that land have their own event. */
 function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
+  const passed = b.tick - a.tick;
   for (const { id, kind, x, y, life } of a.shots.values()) {
-    const { spent, lands } = SHOT_CARDS[kind];
-    if (!SHOTS[kind].land && life <= b.tick - a.tick && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
+    const { stands, spent, lands } = SHOT_CARDS[kind],
+      now = b.shots.get(id);
+    if (stands) {
+      if (!now) all.push({ act: spent, x, y, a: kind });
+      else if (life - now.life > passed) all.push({ act: stands.bitten, x, y, a: kind });
+    } else if (!SHOTS[kind].land && life <= passed && !happenedNear(b, x, y, Ev.Hit, Ev.Dull, Ev.PlayerHurt))
       all.push({ act: spent, x, y, a: kind });
-    const hit = lands && !b.shots.has(id) ? closeTo(b.events, x, y, Ev.Hit, Ev.Dull) : null;
+    const hit = lands && !now ? closeTo(b.events, x, y, Ev.Hit, Ev.Dull) : null;
     if (!lands || !hit) continue;
     const angle = Math.atan2(hit.y - y, hit.x - x),
       { radius } = ENEMIES[hit.target as EnemyKind];
@@ -152,7 +157,8 @@ function shots(a: Snapshot, b: Snapshot, all: Change[]): void {
     all.push({ act: lands, x: hit.x - dx, y: hit.y - dy, a: aimByte(angle) });
   }
   for (const s of b.shots.values()) {
-    const { through } = SHOT_CARDS[s.kind];
+    const { through, stands } = SHOT_CARDS[s.kind];
+    if (stands && !a.shots.has(s.id)) all.push({ act: stands.sticks, x: s.x, y: s.y, a: s.kind });
     if (!through) continue;
     // One that has just left comes from whoever fired it, and may have started inside somebody.
     const before = a.shots.get(s.id),

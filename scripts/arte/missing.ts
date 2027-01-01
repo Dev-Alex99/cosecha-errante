@@ -119,8 +119,12 @@ export function looks(): Look[] {
   }
   for (const [name, shot] of Object.entries(Shot)) {
     add('Disparos', name, ofClip(SHOT_CARDS[shot].clip));
-    const { spent, through, tail } = SHOT_CARDS[shot];
+    const { spent, through, stands, tail } = SHOT_CARDS[shot];
     add('Disparos', `${name}.spent`, ofAct(spent));
+    if (stands) {
+      add('Disparos', `${name}.sticks`, ofAct(stands.sticks));
+      add('Disparos', `${name}.bitten`, ofAct(stands.bitten));
+    }
     if (through) add('Disparos', `${name}.through`, ofAct(through));
     if (tail) add('Disparos', `${name}.tail`, tail.clips.flatMap(ofClip));
   }

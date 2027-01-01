@@ -62,7 +62,9 @@ const it = test.extend<{ road: Road }>({
       here: () =>
         page.evaluate(() => {
           const { buffers, reels } = window.__ce!.sound.library;
-          return [...buffers.keys(), ...reels.keys()].filter((file) => !['synth', 'stand-in', 'game'].includes(file));
+          return [...buffers.keys(), ...reels.keys()].filter(
+            (file) => !['synth', 'stand-in', 'game', 'turnip'].includes(file),
+          );
         }),
       level: (what) =>
         page.evaluate((name) => {

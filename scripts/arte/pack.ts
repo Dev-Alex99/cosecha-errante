@@ -313,9 +313,10 @@ export async function build(clips: readonly DrawnClip[]): Promise<Built> {
     );
     return text(`{${lines.join(',')}\n}\n`);
   };
-  files.set('outlines.json', outlinesOf(known.filter((name) => name !== 'onion')));
-  // Only whoever carries it asks for this one, with its part of the code.
-  files.set('outlines-onion.json', outlinesOf(['onion']));
+  const carried: readonly PackName[] = ['onion', 'turnip'];
+  files.set('outlines.json', outlinesOf(known.filter((name) => !carried.includes(name))));
+  // Only whoever carries them asks for these, each one with its part of the code.
+  for (const name of carried) files.set(`outlines-${name}.json`, outlinesOf([name]));
   return { atlases, files };
 }
 

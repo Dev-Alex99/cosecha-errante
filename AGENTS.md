@@ -136,7 +136,7 @@ Un archivo de `packages/client/src/art/drawings/` por entidad, con todos sus cli
 
 **Cómo debe verse** (forma, colores con significado, movimiento, avisos, tiempos) está en [docs/ARTE.md](docs/ARTE.md): léelo antes de dibujar. Los colores salen de `art/palette.ts`; con otro, `verify` falla.
 
-**Elige su parte (`pack`):** la primera de `PACKS` (`art/drawing.ts`) que se descarga antes de que haga falta (`coming.ts`). `start` retrasa la entrada y solo lleva lo que se ve en el menú o en los primeros segundos.
+**Elige su parte (`pack`):** la primera de `PACKS` (`art/drawing.ts`) que se descarga antes de que haga falta (`coming.ts`). `start` retrasa la entrada y solo lleva lo que se ve en el menú o en los primeros segundos. Un clip que solo ocurre más tarde, y una vez cada vez, puede llevar su propio `pack`.
 
 1. **Dibuja** con el pincel (`art/sketch.ts`): bolas, tubos y polígonos que ya salen con volumen y con la luz de la guía. Una función por cuerpo, con la postura como argumento (`tick({ wound: 1 })`), da todos los fotogramas sin que nada cambie de sitio. Lo común a varios dibujos (fuego, trozos que saltan, sombras) está en `art/parts.ts`. También vale el texto, una letra por píxel, o una hoja PNG en la misma carpeta (`{ png: 'tick.png', frames: 6 }`). El resultado no puede depender del reloj ni del azar.
 2. **Reparte en capas:** `ground` (sombra, raíces: la noche lo oscurece), `body`, `team` (en grises: toma el color del jugador) y `glow` (ojos, farol: la noche no lo toca). De un jugador, además, `legs`, que siguen andando mientras las manos hacen otra cosa (un cuerpo grande también puede partirse así, para no repetir en el atlas la mitad que no cambia), y `mark`, el sitio de su forma en el sombrero.

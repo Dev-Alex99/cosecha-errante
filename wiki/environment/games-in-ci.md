@@ -11,3 +11,5 @@
 - **Parar una casilla al llegar a ±7** ahorraba un 35%, pero se perdían 56 de 185 ▲ y 18 de 62 `*`: esas marcas piden más que un margen del 95%.
 - **Con 100 partidas en lugar de 200** se veían 52 de las 62 `*`; con 50, 43. Ninguna de más en los dos casos: sirve para descartar números, no para elegir uno.
 - Comparar cada partida con la de la misma semilla no estrecha el margen: ganar con unos números y con otros no tiene relación (correlación de 0,00 en 129 casillas).
+- 2027-01-01 (issue #309): **`comparar` y `romper` comparten cola,** porque a la vez, y con `partidas`, dejaban 3 máquinas libres de 20. Probado con seis órdenes alternas: un grupo de `concurrency` vale para todo el repositorio y, con `queue: max` en los dos flujos, esperan en orden y no se cancelan.
+- Cuesta espera. Simulado con las 33 órdenes que llegaron entre las 00:30 y las 05:00 de ese día, de lanzarla a tener el informe: `comparar`, de 11 a 60 min de media; `romper`, de 17 a 65. Con `romper` en seis máquinas en lugar de cuatro, 21 los dos.

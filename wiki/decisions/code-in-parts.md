@@ -122,4 +122,17 @@ Son 2,0 kB menos antes de jugar. Lo siguiente que se podría sacar, sin probar: 
 - **La licencia (OFL) va con cada copia:** el build sirve `OFL.txt`, y Créditos la nombra y la enlaza.
 - El tope de «código hasta poder jugar» bajó de 170 a 162, para que lo ganado no se gaste sin que nadie lo note.
 
-**Lo siguiente, si hace falta sitio.** Estimado quitando de Pixi (67 kB) cada grupo entero, sin construir nada: máscaras y filtros, 3,2 kB; lo que lee programas de WebGPU, 2,7; `Application`, su cambio de tamaño y su reloj, 1,4; sacar imágenes de la pantalla, 0,9. Fuera de Pixi, ningún archivo pasa de 3 kB.
+## Lo que Pixi se apunta solo (#282)
+
+2026-12-31. 159 de 162 kB, y por entrar la escena del menú, la guía, la Reina nueva y dos cultivos. Ningún archivo propio pasa de 3 kB; Pixi eran 77.
+
+| Qué dejó de llegar antes de jugar | kB |
+|---|---|
+| De Pixi: máscaras, filtros, fotos de la pantalla, sombreadores para WebGPU, el reloj y el tamaño de `Application` | 8,0 |
+| Lo que hacen los disparos al caer y el chile, que solo ejecuta quien simula | 0,9 |
+
+- **Por qué el empaquetador no lo quitaba:** Pixi apunta cada pieza en sus listas al cargarse. Se quitan de esas listas en `scripts/build/pixi.ts`, que detiene el build si Pixi cambia esos archivos. En #190 se descartó por 2,6 kB. Con lo demás de la tabla ya sale a cuenta.
+- **Una máscara** (`sprite.mask`) funciona con `pnpm dev` y falla en el build con un error que dice dónde mirar. Un filtro no tiene aviso.
+- `RenderGroupSystem` arranca la pieza de las máscaras de color sin preguntar si está: sin quitar también esa línea, el juego no pinta nada y el build sale bien. Solo se ve abriendo el juego.
+- **La ficha de la cebolla se queda en `play`:** pesa unas décimas, casi lo mismo que su sustituto.
+- **Lo que queda de Pixi** (69 kB) lo usa el juego. El siguiente trozo suelto es su reloj (0,7), que aún marca cuándo soltar texturas.

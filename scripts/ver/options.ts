@@ -203,7 +203,8 @@ const DEFAULT_STEPS: Record<ScenarioName, string> = {
   mirador: 'captura interactuar esperar:500 usar:3 interactuar rafaga:16:120:todo captura',
   'rumbo-4': 'captura mejoras esperar:600 captura elegir:1 rafaga:8:90:todo captura mejoras esperar:600 captura',
   'pueblo-en-pie': 'captura rafaga:12:300:todo captura',
-  botin: 'el pueblo con el almacén lleno y lo que dejó el Rescoldo en el suelo, que se va con la bestia a los 12 s',
+  // What a boss left stays there until the beast goes on, twelve seconds later.
+  botin: 'captura mover:d:400 captura esperar:10500 rafaga:16:250:todo captura',
   posada: 'captura interactuar rafaga:16:150:todo esperar:1500 captura',
   canto: 'esperar:2500 captura rafaga:12:150 mover:d:300 rafaga:6:100',
   'canto-4': 'esperar:2500 captura rafaga:8:150:todo',
